@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored: it holds tenancy OCIDs.
+tenancy_ocid        = "ocid1.tenancy.oc1..bbbb"
+region              = "us-ashburn-1" # the hub stream's region
+config_file_profile = "PRODUCTION"
+compartment_ocid    = "ocid1.compartment.oc1..bbbb"
+hub_tenancy_ocid    = "ocid1.tenancy.oc1..aaaa"
+hub_stream_ocid     = "ocid1.stream.oc1.iad.aaaa"
+
+service_logs = {
+  "prod-flows"  = { service = "flowlogs", resource = "ocid1.vcn.oc1.iad.bbbb", category = "vcn" }
+  "nfw-traffic" = { service = "ocinetworkfirewall", resource = "ocid1.networkfirewall.oc1.iad.bbbb", category = "trafficlog" }
+}

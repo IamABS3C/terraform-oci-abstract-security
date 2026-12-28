@@ -1,0 +1,26 @@
+name: Template or guide problem
+description: A template, form, script or page here does not work as written.
+labels: [bug]
+body:
+  - type: dropdown
+    id: template
+    attributes:
+      label: Template
+      options: [Quick start, Guided setup (setup.py), Tenancy, Connect, Monitoring, Shared stream hub, Shared stream spoke, Documentation]
+    validations: { required: true }
+  - type: dropdown
+    id: way
+    attributes:
+      label: Where you ran it
+      options: [Cloud Shell, Resource Manager, Terraform or OpenTofu elsewhere]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The step and the error text. Remove OCIDs, names, addresses, keys and account IDs before posting.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Release or commit

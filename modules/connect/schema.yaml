@@ -1,0 +1,141 @@
+# OCI Resource Manager form for this Terraform module.
+# Format: https://docs.oracle.com/en-us/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm
+title: "Abstract Security - connect this tenancy"
+description: "Creates the Oracle Cloud Infrastructure Security Logs configuration in Abstract. Makes an API signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The key is not kept in this stack. Run the OCI log collection stack first."
+schemaVersion: 1.1.0
+version: "20261227"
+locale: "en"
+
+variableGroups:
+  - title: "Hidden"
+    visible: false
+    variables:
+      - tenancy_ocid
+      - config_file_profile
+      - oci_cli_auth
+      - integration_id
+
+  - title: "Abstract"
+    variables:
+      - abstract_account_id
+      - abstract_api_key_secret_ocid
+      - configuration_name
+      - configuration_layout
+      - abstract_api_url
+
+  - title: "OCI user"
+    variables:
+      - user_ocid
+      - home_region
+
+  - title: "What to collect (used once, when the configuration is created; change it later in Abstract)"
+    variables:
+      - collect_audit
+      - collect_cloud_guard
+      - collect_service_logs
+      - service_log_groups
+      - collect_vulnerability_scanning
+      - collect_data_safe
+      - collect_bastion
+      - backfill_hours
+
+  - title: "Streams (only for logs too busy to pull; used once)"
+    variables:
+      - stream_ocids
+
+variables:
+  abstract_account_id:
+    type: string
+    title: "Abstract account ID"
+    required: true
+  abstract_api_key_secret_ocid:
+    type: string
+    title: "Vault secret with the Abstract API key"
+    description: "The secret's OCID (ocid1.vaultsecret...), not the key."
+    pattern: "^ocid1\\.vaultsecret\\..+$"
+    required: true
+  configuration_name:
+    type: string
+    title: "Configuration name"
+    description: "A configuration that already has this name is left as it is."
+    default: "Oracle Cloud Infrastructure"
+    required: true
+  configuration_layout:
+    type: enum
+    title: "Configurations to create"
+    description: "single: one for every source. service_logs_apart: service logs get their own. by_source: one per source. All share one signing key."
+    enum: ["single", "service_logs_apart", "by_source"]
+    default: "single"
+  abstract_api_url:
+    type: string
+    title: "Abstract API address"
+    default: "https://api.abstractsecurity.app"
+    required: true
+  user_ocid:
+    type: string
+    title: "User OCID"
+    description: "Output user_ocid of the OCI log collection stack."
+    required: true
+  home_region:
+    type: string
+    title: "Home region"
+    description: "Output home_region of the OCI log collection stack, for example us-ashburn-1."
+    required: true
+  collect_audit:
+    type: boolean
+    title: "Audit and identity sign-ins"
+    default: true
+  collect_cloud_guard:
+    type: boolean
+    title: "Cloud Guard problems and sightings"
+    description: "Untick while Cloud Guard is not enabled."
+    default: true
+  collect_service_logs:
+    type: boolean
+    title: "Service logs"
+    default: true
+  service_log_groups:
+    type: string
+    title: "Service log groups"
+    description: "Comma-separated. Empty reads every log group. Required when you give stream OCIDs: list the pulled groups and leave abstract-security-stream out."
+    default: ""
+    required: false
+    visible: collect_service_logs
+  collect_vulnerability_scanning:
+    type: boolean
+    title: "Vulnerability Scanning"
+    default: false
+  collect_data_safe:
+    type: boolean
+    title: "Data Safe"
+    default: false
+  collect_bastion:
+    type: boolean
+    title: "Bastion sessions"
+    default: false
+  backfill_hours:
+    type: integer
+    title: "Backfill (hours)"
+    description: "How far back the first run reads."
+    default: 24
+    minimum: 1
+    maximum: 48
+  stream_ocids:
+    type: string
+    title: "Stream OCIDs"
+    description: "Comma-separated. Creates a second configuration that reads only the streams."
+    default: ""
+    required: false
+
+outputGroups:
+  - title: "Abstract"
+    outputs:
+      - configurations
+      - sources
+outputs:
+  configurations:
+    type: list
+    title: "Configurations in Abstract"
+  sources:
+    type: list
+    title: "Sources"

@@ -1,0 +1,45 @@
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 1.5.7 is the version OCI Resource Manager runs; the mocked tests need 1.7 or later.
+        version: ["1.5.7", "1.15.8"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ matrix.version }}
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive -diff
+      - name: Validate and test every module
+        env:
+          TF_PLUGIN_CACHE_DIR: ${{ runner.temp }}/plugins
+        run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          for d in . modules/*/; do
+            echo "::group::$d"
+            (cd "$d" && terraform init -backend=false -input=false -no-color >/dev/null && terraform validate -no-color \
+              && { [ "${{ matrix.version }}" = 1.5.7 ] || terraform test -no-color; })
+            echo "::endgroup::"
+          done
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests
+      - run: python3 -m unittest discover -s modules/connect/tests

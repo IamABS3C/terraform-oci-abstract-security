@@ -1,0 +1,149 @@
+# ---------------------------------------------------------------- OCI
+
+variable "tenancy_ocid" {
+  description = "Tenancy OCID. Resource Manager fills it in."
+  type        = string
+}
+
+variable "user_ocid" {
+  description = "OCID of the read-only user abstract-security (output user_ocid of the tenancy template). It needs a free API key slot: OCI allows three."
+  type        = string
+  validation {
+    condition     = startswith(var.user_ocid, "ocid1.user.")
+    error_message = "user_ocid must be a user OCID (ocid1.user...)."
+  }
+}
+
+variable "home_region" {
+  description = "The tenancy's home region, for example us-ashburn-1 (output home_region of the tenancy template)."
+  type        = string
+}
+
+variable "config_file_profile" {
+  description = "CLI only: profile in ~/.oci/config of an administrator who can add an API key to the user. Leave null in Resource Manager and Cloud Shell."
+  type        = string
+  default     = null
+}
+
+variable "oci_cli_auth" {
+  description = "Sign-in method for the OCI CLI, when it is not an API key profile. Leave empty in Cloud Shell."
+  type        = string
+  default     = ""
+  validation {
+    condition     = contains(["", "api_key", "security_token", "instance_principal", "resource_principal", "instance_obo_user"], var.oci_cli_auth)
+    error_message = "oci_cli_auth must be empty or a method the OCI CLI knows."
+  }
+}
+
+# ---------------------------------------------------------------- Abstract
+
+variable "abstract_account_id" {
+  description = "Abstract account ID the configuration is created in."
+  type        = string
+}
+
+variable "abstract_api_key_secret_ocid" {
+  description = "OCID of an OCI Vault secret that holds the Abstract API key. Required in Resource Manager. On the command line you can set the ABSTRACT_API_KEY environment variable instead. The key itself is never a Terraform variable."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.abstract_api_key_secret_ocid == "" || startswith(var.abstract_api_key_secret_ocid, "ocid1.vaultsecret.")
+    error_message = "Enter the OCID of the Vault secret (ocid1.vaultsecret...), not the API key."
+  }
+}
+
+variable "abstract_api_url" {
+  description = "Abstract API address."
+  type        = string
+  default     = "https://api.abstractsecurity.app"
+  validation {
+    condition     = startswith(var.abstract_api_url, "https://")
+    error_message = "abstract_api_url must start with https://."
+  }
+}
+
+variable "integration_id" {
+  description = "Integration and version to configure. Used only when the configuration is created."
+  type        = string
+  default     = "default.oci_security_logs.0_0_1"
+}
+
+variable "configuration_name" {
+  description = "Name of the configuration in Abstract. With several tenancies, use the tenancy's name. A configuration that already has this name is left as it is."
+  type        = string
+  default     = "Oracle Cloud Infrastructure"
+  validation {
+    condition     = length(var.configuration_name) > 0 && length(var.configuration_name) <= 90
+    error_message = "configuration_name must be 1 to 90 characters."
+  }
+}
+
+variable "configuration_layout" {
+  description = "How the sources are split over configurations: single (one), service_logs_apart (service logs in a second one) or by_source (one each, named '<name> - <source>'). All of them share one signing key. Each can have its own route, status and pause switch in Abstract. Changing it later adds configurations and removes none."
+  type        = string
+  default     = "single"
+  validation {
+    condition     = contains(["single", "service_logs_apart", "by_source"], var.configuration_layout)
+    error_message = "configuration_layout must be single, service_logs_apart or by_source."
+  }
+}
+
+# ---------------------------------------------------------------- what to collect
+
+variable "collect_audit" {
+  description = "Audit, with identity sign-ins. Used only when the configuration is created."
+  type        = bool
+  default     = true
+}
+
+variable "collect_cloud_guard" {
+  description = "Cloud Guard problems and sightings. Turn it off while Cloud Guard is not enabled: validation fails. Used only when the configuration is created."
+  type        = bool
+  default     = true
+}
+
+variable "collect_service_logs" {
+  description = "Service logs through Logging Search. Used only when the configuration is created."
+  type        = bool
+  default     = true
+}
+
+variable "collect_vulnerability_scanning" {
+  description = "Vulnerability Scanning results. Used only when the configuration is created."
+  type        = bool
+  default     = false
+}
+
+variable "collect_data_safe" {
+  description = "Data Safe audit events and alerts. Used only when the configuration is created."
+  type        = bool
+  default     = false
+}
+
+variable "collect_bastion" {
+  description = "Bastion sessions. Used only when the configuration is created."
+  type        = bool
+  default     = false
+}
+
+variable "service_log_groups" {
+  description = "Log group names to pull, comma-separated. Empty reads every log group. Required with stream_ocids, without the group that is streamed. Used only when the configuration is created."
+  type        = string
+  default     = ""
+}
+
+variable "stream_ocids" {
+  description = "Stream OCIDs, comma-separated (output stream_ocids of the tenancy template). Creates a second configuration that reads only the streams. Used only when the configuration is created."
+  type        = string
+  default     = ""
+}
+
+variable "backfill_hours" {
+  description = "How far back the first run reads, 1 to 48 hours. Used only when the configuration is created."
+  type        = number
+  default     = 24
+  validation {
+    condition     = var.backfill_hours >= 1 && var.backfill_hours <= 48
+    error_message = "backfill_hours must be 1 to 48."
+  }
+}

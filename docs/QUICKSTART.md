@@ -1,0 +1,221 @@
+# Connect OCI to Abstract
+
+Every way ends the same: a read-only user in OCI, a configuration in Abstract, and Audit and sign-ins arriving from every region
+and compartment. Service logs, Cloud Guard and the other sources follow from what you choose.
+
+![Quick start](images/quickstart.png)
+
+## Choose a way
+
+| | A. Guided setup | B. Resource Manager form | C. Terraform | D. By hand |
+|---|---|---|---|---|
+| **Recommended for** | Most tenancies | People who work in the Console | Infrastructure kept in Git | A tenancy where nobody may run a stack |
+| Where you work | OCI Cloud Shell | OCI Console, one form | Cloud Shell, a workstation or a pipeline | OCI Console and the Abstract form |
+| What it finds for you | Counts networks, buckets, vaults and so on, by compartment, before you choose | Finds them during the plan | The same | Nothing |
+| Who handles the OCI private key | Nobody. Made during the run, sent once to Abstract | Nobody | Nobody | You download it and upload it |
+| Abstract API key | Typed, not shown, not stored | A secret in OCI Vault | An environment variable | Not needed |
+| Terraform state | A file in Cloud Shell, or Resource Manager if you choose it at the end | Kept by Oracle | Yours to keep | None |
+
+A, B and C run the same [quick start stack](../README.md). More ways, with commands:
+[WAYS-TO-DEPLOY.md](WAYS-TO-DEPLOY.md).
+
+**What has been run.** The stack was applied with Terraform in a test tenancy on 2026-12-27: group, user, policies, log group, signing key and one
+configuration. Service logs, several configurations, streaming, alarms, Cloud Guard and host scanning were planned there and not
+applied. In Resource Manager the stack has been planned, not applied. Read the plan before you apply.
+
+## Before you start
+
+| Need | For | Check |
+|---|---|---|
+| The integration **Oracle Cloud Infrastructure Security Logs** in your Abstract account | All | Connectors, Available, search Oracle: a card marked **Global**. The guided setup checks it |
+| An OCI administrator who can create groups, users and policies in the root compartment | All | |
+| An Abstract API key of a user who can create configurations, expiring in a day | A, B, C | |
+| That key as a secret in OCI Vault | B | [Below](#1-put-the-abstract-api-key-in-oci-vault) |
+| A shared mailbox that is not on another OCI user | All | OCI sends key notices to it |
+
+If `AbstractSecurity`, `abstract-security` or `AbstractSecurityPolicy` already exist, choose other names, or use the existing user
+(section 7 of the form).
+
+## A. Guided setup
+
+In the OCI Console, open **Cloud Shell**, get the templates ([how](WAYS-TO-DEPLOY.md#cloud-shell-and-code-editor)), and run:
+
+```bash
+python3 setup.py
+```
+
+| Step | It shows or checks | It asks |
+|---|---|---|
+| Look | Regions, compartments, Cloud Guard, and how many resources of each kind can be logged. Read-only | The region, if you have several |
+| 1. Abstract | The key works, the account, the integration is available, the name is free | API key, account ID, name, one configuration or several |
+| 2. Service logs | Resources by compartment, and about how many logs a choice makes | Where, which kinds, one log group or one per kind, stream or pull |
+| 3. More sources | Whether Cloud Guard is on; scan targets, databases and bastions found | Which to collect, how far back to read |
+| 4. Access | Groups, users and policies already there | New or existing user, names, one policy or one per source |
+| 5. Alarms | | Mail when collection stops, or when access changes |
+| Run | The full plan | Here or in Resource Manager. Nothing is created until you type `yes` |
+
+Press Enter to take a suggested answer. The answers are saved in `terraform.tfvars`, without the key. `python3 setup.py --help` lists
+the options: `--plan-only`, `--answers-only`, `--stack`.
+
+Terraform's state stays in that folder in Cloud Shell. Copy it somewhere you keep, or let Resource Manager run the stack.
+
+Then [route it](#4-route-it) and [verify](#verify).
+
+## B. Resource Manager form
+
+### 1. Put the Abstract API key in OCI Vault
+
+In the OCI Console, open Vault, Secrets, **Create secret**. Pick the compartment, vault and encryption key, choose **Manual
+secret generation**, leave the content as plain text and paste the API key
+([Oracle](https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm)).
+
+The person who runs the stack must be able to read it. An administrator already can. For anyone else:
+`Allow group <group> to read secret-bundles in compartment id <compartment-ocid>`.
+
+### 2. Create the stack
+
+Press **Deploy to Oracle Cloud** in the [quick start's page](../README.md), or download the zip and
+use Developer Services, Resource Manager, Stacks, **Create stack**, My configuration, .Zip file.
+
+| Section | What you choose | Suggested |
+|---|---|---|
+| 1. Abstract | Account ID, the Vault secret (picked from a list), name, one configuration or several, backfill | `OCI - Pull`, one, 24 hours |
+| 2. Where in OCI | Region, and the compartment that holds the log groups | A security compartment, or the root |
+| 3. Service logs | One compartment, everything below it, or the whole tenancy; recommended kinds, everything, or your own choice; one log group or one per kind | Everything below the compartment, recommended kinds |
+| 4. More sources | Cloud Guard and Data Safe (`auto` collects them when they are enabled), Vulnerability Scanning, Bastion, a daily host scan | `auto`, and the rest on |
+| 5. Streaming | A stream for flow logs and firewall traffic. OCI bills for it | Off |
+| 6. Alarms | Mail when collection stops, or when access changes | On, with your team's address |
+| 7. Access | New or existing user, names, one policy or one per source | New, one policy |
+
+Fields appear only when a choice needs them. The configurations in Abstract are created once: add a later source in Abstract, not in
+the stack.
+
+### 3. Plan, then apply
+
+Run **Plan** and read it. It adds 8 resources, one per service log and three for the alarms, and changes and destroys none. The output
+`service_logs_skipped` lists resources that already have their log: OCI allows one per resource and category, so those stay where they
+are, and Abstract reads them there. Then run **Apply** and choose that plan.
+
+The last resource waits until OCI accepts the new key everywhere. It took two and a half and five and a half minutes in our two tests, and gives up
+after 15. "Not ready yet, trying again" in the log is normal.
+
+### 4. Route it
+
+In Abstract, open **Pipelines**, find the new configuration in the Source column, and drag its arrow to each destination. Nothing
+reaches a destination without a route.
+
+### 5. Verify and clean up
+
+Continue at [Verify](#verify). Then delete the Abstract API key and schedule the Vault secret for deletion.
+
+## C. Terraform
+
+```bash
+cp terraform.tfvars.example terraform.tfvars              # fill in; remove config_file_profile in Cloud Shell
+read -rs ABSTRACT_API_KEY && export ABSTRACT_API_KEY      # paste the key, then Enter; nothing is shown
+terraform init
+terraform plan -out=plan.bin
+terraform apply plan.bin
+unset ABSTRACT_API_KEY
+```
+
+It needs `python3`, `openssl` and the OCI CLI beside Terraform or OpenTofu; Cloud Shell has them. Then steps 4 and 5 above. To keep the
+two sides in separate states, run the [tenancy template](../modules/tenancy/) and then the
+[connect template](../modules/connect/).
+
+## D. By hand
+
+### OCI Console
+
+1. **Group.** Identity & Security, Domains, Default, User management, Groups, Create group: `AbstractSecurity`.
+2. **User.** Same domain, Users, Create user: `abstract-security`, the shared mailbox, and **Use the email address as the
+   username** off. Assign it to `AbstractSecurity` only.
+3. **Policy.** Identity & Security, Policies, the **root** compartment, Create policy, Show manual editor:
+   `AbstractSecurityPolicy`.
+
+   ```
+   Allow group AbstractSecurity to read audit-events in tenancy
+   Allow group AbstractSecurity to read log-content in tenancy
+   Allow group AbstractSecurity to read cloud-guard-family in tenancy
+   Allow group AbstractSecurity to read compartments in tenancy
+   Allow group AbstractSecurity to inspect tenancies in tenancy
+   Allow group AbstractSecurity to read log-groups in tenancy
+   Allow group AbstractSecurity to read vss-family in tenancy
+   Allow group AbstractSecurity to read data-safe-family in tenancy
+   Allow group AbstractSecurity to read bastion-family in tenancy
+   ```
+
+   In a domain other than Default, write the group as `'<domain>'/'AbstractSecurity'`.
+4. **API key.** The user, API keys, Add API key, Generate API key pair, **Download private key**, Add. Copy the user,
+   fingerprint and tenancy lines of the configuration file preview.
+5. **Service logs, if wanted.** Observability & Management, Logging, Log Groups, Create log group: `abstract-security`. Then
+   Logs, Enable service log, once per resource. The list is in [SOURCES.md](SOURCES.md).
+
+### Abstract
+
+6. **Open the integration.** Connectors, Available, search Oracle, the card marked **Global**. Connector name `OCI - Pull`.
+7. **Connect.**
+
+   | Field | Enter |
+   |---|---|
+   | Tenancy OCID | `tenancy` from the preview |
+   | User OCID | `user` |
+   | Key fingerprint | `fingerprint` |
+   | API signing private key (PEM) | The `.pem` as downloaded |
+   | Home region | The region marked Home in the OCI region menu, for example `us-ashburn-1` |
+
+8. **Collect.**
+
+   | Field | Enter |
+   |---|---|
+   | Sources | Audit and Service logs. **Untick Cloud Guard**, which is ticked by default, unless it is already enabled. Tick the others when they are set up |
+   | Service log groups | Empty: every group the user can see |
+   | Stream OCIDs | Empty. Streams go in a second configuration ([DESIGN.md](DESIGN.md)) |
+   | Backfill (hours) | 24 |
+
+   Then **Validation**. The message starts `Connected to OCI.` A failure names the source, the region and usually the policy
+   statement it needs. A new key can be refused for some minutes: wait and validate again. Then **Finish**.
+9. **Route it**, as in step 4 of the quick start.
+
+## Verify
+
+Allow 15 minutes after the configuration exists. The first run reads the last 24 hours, oldest first. Sign in to the OCI
+Console yourself so a fresh sign-in exists.
+
+| Search in Abstract | Expect |
+|---|---|
+| `events \| where vendor == "Oracle"` | Events, within 15 to 30 minutes |
+| `events \| where vendor == "Oracle" and ['event.category'] == "authentication"` | Your own sign-in |
+| `events \| where vendor == "Oracle" and ['event.category'] == "network"` | Flow logs, if switched on. They start when the log is enabled, with no history |
+
+In OCI, Logging, Audit, filter on the user `abstract-security`: its regular calls show the collector at work.
+
+## When something stops
+
+| You see | Do |
+|---|---|
+| Apply stops at the group, user or policy: already exists | Choose other names and one policy per source, or the existing user, in section 7 |
+| Apply stops at a log: already exists | It was made after the plan. Plan again: the stack then leaves it out |
+| Plan stops: streaming is on, but there is no busy log to stream | Every flow log is already on in another log group, or no network was found. Turn streaming off: Abstract reads those logs where they are. To stream them, use their owner's stream ([landing zones](LANDING-ZONES.md)) |
+| Plan stops while listing log groups | Whoever runs it cannot list them in the whole tenancy. Ask a tenancy administrator, or use the tenancy template with `bulk_skip_logged_resources = false` |
+| Plan stops at Cloud Guard or Data Safe | The look-up was refused. Set it to `off`, or to `enable` or `on` if you know it is there |
+| A log is marked `(switched off)` in `service_logs_skipped` | Somebody disabled it. Enable it in OCI Logging |
+| `No Abstract API key`, or the Vault secret cannot be read | Check the secret's OCID and the `read secret-bundles` right |
+| `Abstract did not accept the API key` | It expired, or belongs to another account |
+| Validation names Cloud Guard | Untick it, or enable Cloud Guard first |
+| Still `Not ready yet` after 15 minutes | Read the reason in the log. The unused key was removed, so apply again |
+| `The OCI user already has three API keys` | Delete one that is not in use |
+| Configuration is active, no events | Check the route in Pipelines, then the configuration's execution log |
+| No service logs, Audit is fine | `read log-groups` is missing, or no log is enabled in that region |
+
+More: [MONITORING-AND-OPERATIONS.md](MONITORING-AND-OPERATIONS.md).
+
+## Next
+
+| Then | With |
+|---|---|
+| Another region | The tenancy template with `create_iam = false` |
+| Another tenancy | The quick start there, with its own configuration name |
+| Alarms added later, or in another region | [Monitoring template](../modules/monitoring/) |
+| Several streams, or a stream another tenancy writes to | The tenancy template, or the [shared stream hub](../modules/shared-stream-hub/) |
+| A landing zone, or an existing logging hub | [LANDING-ZONES.md](LANDING-ZONES.md) |

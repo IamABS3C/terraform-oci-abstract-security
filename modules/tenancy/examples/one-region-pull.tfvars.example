@@ -1,0 +1,17 @@
+# One region, pull only: Audit for the whole tenancy, and service logs in every compartment.
+# Copy to terraform.tfvars and replace every OCID. terraform.tfvars is git-ignored.
+tenancy_ocid        = "ocid1.tenancy.oc1..aaaa"
+config_file_profile = "DEFAULT"
+region              = "us-ashburn-1"
+compartment_ocid    = "ocid1.compartment.oc1..aaaa"
+user_email          = "security-logs@example.com"
+
+bulk_log_compartment_ocids      = ["ocid1.tenancy.oc1..aaaa"] # the root: every compartment below it
+bulk_include_child_compartments = true
+bulk_vcn_flow_logs              = true
+bulk_bucket_write_logs          = true
+bulk_vault_logs                 = true
+bulk_load_balancer_logs         = true
+bulk_waf_logs                   = true
+bulk_network_firewall_logs      = true # threat and URL logs; traffic needs a stream
+bulk_api_gateway_logs           = true

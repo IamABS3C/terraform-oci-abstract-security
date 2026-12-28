@@ -1,0 +1,79 @@
+# Runs abstract_connect.py once. The script makes an API signing key, adds the public half to the OCI user, creates the
+# configuration in Abstract with the private half, and deletes its copy.
+#
+# Nothing secret is a Terraform value here:
+#   - the Abstract API key comes from the ABSTRACT_API_KEY environment variable on the command line, or from a Vault
+#     secret in Resource Manager. Only the secret's OCID is a variable.
+#   - the private key exists only inside the script's temporary folder.
+#
+# terraform_data keeps only the values in triggers_replace in state. Destroying it changes nothing in Abstract or OCI:
+# see "Remove it" in the README.
+resource "terraform_data" "connect" {
+  # Only what makes it a different configuration. Editing sources or log groups later is done in Abstract: a second run
+  # finds the configuration by name and leaves it alone.
+  # The last two are added only when used, so a stack made before they existed is not touched.
+  triggers_replace = merge({
+    account = var.abstract_account_id
+    api     = var.abstract_api_url
+    name    = var.configuration_name
+    tenancy = var.tenancy_ocid
+    user    = var.user_ocid
+    },
+    var.configuration_layout == "single" ? null : { layout = var.configuration_layout },
+    var.stream_ocids == "" ? null : { streams = var.stream_ocids },
+  )
+
+  provisioner "local-exec" {
+    command     = "python3 abstract_connect.py"
+    working_dir = path.module
+
+    environment = merge({
+      ABSTRACT_API_URL        = var.abstract_api_url
+      ABSTRACT_ACCOUNT_ID     = var.abstract_account_id
+      ABSTRACT_INTEGRATION_ID = var.integration_id
+      CONFIGURATION_NAME      = var.configuration_name
+      TENANCY_OCID            = var.tenancy_ocid
+      USER_OCID               = var.user_ocid
+      HOME_REGION             = var.home_region
+      SOURCES                 = join(",", local.sources)
+      CONFIGURATION_LAYOUT    = var.configuration_layout
+      SERVICE_LOG_GROUPS      = var.service_log_groups
+      STREAM_OCIDS            = var.stream_ocids
+      BACKFILL_HOURS          = tostring(var.backfill_hours)
+      OCI_PROFILE_NAME        = var.config_file_profile == null ? "" : var.config_file_profile
+      OCI_AUTH_TYPE           = var.oci_cli_auth
+    }, var.abstract_api_key_secret_ocid == "" ? {} : { ABSTRACT_API_KEY_SECRET_OCID = var.abstract_api_key_secret_ocid })
+  }
+
+  lifecycle {
+    precondition {
+      condition     = length(local.sources) > 0 || var.stream_ocids != ""
+      error_message = "Nothing to collect: choose at least one source, or give a stream OCID."
+    }
+    precondition {
+      condition     = var.stream_ocids == "" || !var.collect_service_logs || (var.service_log_groups != "" && !contains(local.groups, "abstract-security-stream"))
+      error_message = "Every streamed event would arrive twice. List the log groups to pull in service_log_groups (for example abstract-security) and leave abstract-security-stream out."
+    }
+  }
+}
+
+locals {
+  sources = compact([
+    var.collect_audit ? "audit" : "",
+    var.collect_cloud_guard ? "cloud_guard" : "",
+    var.collect_service_logs ? "service_logs" : "",
+    var.collect_vulnerability_scanning ? "vss" : "",
+    var.collect_data_safe ? "data_safe" : "",
+    var.collect_bastion ? "bastion" : "",
+  ])
+  labels = { audit = "Audit", cloud_guard = "Cloud Guard", service_logs = "Service logs", vss = "Vulnerability Scanning",
+  data_safe = "Data Safe", bastion = "Bastion" }
+  # The names abstract_connect.py gives them.
+  configuration_names = (
+    length(local.sources) == 0 ? [] :
+    var.configuration_layout == "by_source" && length(local.sources) > 1 ? [for s in local.sources : "${var.configuration_name} - ${local.labels[s]}"] :
+    var.configuration_layout == "service_logs_apart" && var.collect_service_logs && length(local.sources) > 1 ? [var.configuration_name, "${var.configuration_name} - Service logs"] :
+    [var.configuration_name]
+  )
+  groups = [for g in split(",", var.service_log_groups) : lower(trimspace(g))]
+}

@@ -1,0 +1,22 @@
+# Two busy logs with different needs: each gets its own stream. Flow logs are filtered; firewall logs are
+# kept whole, for longer. Give an extra stream its own filter with filter = "...".
+# Copy to terraform.tfvars and replace every OCID. terraform.tfvars is git-ignored.
+tenancy_ocid        = "ocid1.tenancy.oc1..aaaa"
+config_file_profile = "DEFAULT"
+region              = "us-ashburn-1"
+compartment_ocid    = "ocid1.compartment.oc1..aaaa"
+user_email          = "security-logs@example.com"
+
+bulk_log_compartment_ocids = ["ocid1.compartment.oc1..bbbb"]
+bulk_flow_logs_to_stream   = true
+
+enable_streaming  = true
+stream_partitions = 2
+connector_filter  = "data.action = 'REJECT'" # flow logs: only refused traffic leaves OCI Logging
+
+extra_streams = {
+  firewall = { partitions = 2, retention_hours = 72 }
+}
+service_logs = {
+  "nfw-traffic" = { service = "ocinetworkfirewall", resource = "ocid1.networkfirewall.oc1.iad.aaaa", category = "trafficlog", log_group = "firewall" }
+}

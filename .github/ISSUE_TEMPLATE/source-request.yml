@@ -1,0 +1,13 @@
+name: Source or option request
+description: An OCI log source or a setting that is missing.
+labels: [enhancement]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: OCI service or setting
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes:
+      label: What you would use it for

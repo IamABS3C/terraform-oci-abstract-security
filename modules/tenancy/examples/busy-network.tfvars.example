@@ -1,0 +1,17 @@
+# A large network: flow logs go through a stream, everything else is pulled.
+# Copy to terraform.tfvars and replace every OCID. terraform.tfvars is git-ignored.
+tenancy_ocid        = "ocid1.tenancy.oc1..aaaa"
+config_file_profile = "DEFAULT"
+region              = "us-ashburn-1"
+compartment_ocid    = "ocid1.compartment.oc1..aaaa"
+user_email          = "security-logs@example.com"
+
+bulk_log_compartment_ocids      = ["ocid1.tenancy.oc1..aaaa"]
+bulk_include_child_compartments = true
+bulk_flow_logs_to_stream        = true
+# Drops traffic before it is written, for every bulk flow log. End the filter with an include-all rule.
+# bulk_flow_capture_filter_ocid = "ocid1.capturefilter.oc1.iad.aaaa"
+
+enable_streaming       = true # billed
+stream_partitions      = 4    # peak MB/s written, rounded up; fixed at creation
+stream_retention_hours = 48   # fixed at creation

@@ -1,0 +1,13 @@
+# One policy per source, and service logs readable in two compartments only.
+# Copy to terraform.tfvars and replace every OCID. terraform.tfvars is git-ignored.
+tenancy_ocid        = "ocid1.tenancy.oc1..aaaa"
+config_file_profile = "DEFAULT"
+region              = "us-ashburn-1"
+compartment_ocid    = "ocid1.compartment.oc1..aaaa"
+user_email          = "security-logs@example.com"
+
+policy_layout                      = "by_source"
+service_log_read_compartment_ocids = ["ocid1.compartment.oc1..aaaa", "ocid1.compartment.oc1..bbbb"]
+allow_data_safe                    = false # no Data Safe targets here
+
+bulk_log_compartment_ocids = ["ocid1.compartment.oc1..aaaa", "ocid1.compartment.oc1..bbbb"]

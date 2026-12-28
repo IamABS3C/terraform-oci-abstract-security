@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored: it holds tenancy OCIDs.
+tenancy_ocid        = "ocid1.tenancy.oc1..aaaa"
+region              = "us-ashburn-1"
+config_file_profile = "DEFAULT"
+compartment_ocid    = "ocid1.compartment.oc1..aaaa"
+alert_emails        = ["security-logs@example.com"]
+
+watch_streaming        = false # true where the collector template ran with enable_streaming
+watch_identity_changes = true  # in one region only

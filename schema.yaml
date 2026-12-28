@@ -1,0 +1,468 @@
+# OCI Resource Manager form for this Terraform module.
+# Format: https://docs.oracle.com/en-us/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm
+# Fields that can be hidden are never "required" here: outputs.tf checks them and says what is missing.
+title: "Abstract Security - quick start"
+description: "Connects this tenancy to Abstract in one run: read-only access, service logs, the configurations in Abstract, and optional streaming and alarms."
+informationalText: "Plan first and read it: the plan lists every log, policy and configuration before anything is created. The API signing key made during the apply is not kept in this stack."
+instructions: "1. Put an Abstract API key in an OCI Vault secret. 2. Fill in sections 1 and 2. 3. Choose which compartments to log in section 3. 4. Plan, read it, then Apply. The apply waits up to 15 minutes for OCI to accept the new signing key."
+troubleshooting: "The apply log names the reason when a step fails. Fix it and apply again: only the steps that are missing run."
+schemaVersion: 1.1.0
+version: "20261228"
+locale: "en"
+
+variableGroups:
+  - title: "Hidden"
+    visible: false
+    variables:
+      - tenancy_ocid
+      - config_file_profile
+      - oci_cli_auth
+      - integration_id
+      - freeform_tags
+
+  - title: "1. Abstract"
+    variables:
+      - abstract_account_id
+      - secret_compartment_ocid
+      - abstract_api_key_secret_ocid
+      - configuration_name
+      - configuration_layout
+      - backfill_hours
+      - abstract_api_url
+
+  - title: "2. Where in OCI"
+    variables:
+      - region
+      - compartment_ocid
+
+  - title: "3. Service logs to switch on (OCI writes none of these until they are enabled)"
+    variables:
+      - log_coverage
+      - log_compartment_ocid
+      - more_log_compartments_csv
+      - log_types
+      - log_network_flows
+      - log_bucket_writes
+      - log_bucket_reads
+      - log_vault
+      - log_waf
+      - log_network_firewall
+      - log_load_balancer
+      - log_api_gateway
+      - log_functions
+      - log_dns_queries
+      - log_kubernetes_api
+      - log_vpn
+      - flow_capture_filter_ocid
+      - log_retention_days
+      - log_group_layout
+      - more_service_logs_json
+
+  - title: "4. More sources (Audit, sign-ins and service logs are always collected)"
+    variables:
+      - cloud_guard
+      - data_safe
+      - collect_vulnerability_scanning
+      - scan_hosts
+      - scan_compartment_ocid
+      - collect_bastion
+
+  - title: "5. Streaming, for logs too busy to pull"
+    variables:
+      - stream_busy_logs
+      - stream_partitions
+      - stream_retention_hours
+      - other_log_groups_csv
+
+  - title: "6. Alarms when collection stops"
+    variables:
+      - create_alarms
+      - alert_emails_csv
+      - watch_identity_changes
+
+  - title: "7. Access"
+    variables:
+      - identity
+      - user_email
+      - user_name
+      - existing_user_ocid
+      - identity_domain_name
+      - group_name
+      - policy_layout
+
+variables:
+  # ------------------------------------------------------------ 1
+  abstract_account_id:
+    type: string
+    title: "Abstract account ID"
+    description: "From your Abstract team or the account settings in Abstract."
+    required: true
+  secret_compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment of the Vault secret"
+    description: "Lists that compartment's secrets in the next field."
+    default: ${compartment_ocid}
+    required: true
+  abstract_api_key_secret_ocid:
+    type: oci:kms:secret:id
+    title: "Vault secret that holds the Abstract API key"
+    description: "Create the key in Abstract with a one-day expiry, then store it as a plain-text secret. <a href='https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm'>How to create a secret</a>"
+    dependsOn:
+      compartmentId: ${secret_compartment_ocid}
+    required: true
+  configuration_name:
+    type: string
+    title: "Configuration name in Abstract"
+    description: "With several tenancies, add the tenancy's name. A configuration that already has this name is left as it is."
+    default: "OCI - Pull"
+    required: true
+  configuration_layout:
+    type: enum
+    title: "Configurations to create in Abstract"
+    description: "<strong>single</strong>: one for every source. <strong>service_logs_apart</strong>: service logs get their own, so they can be routed or paused alone. <strong>by_source</strong>: one per source. All share one signing key."
+    enum: ["single", "service_logs_apart", "by_source"]
+    default: "single"
+    required: true
+  backfill_hours:
+    type: integer
+    title: "Backfill (hours)"
+    description: "How far back the first run reads, 1 to 48."
+    default: 24
+    minimum: 1
+    maximum: 48
+    required: true
+  abstract_api_url:
+    type: string
+    title: "Abstract API address"
+    description: "Leave it unless Abstract gave you another one."
+    default: "https://api.abstractsecurity.app"
+    pattern: "^https://.+$"
+    required: true
+  # ------------------------------------------------------------ 2
+  region:
+    type: oci:identity:region:name
+    title: "Region"
+    description: "For the log groups, service logs, stream and alarms. Audit is collected from every region whatever you choose here."
+    required: true
+  compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment for the log groups"
+    description: "A security or logging compartment is a good place. It does not limit what is collected."
+    required: true
+  # ------------------------------------------------------------ 3
+  log_coverage:
+    type: enum
+    title: "Where to look for resources"
+    description: "The stack finds the resources itself. <strong>none</strong>: switch nothing on. <strong>compartment</strong>: one compartment. <strong>compartment_tree</strong>: that one and everything below it. <strong>tenancy</strong>: every compartment. OCI allows 500 logs per region by default. <a href='https://docs.oracle.com/en-us/iaas/Content/Logging/Concepts/service_logs.htm'>About service logs</a>"
+    enum: ["none", "compartment", "compartment_tree", "tenancy"]
+    default: "compartment_tree"
+    required: true
+  log_compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment to log"
+    default: ${compartment_ocid}
+    required: false
+    visible: &picks_compartment
+      or:
+        - eq: ["${log_coverage}", "compartment"]
+        - eq: ["${log_coverage}", "compartment_tree"]
+  more_log_compartments_csv:
+    type: string
+    title: "More compartments (OCIDs, comma-separated)"
+    required: false
+    visible: *picks_compartment
+  log_types:
+    type: enum
+    title: "Kinds of log"
+    description: "<strong>recommended</strong>: network flows, bucket writes, Vault key use, WAF, Network Firewall, load balancers, API Gateway, Kubernetes API and VPN. <strong>everything</strong>: adds bucket reads, Functions and DNS queries, which can be large. <strong>choose</strong>: tick them one by one."
+    enum: ["recommended", "everything", "choose"]
+    default: "recommended"
+    required: false
+    visible: &logs_on
+      not:
+        - eq: ["${log_coverage}", "none"]
+  log_network_flows:
+    type: boolean
+    title: "Network flow logs"
+    description: "Every accepted and rejected connection, for each VCN. <a href='https://docs.oracle.com/en-us/iaas/Content/Network/Concepts/vcn_flow_logs.htm'>About flow logs</a>"
+    default: true
+    visible: &chooses
+      and:
+        - not:
+            - eq: ["${log_coverage}", "none"]
+        - eq: ["${log_types}", "choose"]
+  log_bucket_writes:
+    type: boolean
+    title: "Bucket writes"
+    description: "Who wrote or deleted an object. Audit does not record this."
+    default: true
+    visible: *chooses
+  log_bucket_reads:
+    type: boolean
+    title: "Bucket reads"
+    description: "Who read an object. Large on busy buckets."
+    default: false
+    visible: *chooses
+  log_vault:
+    type: boolean
+    title: "Vault key use"
+    default: true
+    visible: *chooses
+  log_waf:
+    type: boolean
+    title: "Web application firewall"
+    default: true
+    visible: *chooses
+  log_network_firewall:
+    type: boolean
+    title: "Network Firewall threats and URLs"
+    description: "All traffic is added when streaming is on."
+    default: true
+    visible: *chooses
+  log_load_balancer:
+    type: boolean
+    title: "Load balancer access and errors"
+    default: true
+    visible: *chooses
+  log_api_gateway:
+    type: boolean
+    title: "API Gateway access and execution"
+    default: true
+    visible: *chooses
+  log_functions:
+    type: boolean
+    title: "Functions invocations"
+    default: false
+    visible: *chooses
+  log_dns_queries:
+    type: boolean
+    title: "Private DNS queries"
+    description: "Large on busy networks."
+    default: false
+    visible: *chooses
+  log_kubernetes_api:
+    type: boolean
+    title: "Kubernetes API server (OKE)"
+    default: true
+    visible: *chooses
+  log_vpn:
+    type: boolean
+    title: "Site-to-Site VPN"
+    default: true
+    visible: *chooses
+  flow_capture_filter_ocid:
+    type: string
+    title: "Capture filter for flow logs (OCID, optional)"
+    description: "Samples or drops traffic before it is written. Empty logs every flow. End the filter with an include-all rule, or everything it does not name is dropped too."
+    required: false
+    visible: *logs_on
+  log_retention_days:
+    type: integer
+    title: "Days OCI keeps each log"
+    description: "30, 60, 90, 120, 150 or 180. Abstract's own retention is separate."
+    default: 30
+    minimum: 30
+    maximum: 180
+    multipleOf: 30
+    required: false
+    visible: *logs_on
+  log_group_layout:
+    type: enum
+    title: "Log groups"
+    description: "<strong>single</strong>: one group, abstract-security. <strong>by_service</strong>: one per kind, for example abstract-security-vault, so access to each can be granted separately."
+    enum: ["single", "by_service"]
+    default: "single"
+    required: false
+    visible: *logs_on
+  more_service_logs_json:
+    type: text
+    multiline: true
+    title: "Other kinds of service log (JSON, optional)"
+    description: 'For example {"files": {"service": "filestorage", "resource": "OCID", "category": "nfslogs"}}'
+    required: false
+    visible: *logs_on
+  # ------------------------------------------------------------ 4
+  cloud_guard:
+    type: enum
+    title: "Cloud Guard"
+    description: "<strong>auto</strong>: the stack checks, and collects it when it is already enabled. <strong>enable</strong>: switches it on for the whole tenancy with Oracle's three detector recipes, then collects it. Only when it was never enabled: its reporting region cannot be changed later. <strong>off</strong>: left out. <a href='https://docs.oracle.com/en-us/iaas/Content/cloud-guard/using/prerequisites.htm'>About enabling Cloud Guard</a>"
+    enum: ["auto", "enable", "off"]
+    default: "auto"
+    required: true
+  data_safe:
+    type: enum
+    title: "Data Safe"
+    description: "<strong>auto</strong>: collected when Data Safe is enabled in this region. <strong>on</strong>: collected anyway. <strong>off</strong>: left out. Each database must be registered and its audit trail started. <a href='https://docs.oracle.com/en-us/iaas/data-safe/index.html'>Data Safe documentation</a>"
+    enum: ["auto", "on", "off"]
+    default: "auto"
+    required: true
+  collect_vulnerability_scanning:
+    type: boolean
+    title: "Vulnerability Scanning"
+    description: "Quiet until a scan recipe and target exist. <a href='https://docs.oracle.com/en-us/iaas/scanning/using/overview.htm'>About scanning</a>"
+    default: true
+  scan_hosts:
+    type: boolean
+    title: "Create a daily host scan"
+    description: "Adds a recipe, a target and the policy that lets the scanning service reach the hosts. Tick only when you do not scan them already."
+    default: false
+  scan_compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment to scan"
+    default: ${compartment_ocid}
+    required: false
+    visible: scan_hosts
+  collect_bastion:
+    type: boolean
+    title: "Bastion sessions"
+    description: "Quiet until a bastion exists. <a href='https://docs.oracle.com/en-us/iaas/Content/Bastion/Concepts/bastionoverview.htm'>About Bastion</a>"
+    default: true
+  # ------------------------------------------------------------ 5
+  stream_busy_logs:
+    type: boolean
+    title: "Stream flow logs and firewall traffic"
+    description: "Creates a stream, a connector and a second configuration in Abstract, named with - streams. OCI bills for the stream. Leave it off at first; use it when flow logs fall behind. Needs at least one VCN or Network Firewall in section 3. <a href='https://docs.oracle.com/en-us/iaas/Content/Streaming/Concepts/streamingoverview.htm'>About Streaming</a>"
+    default: false
+  stream_partitions:
+    type: integer
+    title: "Partitions"
+    description: "About 1 MB a second each. Cannot be changed later."
+    default: 1
+    minimum: 1
+    required: false
+    visible: stream_busy_logs
+  stream_retention_hours:
+    type: integer
+    title: "Hours the stream keeps a record"
+    description: "24 to 168. Cannot be changed later."
+    default: 24
+    minimum: 24
+    maximum: 168
+    required: false
+    visible: stream_busy_logs
+  other_log_groups_csv:
+    type: string
+    title: "Your other log groups to keep reading (names, comma-separated)"
+    description: "With a stream, Abstract pulls only the groups it is given. This stack's own groups are added for you."
+    required: false
+    visible: stream_busy_logs
+  # ------------------------------------------------------------ 6
+  create_alarms:
+    type: boolean
+    title: "Mail me when collection stops"
+    description: "Creates a topic and alarms in this region. <a href='https://docs.oracle.com/en-us/iaas/Content/Monitoring/Tasks/managingalarms.htm'>About alarms</a>"
+    default: false
+  alert_emails_csv:
+    type: string
+    title: "Email addresses, comma-separated"
+    description: "Each address must confirm the mail it receives."
+    required: false
+    visible: create_alarms
+  watch_identity_changes:
+    type: boolean
+    title: "Also mail user, API key, group and policy changes"
+    default: false
+    visible: create_alarms
+  # ------------------------------------------------------------ 7
+  identity:
+    type: enum
+    title: "Read-only group and user"
+    description: "<strong>create</strong>: the stack makes both. <strong>existing</strong>: you made them, for example in another identity domain; the stack adds the policies and the key."
+    enum: ["create", "existing"]
+    default: "create"
+    required: true
+  user_email:
+    type: string
+    title: "Email for the new user (shared mailbox)"
+    description: "OCI sends API key notices here. It must not belong to another user. Most tenancies refuse a user without one."
+    required: false
+    visible: &creates_user
+      eq: ["${identity}", "create"]
+  user_name:
+    type: string
+    title: "New user name"
+    description: "It must not exist yet."
+    default: "abstract-security"
+    required: false
+    visible: *creates_user
+  existing_user_ocid:
+    type: string
+    title: "User OCID"
+    description: "A member of the group below, with a free API key slot. OCI allows three keys."
+    required: false
+    visible: &uses_user
+      eq: ["${identity}", "existing"]
+  identity_domain_name:
+    type: string
+    title: "Identity domain of the group"
+    description: "Leave empty for Default."
+    required: false
+    visible: *uses_user
+  group_name:
+    type: string
+    title: "Group name"
+    description: "With <strong>create</strong> it must not exist yet."
+    default: "AbstractSecurity"
+    required: true
+  policy_layout:
+    type: enum
+    title: "Policies"
+    description: "<strong>single</strong>: one policy, AbstractSecurityPolicy. <strong>by_source</strong>: one per source, so each can be reviewed or removed alone. The access is the same and always read-only."
+    enum: ["single", "by_source"]
+    default: "single"
+    required: true
+
+outputGroups:
+  - title: "What was connected"
+    outputs:
+      - configurations
+      - sources
+      - service_logs_by_kind
+      - alarms
+      - next_steps
+  - title: "What was created in OCI"
+    outputs:
+      - user_ocid
+      - policies
+      - log_groups
+      - service_logs_enabled
+      - service_logs_skipped
+      - stream_ocids
+      - other_regions
+outputs:
+  configurations:
+    type: list
+    title: "Configurations in Abstract"
+  sources:
+    type: list
+    title: "Sources"
+  service_logs_by_kind:
+    type: map
+    title: "Service logs, by kind"
+  alarms:
+    type: list
+    title: "Alarms"
+  next_steps:
+    type: copyableString
+    title: "Next steps"
+  user_ocid:
+    type: copyableString
+    title: "Read-only user"
+  policies:
+    type: list
+    title: "Policies"
+  log_groups:
+    type: list
+    title: "Log groups"
+  service_logs_skipped:
+    type: map
+    title: "Left out: already logged elsewhere"
+  service_logs_enabled:
+    type: list
+    title: "Every service log"
+  stream_ocids:
+    type: copyableString
+    title: "Streams"
+  other_regions:
+    type: list
+    title: "Other regions that need a stack for their service logs"

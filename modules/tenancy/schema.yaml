@@ -1,0 +1,450 @@
+# OCI Resource Manager form for this Terraform module.
+# Format: https://docs.oracle.com/en-us/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm
+title: "Abstract Security - OCI log collection setup"
+description: "Creates the read-only group, user and policies Abstract Security uses to collect OCI Audit, Cloud Guard and service logs, two log groups, service logs, and optionally a stream with a Connector Hub connector, Cloud Guard and a Vulnerability Scanning recipe."
+schemaVersion: 1.1.0
+version: "20261226"
+locale: "en"
+
+variableGroups:
+  - title: "Hidden"
+    visible: false
+    variables:
+      - tenancy_ocid
+      - config_file_profile
+      - freeform_tags
+      - service_logs
+      - bulk_log_compartment_ocids
+      - service_log_read_compartment_ocids
+      - extra_streams
+
+  - title: "Where"
+    variables:
+      - region
+      - home_region
+      - compartment_ocid
+
+  - title: "Access (group, user, policies)"
+    variables:
+      - create_iam
+      - create_group
+      - group_name
+      - identity_domain_name
+      - create_user
+      - user_name
+      - user_email
+      - api_public_key_pem
+      - policy_layout
+      - allow_service_log_discovery
+      - allow_vulnerability_scanning
+      - allow_data_safe
+      - allow_bastion
+      - create_compartment_policies
+
+  - title: "Service logs"
+    variables:
+      - log_retention_days
+      - log_group_layout
+      - bulk_log_compartments_csv
+      - bulk_include_child_compartments
+      - bulk_skip_logged_resources
+      - bulk_vcn_flow_logs
+      - bulk_flow_capture_filter_ocid
+      - bulk_bucket_write_logs
+      - bulk_bucket_read_logs
+      - bulk_vault_logs
+      - bulk_load_balancer_logs
+      - bulk_waf_logs
+      - bulk_network_firewall_logs
+      - bulk_api_gateway_logs
+      - bulk_functions_logs
+      - bulk_dns_resolver_logs
+      - bulk_oke_api_logs
+      - bulk_vpn_logs
+      - service_logs_json
+
+  - title: "OCI Streaming (billed; only for logs too busy to pull)"
+    variables:
+      - enable_streaming
+      - bulk_flow_logs_to_stream
+      - stream_compartment_ocid
+      - stream_partitions
+      - stream_retention_hours
+      - connector_filter
+
+  - title: "Cloud Guard (tenancy-wide)"
+    variables:
+      - enable_cloud_guard
+      - cloud_guard_reporting_region
+      - cloud_guard_create_root_target
+
+  - title: "Vulnerability Scanning"
+    variables:
+      - enable_vss_scanning
+      - vss_scanned_compartment_ocid
+      - vss_agent_scan_level
+      - vss_port_scan_level
+      - vss_schedule
+      - vss_day_of_week
+
+variables:
+  region:
+    type: oci:identity:region:name
+    title: "Region"
+    description: "Region for the log groups, stream, connector and scan recipe. Run one stack per region."
+    required: true
+
+  # Plain strings on purpose: a region picker would pre-fill the Console's current region.
+  home_region:
+    type: string
+    title: "Home region"
+    description: "Leave empty to detect it, or enter it (for example us-ashburn-1). Group, user and policies are always created in the home region."
+    default: ""
+    required: false
+
+  compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment for log groups and connector"
+    required: true
+
+  create_iam:
+    type: boolean
+    title: "Create group, user and root policies"
+    description: "Untick on a second region's stack."
+    default: true
+
+  create_group:
+    type: boolean
+    title: "Create the group (Default identity domain; untick to use an existing group)"
+    default: true
+    visible: create_iam
+
+  group_name:
+    type: string
+    title: "Group name"
+    default: "AbstractSecurity"
+    required: true
+
+  identity_domain_name:
+    type: string
+    title: "Identity domain of the group"
+    description: "Only when the group is in a domain other than Default. Then create the group and user in that domain first and untick Create the group and Create the user."
+    required: false
+
+  create_user:
+    type: boolean
+    title: "Create the read-only service user"
+    default: true
+    visible: create_iam
+
+  user_name:
+    type: string
+    title: "User name"
+    default: "abstract-security"
+    visible:
+      and:
+        - create_iam
+        - create_user
+
+  user_email:
+    type: string
+    title: "User email (shared mailbox)"
+    description: "OCI sends API key notices here."
+    required: false
+    visible:
+      and:
+        - create_iam
+        - create_user
+
+  api_public_key_pem:
+    type: text
+    multiline: true
+    title: "API signing PUBLIC key (optional)"
+    description: "Paste a PUBLIC key (-----BEGIN PUBLIC KEY-----) to upload it, or leave empty and add the key in the Console. Never paste the private key."
+    required: false
+    visible:
+      and:
+        - create_iam
+        - create_user
+
+  policy_layout:
+    type: enum
+    title: "Policy layout"
+    description: "single = one policy, AbstractSecurityPolicy. by_source = one policy per source, with the same access."
+    enum: ["single", "by_source"]
+    default: "single"
+    visible: create_iam
+
+  allow_service_log_discovery:
+    type: boolean
+    title: "Policy line: read log-groups (service logs)"
+    default: true
+    visible: create_iam
+
+  allow_vulnerability_scanning:
+    type: boolean
+    title: "Policy line: read vss-family (Vulnerability Scanning)"
+    default: true
+    visible: create_iam
+
+  allow_data_safe:
+    type: boolean
+    title: "Policy line: read data-safe-family (Data Safe)"
+    default: true
+    visible: create_iam
+
+  allow_bastion:
+    type: boolean
+    title: "Policy line: read bastion-family (Bastion)"
+    default: true
+    visible: create_iam
+
+  create_compartment_policies:
+    type: boolean
+    title: "Create the compartment-wide streaming and scanning policies"
+    description: "Untick on a later region whose stream and scanned compartments already have them."
+    default: true
+
+  log_group_layout:
+    type: enum
+    title: "Log groups"
+    description: "single: one group, abstract-security. by_service: one per kind of log, so access to each can be granted separately."
+    enum: ["single", "by_service"]
+    default: "single"
+  log_retention_days:
+    type: integer
+    title: "Service log retention (days: 30, 60, 90, 120, 150 or 180)"
+    minimum: 30
+    maximum: 180
+    multipleOf: 30
+    default: 30
+
+  bulk_log_compartments_csv:
+    type: text
+    title: "Switch logs on in these compartments (comma-separated compartment OCIDs)"
+    description: "Every VCN gets a flow log and every bucket an Object Storage write log, into abstract-security. Resources created later are logged when you apply the stack again. Leave blank to enable none in bulk."
+    required: false
+
+  bulk_vcn_flow_logs:
+    type: boolean
+    title: "Flow log on every VCN"
+    default: true
+
+  bulk_flow_capture_filter_ocid:
+    type: string
+    title: "Capture filter OCID for the flow logs (optional)"
+    description: "Samples or drops traffic before it is written. Empty = every flow is logged."
+    default: ""
+    required: false
+    visible: bulk_vcn_flow_logs
+
+  bulk_bucket_write_logs:
+    type: boolean
+    title: "Write log on every bucket"
+    default: true
+
+  bulk_bucket_read_logs:
+    type: boolean
+    title: "Read log on every bucket (large on busy buckets)"
+    default: false
+
+  bulk_include_child_compartments:
+    type: boolean
+    title: "Include every compartment below them"
+    description: "Covers active child compartments at any depth. Enter the root compartment OCID above to cover the whole tenancy."
+    default: false
+
+  bulk_skip_logged_resources:
+    type: boolean
+    title: "Skip resources that are already logged"
+    description: "OCI allows one log per resource and category. A log that already exists in another log group stays there, and Abstract reads it. Turn off only if listing the tenancy's log groups is refused."
+    default: true
+
+  bulk_vault_logs:
+    type: boolean
+    title: "Key use log on every Vault"
+    default: false
+
+  bulk_load_balancer_logs:
+    type: boolean
+    title: "Access and error logs on every load balancer"
+    default: false
+
+  bulk_waf_logs:
+    type: boolean
+    title: "Log on every web application firewall"
+    default: false
+
+  bulk_network_firewall_logs:
+    type: boolean
+    title: "Threat and URL logs on every Network Firewall (traffic too, when streaming)"
+    default: false
+
+  bulk_api_gateway_logs:
+    type: boolean
+    title: "Access and execution logs on every API Gateway deployment"
+    default: false
+
+  bulk_functions_logs:
+    type: boolean
+    title: "Invocation log on every Functions application"
+    default: false
+
+  bulk_dns_resolver_logs:
+    type: boolean
+    title: "Query log on every private DNS resolver (can be large)"
+    default: false
+
+  bulk_oke_api_logs:
+    type: boolean
+    title: "Kubernetes API server log on every OKE cluster"
+    default: false
+
+  bulk_vpn_logs:
+    type: boolean
+    title: "Log on every Site-to-Site VPN connection"
+    default: false
+
+  service_logs_json:
+    type: text
+    multiline: true
+    title: "Service logs (JSON)"
+    description: "Object keyed by log name; each value has service, resource, category and log_group (pull or stream). See README for the ids. Example: {\"bucket-write\":{\"service\":\"objectstorage\",\"resource\":\"my-bucket\",\"category\":\"write\"}}"
+    required: false
+
+  enable_streaming:
+    type: boolean
+    title: "Create a stream and Connector Hub connector"
+    description: "For VCN flow logs and other high-volume logs (log_group stream). Streaming is billed per GB."
+    default: false
+
+  bulk_flow_logs_to_stream:
+    type: boolean
+    title: "Send the bulk VCN flow logs to the stream"
+    description: "Tick this when streaming is on, unless service_logs_json already names a log with log_group stream. Connector Hub refuses an empty log group."
+    default: false
+    visible: enable_streaming
+
+  stream_compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment for the stream"
+    description: "Leave empty to use the log group compartment."
+    required: false
+    visible: enable_streaming
+
+  stream_partitions:
+    type: integer
+    title: "Partitions (about 1 MB/s written each; fixed after creation)"
+    minimum: 1
+    default: 1
+    visible: enable_streaming
+
+  stream_retention_hours:
+    type: integer
+    title: "Retention in hours (24 to 168; fixed after creation)"
+    minimum: 24
+    maximum: 168
+    default: 24
+    visible: enable_streaming
+
+  connector_filter:
+    type: string
+    title: "Connector filter (optional)"
+    description: "Only matching records are sent, for example data.action = 'REJECT'. Empty = every record."
+    default: ""
+    required: false
+    visible: enable_streaming
+
+  enable_cloud_guard:
+    type: boolean
+    title: "Enable Cloud Guard for the tenancy"
+    description: "Tenancy-wide. Leave unticked if Cloud Guard is already enabled."
+    default: false
+
+  cloud_guard_reporting_region:
+    type: string
+    title: "Cloud Guard reporting region"
+    description: "Empty = home region. Cannot be changed later without disabling Cloud Guard."
+    default: ""
+    required: false
+    visible: enable_cloud_guard
+
+  cloud_guard_create_root_target:
+    type: boolean
+    title: "Create the root target with the three Oracle-managed detector recipes"
+    default: true
+    visible: enable_cloud_guard
+
+  enable_vss_scanning:
+    type: boolean
+    title: "Create a host scan recipe and target"
+    default: false
+
+  vss_scanned_compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment whose hosts are scanned"
+    required: false
+    visible: enable_vss_scanning
+
+  vss_agent_scan_level:
+    type: enum
+    title: "Agent scan level"
+    enum: ["NONE", "STANDARD"]
+    default: "STANDARD"
+    visible: enable_vss_scanning
+
+  vss_port_scan_level:
+    type: enum
+    title: "Port scan level"
+    enum: ["NONE", "LIGHT", "STANDARD"]
+    default: "STANDARD"
+    visible: enable_vss_scanning
+
+  vss_schedule:
+    type: enum
+    title: "Scan schedule"
+    enum: ["DAILY", "WEEKLY"]
+    default: "DAILY"
+    visible: enable_vss_scanning
+
+  vss_day_of_week:
+    type: enum
+    title: "Day (weekly scans)"
+    enum: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
+    default: "SUNDAY"
+    visible:
+      and:
+        - enable_vss_scanning
+        - eq:
+            - ${vss_schedule}
+            - "WEEKLY"
+
+outputGroups:
+  - title: "Values for the Abstract Security form"
+    outputs:
+      - tenancy_ocid
+      - user_ocid
+      - fingerprint
+      - home_region
+      - service_log_groups
+      - stream_ocids
+
+outputs:
+  tenancy_ocid:
+    type: copyableString
+    title: "Tenancy OCID"
+  user_ocid:
+    type: copyableString
+    title: "User OCID"
+  fingerprint:
+    type: copyableString
+    title: "Key fingerprint"
+  home_region:
+    type: copyableString
+    title: "Home region"
+  service_log_groups:
+    type: copyableString
+    title: "Service log groups"
+  stream_ocids:
+    type: copyableString
+    title: "Stream OCIDs"

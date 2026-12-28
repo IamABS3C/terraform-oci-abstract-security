@@ -1,0 +1,95 @@
+# Connect an OCI tenancy to Abstract
+
+<!-- deploy-button:begin -->
+[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-connect-abstract-tenancy.zip)
+
+The button opens OCI Resource Manager's Create stack page with this template's stack selected. Sign in, review the variables, then Plan and Apply.
+<!-- deploy-button:end -->
+
+Creates the **Oracle Cloud Infrastructure Security Logs** configuration in Abstract with an Abstract API key, so nobody
+fills in the form or carries a private key. Run the [tenancy template](../../modules/tenancy/) first.
+
+**Status:** on 2026-12-27 the script created a configuration for all six sources in a test Abstract account, from a lab
+tenancy. OCI took five and a half minutes to accept the new key everywhere. `terraform apply` has run only against a
+simulated API and OCI CLI. A Resource Manager plan succeeds, and its runner has Python, OpenSSL and a signed-in OCI CLI;
+no apply has run there. Nothing set up yet? The [quick start](../../README.md) does both sides.
+
+![Connect template](../../docs/images/connect-template.png)
+
+## What it does
+
+1. Checks the Abstract API key, and whether a configuration with this name exists. If it does, it stops there.
+2. Makes a 2048-bit API signing key in a private temporary folder.
+3. Adds the public half to the read-only OCI user.
+4. Asks Abstract to validate the settings, and tries again for up to 15 minutes: a new key takes time to work
+   everywhere in OCI. Each try prints Abstract's reason.
+5. Creates the configuration, switched on. With stream OCIDs, a second one that reads only the streams.
+6. Deletes the temporary folder. If nothing was created, it also removes the public key from the user.
+
+## Where the keys are
+
+| Key | Where it is | Where it never is |
+|---|---|---|
+| OCI private key | In the temporary folder while the script runs, then only in Abstract | Terraform state, variables, outputs, logs |
+| Abstract API key | The `ABSTRACT_API_KEY` environment variable, or an OCI Vault secret | Terraform state, variables, outputs, logs |
+
+An Abstract API key has a name and an expiry date and acts as the user who made it. Make one for this job, let it expire
+in a day, and delete it when the configuration is running.
+
+## Run it in Cloud Shell
+
+Nothing to install, and Cloud Shell is signed in as you.
+
+```bash
+read -rs ABSTRACT_API_KEY && export ABSTRACT_API_KEY      # paste the key, then Enter; nothing is shown
+python3 abstract_connect.py --vendor-account-id <Abstract account ID> --name "<tenancy name>" \
+  --tenancy-ocid <tenancy_ocid> --user-ocid <user_ocid> --home-region <home_region>
+unset ABSTRACT_API_KEY
+```
+
+The three OCI values are outputs of the tenancy template. `python3 abstract_connect.py --help` lists the rest.
+
+## Run it with Terraform
+
+```bash
+cp terraform.tfvars.example terraform.tfvars              # fill in; it is git-ignored
+read -rs ABSTRACT_API_KEY && export ABSTRACT_API_KEY
+terraform init && terraform apply
+```
+
+## Run it in Resource Manager
+
+1. Store the Abstract API key as a secret in OCI Vault, and let the person who runs the stack read it.
+2. Upload the zip from the [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest), enter the **OCID of the secret**, and apply.
+
+The form has no box for the key itself: Resource Manager keeps stack variables.
+
+## Choose what to collect
+
+| Setting | Default | Turn on when |
+|---|---|---|
+| Audit, Cloud Guard, service logs | on | The Abstract form's own defaults. Turn Cloud Guard off while it is not enabled in OCI: validation fails |
+| Vulnerability Scanning, Data Safe, Bastion | off | The service is in use and its policy line is in place |
+| `stream_ocids` | empty | A log is too busy to pull. `service_log_groups` is then required, without `abstract-security-stream`, or every streamed event arrives twice |
+
+For all six pulled sources, turn on the three that are off, or pass
+`--sources audit,cloud_guard,service_logs,vss,data_safe,bastion` to the script. Validation tests each one you select.
+
+**Audit on a stream you already have?** Do not give that stream to Abstract while Audit is ticked. See
+[LANDING-ZONES.md](../../docs/LANDING-ZONES.md).
+
+## Change or remove it
+
+- **Change** sources, log groups or streams in Abstract, not here. After the first run, Terraform shows "No changes" for a
+  changed source, and a second run finds the configuration by its name and leaves it alone.
+- **Replace the key** in Abstract and OCI by hand ([keys](../../docs/SECURITY-AND-ACCESS.md#keys)).
+- **Remove it** in this order: delete the configuration in Abstract, delete the API key on the OCI user, then destroy the
+  tenancy stack. `terraform destroy` here removes only the record of the run, because removing the rest would mean
+  keeping the Abstract API key in state.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests     # the script, against a simulated API and OCI CLI
+terraform test                            # the form's rules; plan only
+```

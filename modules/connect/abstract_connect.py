@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""Create the Abstract Security configuration for an OCI tenancy, with a new API signing key.
+
+The signing key is made in a private temporary folder, its public half goes to the OCI user, its private half goes to
+Abstract over HTTPS once, and the folder is removed. The private key is never printed, logged or written anywhere else.
+
+Runs in OCI Cloud Shell, in OCI Resource Manager and on a workstation. Needs python3, openssl and the OCI CLI.
+The Abstract API key is read from ABSTRACT_API_KEY, or from an OCI Vault secret (ABSTRACT_API_KEY_SECRET_OCID).
+
+Running it again is safe: a configuration with the same name is left alone.
+"""
+import argparse
+import base64
+import http.client
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+
+SOURCES = ("audit", "cloud_guard", "service_logs", "vss", "data_safe", "bastion")
+DEFAULT_SOURCES = "audit,cloud_guard,service_logs"  # what the Abstract form ticks for you
+LABELS = {"audit": "Audit", "cloud_guard": "Cloud Guard", "service_logs": "Service logs", "vss": "Vulnerability Scanning",
+          "data_safe": "Data Safe", "bastion": "Bastion"}
+LAYOUTS = ("single", "service_logs_apart", "by_source")
+STREAM_LOG_GROUP = "abstract-security-stream"
+SECRETS = []  # values that must never reach the output
+
+
+class Stop(Exception):
+    """A problem the person running this can act on."""
+
+
+def clean(text):
+    for s in SECRETS:
+        if s:
+            text = text.replace(s, "[hidden]")
+    return re.sub(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*PRIVATE KEY-----|$)", "[hidden]", text, flags=re.S)
+
+
+def say(text):
+    print(clean(text), flush=True)
+
+
+def run(cmd, what):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except FileNotFoundError:
+        raise Stop(f"{what}: '{cmd[0]}' is not installed here. Run this in OCI Cloud Shell instead.") from None
+    except subprocess.TimeoutExpired:
+        raise Stop(f"{what}: no answer after two minutes.") from None
+    if p.returncode:
+        raise Stop(f"{what}: {clean(p.stderr.strip())[-600:]}")
+    return p.stdout
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect would send the API key and the signing key to another host."""
+
+    def redirect_request(self, *_):
+        return None
+
+
+class Abstract:
+    def __init__(self, url, account, key):
+        u = urllib.parse.urlsplit(url)
+        local = u.hostname in ("127.0.0.1", "localhost")
+        if u.scheme != "https" and not local:
+            raise Stop("The Abstract API URL must start with https://")
+        self.url, self.account, self.key = url.rstrip("/"), account, key
+        self.open = urllib.request.build_opener(NoRedirect).open
+
+    def call(self, method, path, form=None, timeout=300):
+        head = {"Authorization": f"Bearer {self.key}", "X-AS-Vendor-Account-ID": self.account,
+                "Accept": "application/json", "User-Agent": "abstract-oci-connect"}
+        body = None
+        if form is not None:
+            mark = uuid.uuid4().hex
+            body = "".join(f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n' for k, v in form.items())
+            body = (body + f"--{mark}--\r\n").encode()
+            head["Content-Type"] = f"multipart/form-data; boundary={mark}"
+        req = urllib.request.Request(self.url + path, data=body, headers=head, method=method)
+        try:
+            with self.open(req, timeout=timeout) as r:
+                status, raw = r.status, r.read()
+        except urllib.error.HTTPError as e:
+            status, raw = e.code, e.read()
+        try:
+            return status, json.loads(raw or b"{}")
+        except ValueError:
+            return status, {"detail": raw.decode(errors="replace")[:300]}
+
+    def find(self, name):
+        """The configuration with exactly this name, or None. Reads every page."""
+        page = 1
+        while True:
+            q = urllib.parse.urlencode({"name": name, "page_number": page, "page_size": 100})
+            status, body = self.call("GET", f"/v2/configurations/?{q}", timeout=60)
+            if status != 200:
+                raise Stop(f"Abstract refused the list of configurations ({status}): {reason(body)}")
+            items = body.get("items", [])
+            for c in items:
+                if c.get("name") == name:
+                    return c
+            if page * 100 >= int(body.get("total_count") or 0) or not items:
+                return None
+            page += 1
+
+
+def reason(body):
+    if not isinstance(body, dict):
+        return str(body)[:300]
+    d = body.get("message") or body.get("detail") or body
+    if body.get("missing_permissions"):
+        d = f"{d}; missing permissions: {body['missing_permissions']}"
+    if isinstance(d, list):  # a 422 echoes the form, key included: keep only the field and the message
+        d = "; ".join(f"{'.'.join(str(x) for x in i.get('loc', []))}: {i.get('msg')}" for i in d if isinstance(i, dict))
+    return str(d)[:400]
+
+
+def oci(args, a, what, region=None):
+    cmd = ["oci", *args, "--region", region or a.home_region]
+    if a.oci_profile:
+        cmd += ["--profile", a.oci_profile]
+    if a.oci_auth:
+        cmd += ["--auth", a.oci_auth]
+    out = run(cmd, what)
+    return json.loads(out) if out.strip() else {}
+
+
+def api_key(a):
+    key = os.environ.get("ABSTRACT_API_KEY", "").strip()
+    secret = os.environ.get("ABSTRACT_API_KEY_SECRET_OCID", "").strip()
+    if not key and secret:
+        region = secret.split(".")[3] if secret.count(".") >= 4 else ""  # ocid1.vaultsecret.oc1.<region>.<id>
+        b = oci(["secrets", "secret-bundle", "get", "--secret-id", secret], a, "Reading the Vault secret", region)
+        key = base64.b64decode(b["data"]["secret-bundle-content"]["content"]).decode().strip()
+    if not key:
+        raise Stop("No Abstract API key. Set ABSTRACT_API_KEY or ABSTRACT_API_KEY_SECRET_OCID.")
+    if not re.fullmatch(r"[\x21-\x7e]+", key):
+        raise Stop("The Abstract API key holds a space or a line break. Copy it again.")
+    SECRETS.append(key)
+    return key
+
+
+def wanted(a):
+    base = {"tenancy_ocid": a.tenancy_ocid, "user_ocid": a.user_ocid, "home_region": a.home_region,
+            "backfill_hours": a.backfill_hours}
+    groups = {g.strip().lower() for g in a.service_log_groups.split(",") if g.strip()}
+    if a.stream_ocids and "service_logs" in a.sources and (not groups or STREAM_LOG_GROUP in groups):
+        raise Stop("Every streamed event would arrive twice. List the log groups to pull in --service-log-groups (for "
+                   f"example abstract-security) and leave out the ones that go through the stream ({STREAM_LOG_GROUP}).")
+    out = []
+    if a.layout == "by_source" and len(a.sources) > 1:
+        parts = [(f"{a.name} - {LABELS[s]}", [s]) for s in a.sources]
+    elif a.layout == "service_logs_apart" and "service_logs" in a.sources and len(a.sources) > 1:
+        parts = [(a.name, [s for s in a.sources if s != "service_logs"]), (f"{a.name} - {LABELS['service_logs']}", ["service_logs"])]
+    else:
+        parts = [(a.name, a.sources)] if a.sources else []
+    for name, sources in parts:
+        out.append((name, {**base, "streams": sources, "stream_ocids": "",
+                           "service_log_groups": a.service_log_groups if "service_logs" in sources else ""}))
+    if a.stream_ocids:
+        out.append((f"{a.name} - streams", {**base, "streams": [], "service_log_groups": "", "stream_ocids": a.stream_ocids}))
+    if not out:
+        raise Stop("Nothing to collect: give at least one source or stream OCID.")
+    return out
+
+
+def connect(a):
+    plan = wanted(a)
+    api = Abstract(a.api_url, a.vendor_account_id, api_key(a))
+    status, who = api.call("GET", "/v2/auth/", timeout=60)
+    if status != 200:
+        raise Stop(f"Abstract did not accept the API key ({status}): {reason(who)}")
+    todo = []
+    for name, params in plan:
+        have = api.find(name)
+        if have:
+            say(f"Already there, left as it is: {name} ({have.get('nanoid')})")
+        else:
+            todo.append((name, params))
+    if not todo:
+        return
+    keys = oci(["iam", "user", "api-key", "list", "--user-id", a.user_ocid], a, "Listing the user's API keys").get("data", [])
+    if len(keys) >= 3:
+        raise Stop("The OCI user already has three API keys, the most OCI allows. Delete an unused one first.")
+
+    work = pathlib.Path(tempfile.mkdtemp(prefix="abstract-"))  # mode 0700
+    fingerprint, created = None, []
+    maybe_created = False
+    try:
+        old = os.umask(0o077)
+        run(["openssl", "genrsa", "-out", str(work / "key.pem"), "2048"], "Making the signing key")
+        run(["openssl", "rsa", "-in", str(work / "key.pem"), "-pubout", "-out", str(work / "public.pem")], "Reading the public key")
+        os.umask(old)
+        pem = (work / "key.pem").read_text()
+        SECRETS.extend([pem, pem.strip(), json.dumps(pem)[1:-1]])
+        fingerprint = oci(["iam", "user", "api-key", "upload", "--user-id", a.user_ocid, "--key-file",
+                           str(work / "public.pem")], a, "Adding the public key to the OCI user")["data"]["fingerprint"]
+        say(f"Public key added to the OCI user: {fingerprint}")
+        for name, params in todo:
+            params = {**params, "fingerprint": fingerprint, "private_key_file": {"content": pem, "name": "oci-api-key.pem"}}
+            form = {"name": name, "integration_id": a.integration_id, "parameters": json.dumps(params)}
+            # A new key, user or policy takes a few minutes to reach every OCI server. Create runs the same check as
+            # validate and can meet a server that does not know the key yet, so its 400 is tried again too.
+            end, noted = time.monotonic() + a.wait_seconds, set()
+            while True:
+                status, body = api.call("POST", "/v2/configurations/validate", form)
+                problem, final = f"Validation of {name} failed", status in (401, 403, 404, 422)
+                if status == 200 and body.get("success"):
+                    for w in body.get("warnings") or []:
+                        if w not in noted:
+                            noted.add(w)
+                            say(f"Note from validation: {w}")
+                    maybe_created = True
+                    status, body = api.call("POST", "/v2/configurations/", {**form, "active": "true", "store_raw_event": "true"})
+                    if status in (200, 201):
+                        break
+                    maybe_created = not 400 <= status < 500
+                    problem, final = f"Abstract did not create {name}", status != 400
+                if final or time.monotonic() + a.retry_seconds > end:
+                    raise Stop(f"{problem} ({status}): {reason(body)}")
+                say(f"Not ready yet, trying again. A new key takes a few minutes to work everywhere. Reason: {reason(body)}")
+                time.sleep(a.retry_seconds)
+            created.append(body.get("nanoid"))
+            maybe_created = False
+            say(f"Created in Abstract: {name} ({body.get('nanoid')})")
+    except BaseException:
+        if fingerprint and not created and not maybe_created:
+            try:
+                oci(["iam", "user", "api-key", "delete", "--user-id", a.user_ocid, "--fingerprint", fingerprint, "--force"],
+                    a, "Removing the unused public key")
+                say("The unused public key was removed from the OCI user.")
+            except Stop as e:
+                say(f"Delete the unused API key {fingerprint} by hand. {e}")
+        elif maybe_created:
+            say(f"Abstract may have created the configuration before it stopped answering, so API key {fingerprint} was "
+                "kept. Look in Abstract before you run this again.")
+        raise
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def main():
+    env = os.environ.get
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--api-url", default=env("ABSTRACT_API_URL", "https://api.abstractsecurity.app"))
+    p.add_argument("--vendor-account-id", default=env("ABSTRACT_ACCOUNT_ID", ""), help="Abstract account ID")
+    p.add_argument("--integration-id", default=env("ABSTRACT_INTEGRATION_ID", "default.oci_security_logs.0_0_1"))
+    p.add_argument("--name", default=env("CONFIGURATION_NAME", "Oracle Cloud Infrastructure"))
+    p.add_argument("--tenancy-ocid", default=env("TENANCY_OCID", ""))
+    p.add_argument("--user-ocid", default=env("USER_OCID", ""), help="the read-only OCI user abstract-security")
+    p.add_argument("--home-region", default=env("HOME_REGION", ""))
+    p.add_argument("--sources", default=env("SOURCES") or DEFAULT_SOURCES, help="comma-separated: " + ", ".join(SOURCES))
+    p.add_argument("--layout", default=env("CONFIGURATION_LAYOUT") or "single", choices=LAYOUTS,
+                   help="one configuration, service logs in their own, or one per source; all share one signing key")
+    p.add_argument("--service-log-groups", default=env("SERVICE_LOG_GROUPS", ""))
+    p.add_argument("--stream-ocids", default=env("STREAM_OCIDS", ""), help="creates a second configuration for the streams")
+    p.add_argument("--backfill-hours", type=int, default=int(env("BACKFILL_HOURS", "24")), choices=range(1, 49), metavar="1-48")
+    p.add_argument("--oci-profile", default=env("OCI_PROFILE_NAME", ""))
+    p.add_argument("--oci-auth", default=env("OCI_AUTH_TYPE", ""))
+    p.add_argument("--wait-seconds", type=int, default=900, help="how long to wait for OCI to accept the new key")
+    p.add_argument("--retry-seconds", type=float, default=20)
+    a = p.parse_args()
+    a.sources = [s.strip() for s in a.sources.split(",") if s.strip()]
+    try:
+        for k in ("vendor_account_id", "tenancy_ocid", "user_ocid", "home_region"):
+            if not getattr(a, k):
+                raise Stop(f"Missing --{k.replace('_', '-')}")
+        bad = set(a.sources) - set(SOURCES)
+        if bad:
+            raise Stop(f"Unknown source: {', '.join(sorted(bad))}")
+        connect(a)
+    except Stop as e:
+        say(f"Stopped. {e}")
+        return 1
+    except (OSError, http.client.HTTPException) as e:
+        say(f"Stopped. No answer from Abstract: {getattr(e, 'reason', e)}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

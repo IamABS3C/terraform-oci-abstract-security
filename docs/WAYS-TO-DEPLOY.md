@@ -1,0 +1,130 @@
+# Ways to deploy
+
+The same templates, run wherever your team works. If you have no preference, use the [guided setup](#cloud-shell-and-code-editor).
+
+| Way | You do | State kept by | Updates |
+|---|---|---|---|
+| [Cloud Shell and Code Editor](#cloud-shell-and-code-editor) | Answer questions, read the plan, type `yes` | You, or Resource Manager | `git pull`, plan, apply |
+| [Deploy to Oracle Cloud button](#deploy-to-oracle-cloud-button) | Fill in one form, Plan, Apply | Oracle | Upload the new zip to the same stack |
+| [OCI CLI](#oci-cli) | Run it from a script or pipeline | Oracle | `stack update` |
+| [Terraform or OpenTofu module](#terraform-or-opentofu-module) | Add a `module` block | Your backend | Change the version |
+| [Resource Manager from your Git repository](#resource-manager-from-your-git-repository) | Fork, connect, plan | Oracle | Merge into your fork |
+| [Private template](#private-template) | Save the zip once; colleagues pick it from a list | Oracle | Upload a new template |
+
+Every way needs the integration **Oracle Cloud Infrastructure Security Logs** in your Abstract account. The quick start and connect
+templates also need an Abstract API key: make one that expires in a day and delete it afterwards.
+
+## Cloud Shell and Code Editor
+
+[![Open in Code Editor](https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png)](https://cloud.oracle.com/?region=home&cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&cs_branch=main&cs_readme_path=README.md&cs_open_ce=true)
+
+The link opens the OCI Console with this repository cloned. Or open Cloud Shell yourself:
+
+```bash
+git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
+cd terraform-oci-abstract-security
+python3 setup.py
+```
+
+`setup.py` counts what your tenancy has, explains each choice and suggests an answer. It only reads until you type `yes`.
+
+| Option | Does |
+|---|---|
+| `--plan-only` | Asks, plans, stops |
+| `--answers-only` | Asks, writes `terraform.tfvars`, stops |
+| `--stack` | Creates a Resource Manager stack from the answers and plans it there. You press Apply in the Console |
+| `--region <region>` | Looks for resources in that region |
+| `--profile <name>`, `--auth security_token` | On a workstation: the OCI CLI profile and sign-in to use |
+
+## Deploy to Oracle Cloud button
+
+The buttons are in the [quick start's README](../README.md) and on each template's page. A button opens Resource Manager's Create stack
+page with that template loaded. Leave **Run apply** unticked, create the stack, run **Plan**, read it, then **Apply** that plan.
+
+The quick start and connect forms ask for the Abstract API key as a **secret in OCI Vault**, never as text: Resource Manager keeps
+stack variables.
+
+Without the button: download the zip from the
+[latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest), then Resource Manager, Stacks, Create stack,
+My configuration, .Zip file. `SHA256SUMS` in the release lets you check it.
+
+## OCI CLI
+
+`python3 setup.py --stack` writes these commands for you. By hand, put the form's values in a JSON file, all as text:
+
+```json
+{
+  "tenancy_ocid": "<tenancy_ocid>",
+  "region": "us-ashburn-1",
+  "compartment_ocid": "<compartment_ocid>",
+  "user_email": "security-logs@example.com",
+  "abstract_account_id": "<Abstract account ID>",
+  "abstract_api_key_secret_ocid": "<secret_ocid>",
+  "log_coverage": "compartment_tree"
+}
+```
+
+```bash
+stack=$(oci resource-manager stack create --compartment-id <compartment_ocid> --terraform-version 1.5.x \
+  --display-name "Abstract Security quick start" --config-source oci-quickstart-security-logs-tenancy.zip \
+  --variables file://variables.json --query data.id --raw-output)
+plan=$(oci resource-manager job create-plan-job --stack-id "$stack" --wait-for-state SUCCEEDED --wait-for-state FAILED --query data.id --raw-output)
+oci resource-manager job get-job-logs-content --job-id "$plan"        # read it before the next line
+oci resource-manager job create-apply-job --stack-id "$stack" --execution-plan-strategy FROM_PLAN_JOB_ID --execution-plan-job-id "$plan"
+```
+
+To update a stack: `oci resource-manager stack update --stack-id "$stack" --config-source <new zip>`, then plan and apply again. Its
+variables stay.
+
+## Terraform or OpenTofu module
+
+```hcl
+module "abstract" {
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.0.0"
+
+  abstract_account_id = "<Abstract account ID>"
+  tenancy_ocid        = var.tenancy_ocid
+  region              = "us-ashburn-1"
+  compartment_ocid    = var.security_compartment_ocid
+  user_email          = "security-logs@example.com"
+  log_coverage        = "tenancy"
+}
+```
+
+Set `ABSTRACT_API_KEY` in the environment of the run. One template alone: add its folder, for example
+`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.0.0`.
+
+| Module | Folder | For |
+|---|---|---|
+| Quick start | the root | Both sides at once |
+| Tenancy | `modules/tenancy` | The OCI side only, once per region |
+| Connect | `modules/connect` | The Abstract side only |
+| Monitoring | `modules/monitoring` | Alarms, once per region |
+| Shared stream, hub and spoke | `modules/shared-stream-hub`, `modules/shared-stream-spoke` | Busy logs from several tenancies in one stream |
+
+The modules set up their own OCI provider, because group and policy changes must go to the home region. So `count`, `for_each` and
+`depends_on` cannot be used on the module block: write one block per tenancy or region. Always pin a version.
+
+## Resource Manager from your Git repository
+
+Fork the repository, or copy the folder into your own. In Resource Manager, add a configuration source provider for GitHub, GitLab or
+Bitbucket (it needs an access token), then Create stack, **Source code control system**. The quick start is at the root, so no working directory
+is needed. Each plan reads the latest commit of the branch.
+
+## Private template
+
+An administrator can save the zip under Resource Manager, **Private templates**, so colleagues choose it by name and never handle a file.
+Useful with many tenancies or stacks.
+
+## Next to a landing zone
+
+Run the quick start, or the tenancy template, after the landing zone, and give it the landing zone's security compartment. It finds
+the logs the landing zone already made and leaves them. See [LANDING-ZONES.md](LANDING-ZONES.md).
+
+## Not available
+
+| Way | Why |
+|---|---|
+| Terraform Registry and OpenTofu Registry | Not submitted yet. Use the Git address above |
+| OCI Marketplace | Not listed |
+| Ansible, Pulumi | Not offered. Both can run Terraform or call the OCI CLI commands above |

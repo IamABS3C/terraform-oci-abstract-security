@@ -1,0 +1,65 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored: it holds tenancy OCIDs.
+
+tenancy_ocid        = "ocid1.tenancy.oc1..aaaa"
+region              = "us-ashburn-1"
+config_file_profile = "DEFAULT" # profile in ~/.oci/config of an administrator
+# home_region       = "us-ashburn-1"     # empty = detected
+compartment_ocid = "ocid1.compartment.oc1..aaaa" # where the log groups and connector go
+
+# ---- Access
+create_iam  = true # false on second and later regions
+create_user = true
+user_email  = "security-logs@example.com"
+# identity_domain_name = "MyDomain"     # group outside Default: create it there, set create_group = false
+# api_public_key_pem   = <<-EOT
+# -----BEGIN PUBLIC KEY-----
+# ...
+# -----END PUBLIC KEY-----
+# EOT
+
+allow_service_log_discovery  = true
+allow_vulnerability_scanning = true
+allow_data_safe              = true
+allow_bastion                = true
+
+# ---- Service logs in bulk: designs in examples/
+# bulk_log_compartment_ocids      = ["ocid1.compartment.oc1..aaaa"]
+# bulk_include_child_compartments = true
+
+# ---- Service logs one by one. Each log goes in ONE group: "pull" (default) or "stream".
+# service / category ids (Logging API values):
+#   objectstorage        write, read               resource = bucket NAME
+#   keymanagementservice cryptooperations          resource = vault OCID
+#   flowlogs             all (subnet), subnet, vcn, vnic   resource = subnet / VCN / VNIC OCID
+#   waf                  all                       resource = web app firewall OCID (not the policy)
+#   loadbalancer         access, error             resource = load balancer OCID
+#   ocinetworkfirewall   threatlog, trafficlog     resource = network firewall OCID
+#   apigateway           access, execution         resource = API deployment OCID
+#   functions            invoke                    resource = Functions application OCID
+log_retention_days = 30
+
+service_logs = {
+  "bucket-audit-write" = { service = "objectstorage", resource = "my-bucket", category = "write" }
+  "bucket-audit-read"  = { service = "objectstorage", resource = "my-bucket", category = "read" }
+  "vault-crypto"       = { service = "keymanagementservice", resource = "ocid1.vault.oc1.iad.aaaa", category = "cryptooperations" }
+  "waf-main"           = { service = "waf", resource = "ocid1.webappfirewall.oc1.iad.aaaa", category = "all" }
+  "lb-public-access"   = { service = "loadbalancer", resource = "ocid1.loadbalancer.oc1.iad.aaaa", category = "access" }
+  "lb-public-error"    = { service = "loadbalancer", resource = "ocid1.loadbalancer.oc1.iad.aaaa", category = "error" }
+  "apigw-access"       = { service = "apigateway", resource = "ocid1.apideployment.oc1.iad.aaaa", category = "access" }
+  "fn-app-invoke"      = { service = "functions", resource = "ocid1.fnapp.oc1.iad.aaaa", category = "invoke" }
+  # High volume. When pulling falls behind, add log_group = "stream" and set enable_streaming = true.
+  "nfw-threat"   = { service = "ocinetworkfirewall", resource = "ocid1.networkfirewall.oc1.iad.aaaa", category = "threatlog" }
+  "nfw-traffic"  = { service = "ocinetworkfirewall", resource = "ocid1.networkfirewall.oc1.iad.aaaa", category = "trafficlog" }
+  "subnet-flows" = { service = "flowlogs", resource = "ocid1.subnet.oc1.iad.aaaa", category = "all" }
+}
+
+# ---- Streaming (billed)
+enable_streaming       = false
+stream_partitions      = 1
+stream_retention_hours = 24
+
+# ---- Cloud Guard (tenancy-wide; leave false if already enabled)
+enable_cloud_guard = false
+
+# ---- Vulnerability Scanning
+enable_vss_scanning = false

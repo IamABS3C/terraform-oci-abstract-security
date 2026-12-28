@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored). Set the Abstract API key in the ABSTRACT_API_KEY environment variable, not here.
+tenancy_ocid        = "<tenancy-ocid>"
+user_ocid           = "ocid1.user.<read-only user>" # output user_ocid of the tenancy template
+home_region         = "us-ashburn-1"
+abstract_account_id = "<abstract-account-id>"
+configuration_name  = "Oracle Cloud Infrastructure"
+# config_file_profile = "<administrator profile in ~/.oci/config>"
+
+# Only when a log is streamed. List every group to pull, never abstract-security-stream.
+# stream_ocids       = "<stream-ocid>"
+# service_log_groups = "abstract-security"

@@ -1,0 +1,218 @@
+"""Runs abstract_connect.py as a program against a fake Abstract API and a fake `oci` command. Needs openssl only.
+
+    python3 -m unittest discover -s tests
+"""
+import base64
+import http.server
+import json
+import os
+import pathlib
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import unittest
+
+SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "abstract_connect.py"
+KEY = "test-key-7f3a"
+FAKE_OCI = """#!{python}
+import json, os, pathlib, sys
+d = pathlib.Path(os.environ["FAKE_DIR"]); a = sys.argv[1:]
+with open(d / "oci.log", "a") as f: f.write(json.dumps(a) + "\\n")
+if "list" in a: print(json.dumps({{"data": [{{}}] * int(os.environ.get("FAKE_KEYS", "0"))}}))
+elif "upload" in a:
+    (d / "public.pem").write_text(pathlib.Path(a[a.index("--key-file") + 1]).read_text()); print('{{"data": {{"fingerprint": "aa:bb"}}}}')
+elif "secret-bundle" in a: print(json.dumps({{"data": {{"secret-bundle-content": {{"content": "{secret}"}}}}}}))
+"""
+
+
+class Connect(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = pathlib.Path(self.tmp.name)
+        (self.dir / "bin").mkdir()
+        (self.dir / "work").mkdir()
+        fake = self.dir / "bin" / "oci"
+        fake.write_text(FAKE_OCI.format(python=sys.executable, secret=base64.b64encode(KEY.encode()).decode()))
+        fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
+        self.seen, self.existing, self.validate, self.create = [], [], [(200, {"success": True})], (201, None)
+        self.auth = (200, {})
+        test = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def answer(self, status, body):
+                raw = json.dumps(body).encode()
+                self.send_response(status)
+                if status == 302:
+                    self.send_header("Location", "/stolen")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def do_GET(self):
+                test.seen.append((self.path, dict(self.headers), {}))
+                if self.path == "/v2/auth/":
+                    return self.answer(*test.auth)
+                self.answer(200, {"total_count": len(test.existing), "items": test.existing})
+
+            def do_POST(self):
+                raw = self.rfile.read(int(self.headers["Content-Length"])).decode()
+                form = dict(re.findall(r'name="(\w+)"\r\n\r\n(.*?)\r\n--', raw, re.S))
+                test.seen.append((self.path, dict(self.headers), form))
+                if self.path.endswith("/validate"):
+                    return self.answer(*(test.validate.pop(0) if len(test.validate) > 1 else test.validate[0]))
+                status, body = test.create.pop(0) if isinstance(test.create, list) else test.create
+                if status == 0:
+                    return self.connection.close()
+                self.answer(status, body or {"nanoid": f"cfg{len(test.seen)}"})
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.tmp.cleanup()
+
+    def go(self, *args, code=0, **env):
+        e = {**os.environ, "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}", "FAKE_DIR": str(self.dir),
+             "TMPDIR": str(self.dir / "work"), "ABSTRACT_API_KEY": KEY, **env}
+        p = subprocess.run([sys.executable, str(SCRIPT), "--api-url", f"http://127.0.0.1:{self.server.server_port}",
+                            "--vendor-account-id", "acct", "--tenancy-ocid", "t", "--user-ocid", "u", "--home-region",
+                            "us-ashburn-1", "--retry-seconds", "0.1", "--wait-seconds", "2", *args],
+                           capture_output=True, text=True, env=e, timeout=60)
+        out = p.stdout + p.stderr
+        self.assertEqual(p.returncode, code, out)
+        self.assertNotIn(KEY, out)
+        self.assertNotIn("PRIVATE KEY", out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual(list((self.dir / "work").iterdir()), [], "the temporary folder was left behind")
+        return out
+
+    def oci(self, word):
+        log = self.dir / "oci.log"
+        return [json.loads(x) for x in log.read_text().splitlines() if word in json.loads(x)] if log.exists() else []
+
+    def posts(self, end):
+        return [f for p, _, f in self.seen if p == end]
+
+    def test_creates_one_configuration_and_the_keys_are_a_pair(self):
+        self.go()
+        made = self.posts("/v2/configurations/")
+        self.assertEqual(len(made), 1)
+        self.assertEqual((made[0]["active"], made[0]["integration_id"]), ("true", "default.oci_security_logs.0_0_1"))
+        params = json.loads(made[0]["parameters"])
+        self.assertEqual(params["streams"], ["audit", "cloud_guard", "service_logs"])
+        self.assertEqual(params["fingerprint"], "aa:bb")
+        public = subprocess.run(["openssl", "rsa", "-pubout"], input=params["private_key_file"]["content"], text=True,
+                                capture_output=True, check=True).stdout
+        self.assertEqual(public, (self.dir / "public.pem").read_text())
+        self.assertNotIn("PRIVATE", (self.dir / "oci.log").read_text())
+        self.assertTrue(all({k.lower(): v for k, v in h.items()}["x-as-vendor-account-id"] == "acct" for _, h, _ in self.seen))
+
+    def test_streams_get_their_own_configuration_with_no_source_ticked(self):
+        self.go("--stream-ocids", "s1,s2", "--service-log-groups", "abstract-security")
+        one, two = [json.loads(f["parameters"]) for f in self.posts("/v2/configurations/")]
+        self.assertEqual((one["stream_ocids"], two["stream_ocids"], two["streams"]), ("", "s1,s2", []))
+        self.assertEqual(len(self.oci("upload")), 1)
+
+    def test_layouts_split_the_sources_and_share_one_key(self):
+        for layout, names in (("service_logs_apart", [("N", ["audit", "bastion"], ""), ("N - Service logs", ["service_logs"], "g")]),
+                              ("by_source", [("N - Audit", ["audit"], ""), ("N - Service logs", ["service_logs"], "g"), ("N - Bastion", ["bastion"], "")])):
+            with self.subTest(layout=layout):
+                self.seen.clear()
+                (self.dir / "oci.log").unlink(missing_ok=True)
+                self.go("--name", "N", "--layout", layout, "--sources", "audit,service_logs,bastion", "--service-log-groups", "g")
+                made = [(f["name"], json.loads(f["parameters"])) for f in self.posts("/v2/configurations/")]
+                self.assertEqual([(n, p["streams"], p["service_log_groups"]) for n, p in made], names)
+                self.assertEqual((len(self.oci("upload")), len({p["fingerprint"] for _, p in made})), (1, 1))
+
+    def test_a_streamed_log_group_is_never_pulled_as_well(self):
+        for groups in ("", "abstract-security, Abstract-Security-Stream"):
+            with self.subTest(groups=groups):
+                self.assertIn("arrive twice", self.go("--stream-ocids", "s1", "--service-log-groups", groups, code=1))
+        self.assertEqual(self.seen, [])
+
+    def test_a_second_run_changes_nothing(self):
+        self.existing = [{"name": "Oracle Cloud Infrastructure", "nanoid": "old"}]
+        self.assertIn("Already there", self.go())
+        self.assertEqual((self.oci("upload"), self.posts("/v2/configurations/")), ([], []))
+
+    def test_a_similar_name_is_not_a_match(self):
+        self.existing = [{"name": "Oracle Cloud Infrastructure 2", "nanoid": "x"}]
+        self.go()
+        self.assertEqual(len(self.posts("/v2/configurations/")), 1)
+
+    def test_waits_for_oci_to_accept_the_key(self):
+        self.validate = [(200, {"success": False, "message": "not yet"}), (200, {"success": True})]
+        self.assertIn("not yet", self.go())
+        self.assertEqual(len(self.posts("/v2/configurations/validate")), 2)
+
+    def test_failed_validation_creates_nothing_and_removes_the_key(self):
+        self.validate = [(200, {"success": False, "message": "no Data Safe statement"})]
+        self.assertIn("no Data Safe statement", self.go(code=1))
+        self.assertEqual((len(self.oci("delete")), self.posts("/v2/configurations/")), (1, []))
+
+    def test_a_422_that_echoes_the_form_does_not_print_the_key(self):
+        header = "-----BEGIN " + "PRIVATE KEY-----"
+        self.validate = [(422, {"detail": [{"loc": ["body", "x"], "msg": "bad", "input": header + "echoed"}]})]
+        output = self.go(code=1)
+        self.assertIn("body.x: bad", output)
+        self.assertNotIn(header, output)
+        self.assertNotIn("echoed", output)
+
+    def test_a_create_that_meets_a_server_without_the_key_is_tried_again(self):
+        """Seen on a real account: validation passed, then create checked again and OCI rejected the new key."""
+        self.create = [(400, {"detail": "OCI rejected the API key"}), (201, None)]
+        out = self.go()
+        self.assertIn("OCI rejected the API key", out)
+        self.assertIn("Created in Abstract", out)
+        self.assertEqual((len(self.posts("/v2/configurations/")), len(self.oci("upload")), len(self.oci("delete"))), (2, 1, 0))
+
+    def test_a_create_that_keeps_failing_stops_and_removes_the_key(self):
+        self.create = (400, {"detail": "OCI rejected the API key"})
+        self.assertIn("did not create", self.go(code=1))
+        self.assertEqual(len(self.oci("delete")), 1)
+
+    def test_refused_create_removes_the_key(self):
+        self.create = (403, {"detail": "no", "missing_permissions": ["configurations.create"]})
+        self.assertIn("configurations.create", self.go(code=1))
+        self.assertEqual(len(self.oci("delete")), 1)
+
+    def test_an_unclear_create_keeps_the_key(self):
+        for answer in ((500, {"detail": "error"}), (0, None)):
+            with self.subTest(answer=answer):
+                self.create = answer
+                self.assertIn("may have created", self.go(code=1))
+                self.assertEqual(self.oci("delete"), [])
+
+    def test_a_bad_abstract_key_stops_before_oci_is_touched(self):
+        self.auth = (401, {"detail": "Unauthorized"})
+        self.go(code=1)
+        self.assertFalse((self.dir / "oci.log").exists())
+
+    def test_a_redirect_is_not_followed(self):
+        self.auth = (302, {})
+        self.go(code=1)
+        self.assertNotIn("/stolen", [p for p, _, _ in self.seen])
+
+    def test_three_keys_already(self):
+        self.assertIn("three API keys", self.go(code=1, FAKE_KEYS="3"))
+        self.assertEqual(self.oci("upload"), [])
+
+    def test_key_from_a_vault_secret_in_its_own_region(self):
+        self.go(ABSTRACT_API_KEY="", ABSTRACT_API_KEY_SECRET_OCID="ocid1.vaultsecret.oc1.phx.abc")
+        self.assertEqual(self.oci("secret-bundle")[0][-1], "phx")
+        self.assertEqual(self.seen[0][1]["Authorization"], f"Bearer {KEY}")
+
+    def test_plain_http_is_refused(self):
+        self.assertIn("https://", self.go("--api-url", "http://example.com", code=1))
+
+
+if __name__ == "__main__":
+    unittest.main()

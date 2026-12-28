@@ -1,0 +1,12 @@
+# Every region after the first: no identity, no compartment policies. Use a separate state or workspace per region.
+# Copy to terraform.tfvars and replace every OCID. terraform.tfvars is git-ignored.
+tenancy_ocid        = "ocid1.tenancy.oc1..aaaa"
+config_file_profile = "DEFAULT"
+region              = "us-phoenix-1"
+compartment_ocid    = "ocid1.compartment.oc1..aaaa"
+
+create_iam                  = false
+create_compartment_policies = false # the first region's policies already cover this compartment
+
+bulk_log_compartment_ocids      = ["ocid1.tenancy.oc1..aaaa"]
+bulk_include_child_compartments = true

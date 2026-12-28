@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars and fill in. terraform.tfvars is git-ignored: it holds tenancy OCIDs.
+tenancy_ocid        = "ocid1.tenancy.oc1..aaaa"
+region              = "us-ashburn-1"
+config_file_profile = "HUB"
+compartment_ocid    = "ocid1.compartment.oc1..aaaa"
+
+source_tenancies = {
+  Production = { tenancy_ocid = "ocid1.tenancy.oc1..bbbb", connector_compartment_ocid = "ocid1.compartment.oc1..bbbb" }
+  Sandbox    = { tenancy_ocid = "ocid1.tenancy.oc1..cccc" }
+}
+stream_partitions      = 2
+stream_retention_hours = 48

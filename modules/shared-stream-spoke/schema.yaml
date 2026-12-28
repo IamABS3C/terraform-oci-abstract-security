@@ -1,0 +1,97 @@
+# OCI Resource Manager form for this Terraform module.
+title: "Abstract Security - shared stream (spoke)"
+description: "Sends this tenancy's busy service logs to the shared stream in the hub tenancy. Run the hub first."
+schemaVersion: 1.1.0
+version: "20261226"
+locale: "en"
+
+variableGroups:
+  - title: "Hidden"
+    visible: false
+    variables:
+      - tenancy_ocid
+      - config_file_profile
+      - freeform_tags
+      - service_logs
+
+  - title: "Where"
+    variables:
+      - region
+      - compartment_ocid
+
+  - title: "Hub"
+    variables:
+      - hub_tenancy_ocid
+      - hub_stream_ocid
+
+  - title: "Logs to send"
+    variables:
+      - service_logs_json
+      - log_retention_days
+      - log_group_name
+      - connector_filter
+
+variables:
+  region:
+    type: oci:identity:region:name
+    title: "Region"
+    required: true
+    description: "Must be the hub stream's region."
+
+  compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment for the log group and connector"
+    required: true
+
+  hub_tenancy_ocid:
+    type: string
+    title: "Hub tenancy OCID"
+    required: true
+
+  hub_stream_ocid:
+    type: string
+    title: "Hub stream OCID"
+    required: true
+
+  service_logs_json:
+    type: text
+    title: "Service logs (JSON)"
+    description: "Object keyed by log name. Example: {\"prod-flows\":{\"service\":\"flowlogs\",\"resource\":\"ocid1.vcn...\",\"category\":\"vcn\"}}"
+    required: true
+    multiline: true
+
+  log_retention_days:
+    type: integer
+    title: "Service log retention (days)"
+    default: 30
+    required: false
+    minimum: 30
+    maximum: 180
+    multipleOf: 30
+
+  log_group_name:
+    type: string
+    title: "Log group name"
+    default: "abstract-security-shared-stream"
+    required: true
+
+  connector_filter:
+    type: string
+    title: "Connector filter (optional)"
+    description: "Only matching records are sent. Empty = every record."
+    default: ""
+    required: false
+
+outputGroups:
+  - title: "Results"
+    outputs:
+      - connector_id
+      - connector_compartment_ocid
+
+outputs:
+  connector_id:
+    type: copyableString
+    title: "Connector OCID"
+  connector_compartment_ocid:
+    type: copyableString
+    title: "Connector compartment OCID"

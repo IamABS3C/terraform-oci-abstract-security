@@ -1,0 +1,367 @@
+# ---------------------------------------------------------------- 1. Abstract
+
+variable "abstract_account_id" {
+  description = "Abstract account ID the configurations are created in."
+  type        = string
+}
+
+variable "abstract_api_key_secret_ocid" {
+  description = "OCID of an OCI Vault secret that holds the Abstract API key. Required in Resource Manager. On the command line you can set the ABSTRACT_API_KEY environment variable instead."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.abstract_api_key_secret_ocid == "" || startswith(var.abstract_api_key_secret_ocid, "ocid1.vaultsecret.")
+    error_message = "Enter the OCID of the Vault secret (ocid1.vaultsecret...), not the API key."
+  }
+}
+
+variable "secret_compartment_ocid" {
+  description = "Resource Manager form only: the compartment whose secrets are listed. Not used by the stack."
+  type        = string
+  default     = ""
+}
+
+variable "configuration_name" {
+  description = "Name of the configuration in Abstract. With several tenancies, add the tenancy's name. A configuration that already has this name is left as it is."
+  type        = string
+  default     = "OCI - Pull"
+}
+
+variable "configuration_layout" {
+  description = "Configurations to create in Abstract: single (one), service_logs_apart (service logs in their own) or by_source (one per source). A stream always gets its own. All share one signing key."
+  type        = string
+  default     = "single"
+  validation {
+    condition     = contains(["single", "service_logs_apart", "by_source"], var.configuration_layout)
+    error_message = "configuration_layout must be single, service_logs_apart or by_source."
+  }
+}
+
+variable "backfill_hours" {
+  description = "How far back the first run reads, 1 to 48 hours. Used only when a configuration is created."
+  type        = number
+  default     = 24
+}
+
+variable "abstract_api_url" {
+  description = "Abstract API address."
+  type        = string
+  default     = "https://api.abstractsecurity.app"
+}
+
+variable "integration_id" {
+  description = "Integration and version to configure."
+  type        = string
+  default     = "default.oci_security_logs.0_0_1"
+}
+
+# ---------------------------------------------------------------- 2. Where in OCI
+
+variable "tenancy_ocid" {
+  description = "Tenancy OCID. Resource Manager fills it in."
+  type        = string
+}
+
+variable "region" {
+  description = "Region for the log groups, service logs, stream and alarms, for example us-ashburn-1. Audit is collected from every region whatever you choose here."
+  type        = string
+}
+
+variable "compartment_ocid" {
+  description = "Compartment for the log groups, stream and alarms."
+  type        = string
+}
+
+# ---------------------------------------------------------------- 3. Service logs
+
+variable "log_coverage" {
+  description = "Where to look for resources to log: none, compartment (log_compartment_ocid only), compartment_tree (that one and everything below it) or tenancy (every compartment)."
+  type        = string
+  default     = "compartment_tree"
+  validation {
+    condition     = contains(["none", "compartment", "compartment_tree", "tenancy"], var.log_coverage)
+    error_message = "log_coverage must be none, compartment, compartment_tree or tenancy."
+  }
+}
+
+variable "log_compartment_ocid" {
+  description = "With log_coverage = compartment or compartment_tree: the compartment. Empty = compartment_ocid."
+  type        = string
+  default     = ""
+}
+
+variable "more_log_compartments_csv" {
+  description = "More compartment OCIDs, comma-separated, covered the same way."
+  type        = string
+  default     = ""
+}
+
+variable "log_types" {
+  description = "Kinds of service log to switch on: recommended (network flows, bucket writes, Vault, WAF, Network Firewall, load balancers, API Gateway, Kubernetes API, VPN), everything (adds bucket reads, Functions and DNS queries) or choose (the log_... switches)."
+  type        = string
+  default     = "recommended"
+  validation {
+    condition     = contains(["recommended", "everything", "choose"], var.log_types)
+    error_message = "log_types must be recommended, everything or choose."
+  }
+}
+
+variable "log_network_flows" {
+  description = "With log_types = choose: a flow log on every VCN."
+  type        = bool
+  default     = true
+}
+
+variable "log_bucket_writes" {
+  description = "With log_types = choose: writes on every bucket."
+  type        = bool
+  default     = true
+}
+
+variable "log_bucket_reads" {
+  description = "With log_types = choose: reads on every bucket. Large on busy buckets."
+  type        = bool
+  default     = false
+}
+
+variable "log_vault" {
+  description = "With log_types = choose: key use on every vault."
+  type        = bool
+  default     = true
+}
+
+variable "log_waf" {
+  description = "With log_types = choose: every web application firewall."
+  type        = bool
+  default     = true
+}
+
+variable "log_network_firewall" {
+  description = "With log_types = choose: threat and URL logs on every Network Firewall. The traffic log is added when stream_busy_logs is on."
+  type        = bool
+  default     = true
+}
+
+variable "log_load_balancer" {
+  description = "With log_types = choose: access and error logs on every load balancer."
+  type        = bool
+  default     = true
+}
+
+variable "log_api_gateway" {
+  description = "With log_types = choose: access and execution logs on every API Gateway deployment."
+  type        = bool
+  default     = true
+}
+
+variable "log_functions" {
+  description = "With log_types = choose: the invocation log on every Functions application."
+  type        = bool
+  default     = false
+}
+
+variable "log_dns_queries" {
+  description = "With log_types = choose: queries on every private DNS resolver. Large on busy networks."
+  type        = bool
+  default     = false
+}
+
+variable "log_kubernetes_api" {
+  description = "With log_types = choose: the API server log on every OKE cluster."
+  type        = bool
+  default     = true
+}
+
+variable "log_vpn" {
+  description = "With log_types = choose: every Site-to-Site VPN connection."
+  type        = bool
+  default     = true
+}
+
+variable "flow_capture_filter_ocid" {
+  description = "Capture filter applied to every flow log this stack makes, to sample or drop traffic before it is written. Empty = every flow."
+  type        = string
+  default     = ""
+}
+
+variable "log_retention_days" {
+  description = "Days OCI keeps each service log: 30, 60, 90, 120, 150 or 180."
+  type        = number
+  default     = 30
+}
+
+variable "more_service_logs_json" {
+  description = "Service logs of other kinds, as a JSON object: {\"name\": {\"service\": \"filestorage\", \"resource\": \"<OCID>\", \"category\": \"nfslogs\"}}."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.more_service_logs_json == "" || can(keys(jsondecode(var.more_service_logs_json)))
+    error_message = "more_service_logs_json must be a JSON object."
+  }
+}
+
+# ---------------------------------------------------------------- 4. More sources
+
+variable "cloud_guard" {
+  description = "auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out."
+  type        = string
+  default     = "auto"
+  validation {
+    condition     = contains(["auto", "enable", "off"], var.cloud_guard)
+    error_message = "cloud_guard must be auto, enable or off."
+  }
+}
+
+variable "data_safe" {
+  description = "auto = collect it when Data Safe is enabled in this region. on = collect it anyway. off = leave it out."
+  type        = string
+  default     = "auto"
+  validation {
+    condition     = contains(["auto", "on", "off"], var.data_safe)
+    error_message = "data_safe must be auto, on or off."
+  }
+}
+
+variable "collect_vulnerability_scanning" {
+  description = "Vulnerability Scanning results. Returns nothing until a scan recipe and target exist."
+  type        = bool
+  default     = true
+}
+
+variable "scan_hosts" {
+  description = "Also create a daily host scan recipe and target, with the policy the scanning service needs."
+  type        = bool
+  default     = false
+}
+
+variable "scan_compartment_ocid" {
+  description = "With scan_hosts: compartment whose hosts are scanned. Empty = compartment_ocid."
+  type        = string
+  default     = ""
+}
+
+variable "collect_bastion" {
+  description = "Bastion sessions. Returns nothing until a bastion exists."
+  type        = bool
+  default     = true
+}
+
+# ---------------------------------------------------------------- 5. Streaming
+
+variable "stream_busy_logs" {
+  description = "Send flow logs and Network Firewall traffic through OCI Streaming instead of pulling them, with a second configuration in Abstract. Billed by OCI. Needs at least one such log."
+  type        = bool
+  default     = false
+}
+
+variable "stream_partitions" {
+  description = "Stream partitions, about 1 MB/s each. Cannot change after creation."
+  type        = number
+  default     = 1
+}
+
+variable "stream_retention_hours" {
+  description = "Hours the stream keeps a record, 24 to 168. Cannot change after creation."
+  type        = number
+  default     = 24
+}
+
+variable "other_log_groups_csv" {
+  description = "With stream_busy_logs: names of your other log groups Abstract should keep reading, comma-separated. Without a stream every group is read."
+  type        = string
+  default     = ""
+}
+
+# ---------------------------------------------------------------- 6. Alarms
+
+variable "create_alarms" {
+  description = "Create alarms and a Notifications topic that mail you when collection stops."
+  type        = bool
+  default     = false
+}
+
+variable "alert_emails_csv" {
+  description = "Addresses that get the alarms, comma-separated. Each must confirm the mail it receives."
+  type        = string
+  default     = ""
+}
+
+variable "watch_identity_changes" {
+  description = "With create_alarms: also mail changes to users, API keys, groups and policies."
+  type        = bool
+  default     = false
+}
+
+# ---------------------------------------------------------------- 7. Access
+
+variable "identity" {
+  description = "create = make the group and the read-only user. existing = use a group and user you made, for example in another identity domain."
+  type        = string
+  default     = "create"
+  validation {
+    condition     = contains(["create", "existing"], var.identity)
+    error_message = "identity must be create or existing."
+  }
+}
+
+variable "user_email" {
+  description = "Shared mailbox for the new user (OCI sends API key notices to it). Must be unique in the tenancy."
+  type        = string
+  default     = ""
+}
+
+variable "existing_user_ocid" {
+  description = "With identity = existing: the user. It must be in group_name and have a free API key slot."
+  type        = string
+  default     = ""
+}
+
+variable "identity_domain_name" {
+  description = "With identity = existing: the group's identity domain, when it is not Default."
+  type        = string
+  default     = ""
+}
+
+variable "group_name" {
+  description = "Name of the group. With identity = create it must not exist yet."
+  type        = string
+  default     = "AbstractSecurity"
+}
+
+variable "user_name" {
+  description = "Name of the new user. It must not exist yet."
+  type        = string
+  default     = "abstract-security"
+}
+
+variable "policy_layout" {
+  description = "single = one policy, AbstractSecurityPolicy. by_source = one policy per source, with the same access."
+  type        = string
+  default     = "single"
+}
+
+variable "log_group_layout" {
+  description = "single = one log group, abstract-security. by_service = one per kind of log, so access and retention can be managed separately."
+  type        = string
+  default     = "single"
+}
+
+variable "freeform_tags" {
+  description = "Extra freeform tags for every resource."
+  type        = map(string)
+  default     = {}
+}
+
+# ---------------------------------------------------------------- command line only
+
+variable "config_file_profile" {
+  description = "CLI only: profile in ~/.oci/config. Leave null in Resource Manager and Cloud Shell."
+  type        = string
+  default     = null
+}
+
+variable "oci_cli_auth" {
+  description = "CLI only: sign-in method for the OCI CLI when it is not an API key profile."
+  type        = string
+  default     = ""
+}

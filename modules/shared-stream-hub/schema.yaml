@@ -1,0 +1,100 @@
+# OCI Resource Manager form for this Terraform module.
+title: "Abstract Security - shared stream (hub)"
+description: "One stream that connectors in other tenancies of the organization write busy service logs to, with the policies that let them in."
+schemaVersion: 1.1.0
+version: "20261226"
+locale: "en"
+
+variableGroups:
+  - title: "Hidden"
+    visible: false
+    variables:
+      - tenancy_ocid
+      - config_file_profile
+      - freeform_tags
+      - source_tenancies
+
+  - title: "Where"
+    variables:
+      - region
+      - compartment_ocid
+
+  - title: "Stream"
+    variables:
+      - stream_name
+      - stream_partitions
+      - stream_retention_hours
+
+  - title: "Who may write"
+    variables:
+      - source_tenancies_json
+
+  - title: "Who may read"
+    variables:
+      - create_reader_policy
+      - group_name
+
+variables:
+  region:
+    type: oci:identity:region:name
+    title: "Region"
+    required: true
+
+  compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment for the stream"
+    required: true
+
+  stream_name:
+    type: string
+    title: "Stream name"
+    default: "abstract-security-shared"
+    required: true
+
+  stream_partitions:
+    type: integer
+    title: "Partitions (about 1 MB/s written each; fixed after creation)"
+    default: 1
+    required: false
+    minimum: 1
+
+  stream_retention_hours:
+    type: integer
+    title: "Retention in hours (24 to 168; fixed after creation)"
+    default: 24
+    required: false
+    minimum: 24
+    maximum: 168
+
+  source_tenancies_json:
+    type: text
+    title: "Source tenancies (JSON)"
+    description: "Object keyed by a short name. Example: {\"Production\":{\"tenancy_ocid\":\"ocid1.tenancy...\",\"connector_compartment_ocid\":\"ocid1.compartment...\"}}"
+    required: true
+    multiline: true
+
+  create_reader_policy:
+    type: boolean
+    title: "Let the Abstract Security group read the stream"
+    default: true
+
+  group_name:
+    type: string
+    title: "Group name"
+    default: "AbstractSecurity"
+    required: false
+    visible: create_reader_policy
+
+outputGroups:
+  - title: "Results"
+    outputs:
+      - stream_ocid
+      - hub_tenancy_ocid
+
+outputs:
+  stream_ocid:
+    type: copyableString
+    title: "Stream OCID"
+  hub_tenancy_ocid:
+    type: copyableString
+    title: "Hub tenancy OCID"

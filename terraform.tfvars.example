@@ -1,0 +1,31 @@
+# Copy to terraform.tfvars and fill in, or let `python3 setup.py` write it.
+# Set the ABSTRACT_API_KEY environment variable; never write the key here.
+
+# Required
+abstract_account_id = "your-abstract-account-id"
+tenancy_ocid        = "ocid1.tenancy.oc1..aaaa"
+region              = "us-ashburn-1"
+compartment_ocid    = "ocid1.compartment.oc1..aaaa" # holds the log groups
+user_email          = "security-logs@example.com"
+config_file_profile = "DEFAULT" # leave out in Cloud Shell
+
+# In Abstract
+configuration_name   = "OCI - Pull"
+configuration_layout = "single" # or service_logs_apart, by_source
+
+# Service logs
+log_coverage     = "compartment_tree" # or tenancy, compartment, none
+log_types        = "recommended"      # or everything, choose
+log_group_layout = "single"           # or by_service
+
+# More sources
+cloud_guard                    = "auto" # or enable, off
+data_safe                      = "auto" # or on, off
+collect_vulnerability_scanning = true
+collect_bastion                = true
+
+# Optional
+# stream_busy_logs       = true # OCI bills for the stream
+# create_alarms          = true
+# alert_emails_csv       = "soc@example.com"
+# watch_identity_changes = true

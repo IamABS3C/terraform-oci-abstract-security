@@ -1,0 +1,153 @@
+# OCI Resource Manager form for this Terraform module.
+title: "Abstract Security - collection monitoring"
+description: "Alarms and email when log collection stops, a connector fails, a stream is not read, or the identity behind collection is changed. Run once per region."
+schemaVersion: 1.1.0
+version: "20261226"
+locale: "en"
+
+variableGroups:
+  - title: "Hidden"
+    visible: false
+    variables:
+      - tenancy_ocid
+      - config_file_profile
+      - freeform_tags
+      - alert_emails
+      - repeat_notification
+      - enabled
+
+  - title: "Where"
+    variables:
+      - region
+      - compartment_ocid
+      - metric_compartment_ocid
+
+  - title: "Who is told"
+    variables:
+      - alert_emails_csv
+      - topic_name
+
+  - title: "Pulled sources"
+    variables:
+      - alarm_audit_not_read
+      - alarm_service_logs_silent
+      - service_logs_silent_hours
+      - log_group_name
+
+  - title: "Streaming"
+    variables:
+      - watch_streaming
+      - connector_name_pattern
+      - connector_lag_minutes
+      - stream_retention_hours
+
+  - title: "Identity"
+    variables:
+      - watch_identity_changes
+
+variables:
+  region:
+    type: oci:identity:region:name
+    title: "Region"
+    required: true
+
+  compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment for the alarms and topics"
+    required: true
+
+  metric_compartment_ocid:
+    type: string
+    title: "Watch one compartment only (OCID, optional)"
+    description: "Empty = the whole tenancy."
+    default: ""
+    required: false
+
+  alert_emails_csv:
+    type: string
+    title: "Email addresses, comma-separated"
+    description: "Each address must confirm the mail it receives."
+    required: false
+
+  topic_name:
+    type: string
+    title: "Topic name prefix"
+    default: "abstract-security-alerts"
+    required: true
+
+  alarm_audit_not_read:
+    type: boolean
+    title: "Alarm when nobody reads Audit for an hour"
+    default: true
+
+  alarm_service_logs_silent:
+    type: boolean
+    title: "Alarm when no service log is written"
+    default: true
+
+  service_logs_silent_hours:
+    type: integer
+    title: "Hours of silence (1 to 12)"
+    default: 6
+    required: false
+    minimum: 1
+    maximum: 12
+    visible: alarm_service_logs_silent
+
+  log_group_name:
+    type: string
+    title: "Pulled log group"
+    default: "abstract-security"
+    required: false
+    visible: alarm_service_logs_silent
+
+  watch_streaming:
+    type: boolean
+    title: "Add the Connector Hub and Streaming alarms"
+    default: false
+
+  connector_name_pattern:
+    type: string
+    title: "Connector names to watch"
+    default: "abstract-security*"
+    required: false
+    visible: watch_streaming
+
+  connector_lag_minutes:
+    type: integer
+    title: "Minutes behind before the alarm"
+    default: 30
+    required: false
+    minimum: 1
+    visible: watch_streaming
+
+  stream_retention_hours:
+    type: integer
+    title: "Stream retention in hours, for the alert text"
+    default: 24
+    required: false
+    visible: watch_streaming
+
+  watch_identity_changes:
+    type: boolean
+    title: "Mail user, API key, group, policy and identity provider changes"
+    default: false
+    description: "Turn on in one region's stack only."
+
+outputGroups:
+  - title: "Results"
+    outputs:
+      - topic_ocid
+      - identity_topic_ocid
+      - next_steps
+
+outputs:
+  topic_ocid:
+    type: copyableString
+    title: "Alarm topic OCID"
+  identity_topic_ocid:
+    type: copyableString
+    title: "Identity topic OCID"
+  next_steps:
+    type: copyableString
+    title: "Next steps"
