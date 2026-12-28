@@ -4,7 +4,7 @@
 locals {
   manual    = var.abstract_setup == "manual"
   connected = var.abstract_setup == "connected"
-  user_ocid = var.identity == "create" ? module.tenancy.user_ocid : var.existing_user_ocid
+  user_ocid = var.identity == "create" ? module.tenancy.user_ocid : local.existing_user_ocid
 
   # Field labels and choices as the released integration's form shows them.
   source_choices = {
@@ -78,6 +78,22 @@ locals {
     "In the configuration that collects Service logs, Service log groups must not be empty and must not name abstract-security-stream, or every streamed event arrives twice. Groups of this run to list there: ${local.pulled_groups}",
   ] : []
 
+  # Advice from what the look-ups found. It is in the plan already, so nothing has to be applied to read it.
+  flow_logs = length([for k in local.log_kind_of : k if k == local.kind_labels["flow"]])
+  advice = compact([
+    var.log_coverage == "none" ? "Switch service logs on. OCI writes none by itself, so network flows, bucket writes and key use are not recorded anywhere today. Set log_coverage = compartment_tree and start with one compartment." : "",
+    contains(["compartment", "compartment_tree"], var.log_coverage) && !contains(local.log_compartments, var.tenancy_ocid) ? "Cover the whole tenancy once this run looks right. Only the compartments you chose are looked at now. Set log_coverage = tenancy: it adds logs and leaves the ones you have." : "",
+    var.cloud_guard == "auto" && !local.cloud_guard_found ? "Enable Cloud Guard. It is off in this tenancy, and it is Oracle's own detector of risky settings and activity, at no charge. Set cloud_guard = enable. Agree the reporting region first: it cannot be changed later." : "",
+    var.data_safe == "auto" && !local.data_safe_found ? "If you run Oracle databases, enable Data Safe in this region and register them. Nothing records what happens inside them for Abstract until you do. This stack finds it on the next apply." : "",
+    !var.create_alarms ? "Turn on the alarms before you rely on this. Without them nobody is told when collection stops. Set create_alarms = true with a team mailbox." : "",
+    var.create_alarms && !var.watch_identity_changes ? "Consider a mail for each user, key, group and policy change: watch_identity_changes = true, in one region only." : "",
+    local.flow_logs > 0 && !var.stream_busy_logs ? "Measure your flow logs after a day (${local.flow_logs} switched on here). Below about 25 GB a day keep pulling them. Above that, sample them with a capture filter or set stream_busy_logs = true." : "",
+    contains(local.kinds, "bucket_reads") || contains(local.kinds, "dns_queries") ? "Watch the volume of bucket reads and DNS queries in the first week. They can be larger than all the other logs together: take them out with log_types = choose if you do not search them." : "",
+    var.log_coverage != "none" && var.log_retention_days > 30 ? "30 days of log retention is enough for Abstract to read every log. ${var.log_retention_days} days costs more OCI storage: keep it only when your own teams search the logs in OCI." : "",
+    length(module.tenancy.service_logs_enabled) > 400 ? "Ask Oracle to raise the limit of logs per region: this run has ${length(module.tenancy.service_logs_enabled)}, and the default limit is 500." : "",
+  ])
+  recommendations = length(local.advice) == 0 ? ["Nothing to add: the recommended settings are on."] : local.advice
+
   steps_after = compact([
     local.connected ? "" : "In Abstract, open Pipelines and join each new source to your destinations.",
     "Allow 15 to 30 minutes, then search: events | where vendor == \"Oracle\"",
@@ -103,7 +119,10 @@ locals {
 
   rule = "------------------------------------------------------------"
   handover = join("\n", concat(
-    ["ABSTRACT SECURITY FOR ORACLE CLOUD INFRASTRUCTURE", "Handover sheet. It holds no key, but it names accounts and compartments: share it like any internal record.", ""],
+    ["ABSTRACT SECURITY FOR ORACLE CLOUD INFRASTRUCTURE", "Handover sheet. It holds no key, but it names accounts and compartments: share it like any internal record.", "",
+      "Integration: Oracle Cloud Infrastructure Security Logs, the card marked Global, vendor Oracle",
+      "Tenancy: ${data.oci_identity_tenancy.this.name} (${var.tenancy_ocid})",
+    "Regions: home ${module.tenancy.home_region}, this run ${var.region}, subscribed ${join(", ", sort(local.regions))}", ""],
     [local.rule, local.connected ? length(local.add_stream) > 0 ? "1. IN ABSTRACT: already connected, but the stream has to be added by hand" : "1. IN ABSTRACT: nothing to do, the tenancy is already connected" : local.manual ? "1. IN ABSTRACT: copy these values into the form" : "1. IN ABSTRACT: made by this run, for your records", local.rule],
     local.connected ? concat(local.add_stream, [""]) : flatten([for i, f in local.abstract_form : concat(
     ["Configuration ${i + 1} of ${length(local.abstract_form)}"], [for k in local.form_order : "  ${k}: ${f[k]}"], [""])]),
@@ -113,12 +132,15 @@ locals {
     length(module.tenancy.policy_statements) == 0 ? ["No policy was made here: the group must already have the read-only statements"] : flatten([for n, s in module.tenancy.policy_statements : concat(["${n}"], [for x in s : "  ${x}"])]), [""],
     [local.rule, "3. MADE IN OCI (region ${var.region})", local.rule],
     ["Log groups: ${join(", ", module.tenancy.pulled_log_groups)}"],
+    ["Compartments looked in: ${length(module.tenancy.compartments_covered)}"], [for c in module.tenancy.compartments_covered : "  ${c}"],
+    length(module.tenancy.compartments_left_out) == 0 ? [] : concat(["Compartments left out by choice:"], [for c in module.tenancy.compartments_left_out : "  ${c}"]),
     ["Service logs switched on: ${length(module.tenancy.service_logs_enabled)}"], [for l in module.tenancy.service_logs_enabled : "  ${l}"],
     length(module.tenancy.service_logs_skipped) == 0 ? [] : concat(["Already logged elsewhere, left as they are:"], [for k, v in module.tenancy.service_logs_skipped : "  ${k}: ${v}"]),
     ["Stream: ${var.stream_busy_logs ? coalesce(module.tenancy.stream_ocids, "(known after the apply)") : "none"}"],
     ["Alarms: ${length(module.alarms.alarms) == 0 ? "none" : join(", ", module.alarms.alarms)}"],
     ["Mail rules: ${length(module.alarms.rules) == 0 ? "none" : join(", ", module.alarms.rules)}", ""],
     [local.rule, "4. EVERY SOURCE", local.rule], [for k, v in local.source_status : "${k}: ${v}"], [""],
-    [local.rule, "5. TO DO", local.rule], [for i, s in local.to_do : "${i + 1}. ${s}"],
+    [local.rule, "5. RECOMMENDED FOR THIS TENANCY", local.rule], [for i, s in local.recommendations : "${i + 1}. ${s}"], [""],
+    [local.rule, "6. TO DO", local.rule], [for i, s in local.to_do : "${i + 1}. ${s}"],
   ))
 }

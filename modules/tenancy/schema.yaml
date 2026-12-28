@@ -51,6 +51,7 @@ variableGroups:
       - log_retention_days
       - log_group_layout
       - bulk_log_compartments_csv
+      - bulk_skip_compartments_csv
       - bulk_include_child_compartments
       - bulk_skip_logged_resources
       - bulk_vcn_flow_logs
@@ -238,6 +239,11 @@ variables:
     type: text
     title: "Switch logs on in these compartments (comma-separated compartment OCIDs)"
     description: "The stack finds the resources in these compartments and switches on the kinds of log ticked below. New resources are added when you apply again. Taking a compartment away later stops the plan until you delete the logs this stack made there, in Logging, Log groups. Leave it blank to switch on none."
+    required: false
+  bulk_skip_compartments_csv:
+    type: string
+    title: "Compartments to leave out (OCIDs, comma-separated)"
+    description: "For example a sandbox. Everything below each one is left out too. The output Compartments left out shows them by full path."
     required: false
 
   bulk_vcn_flow_logs:

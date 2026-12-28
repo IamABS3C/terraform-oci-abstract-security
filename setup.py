@@ -81,6 +81,13 @@ def ask(question, default="", check=None, hint=""):
         print(f"  {problem}")
 
 
+def optional(question, key, empty):
+    """A question that may stay empty. `empty` says what that means. An earlier answer is kept by Enter and cleared by none."""
+    was = WAS.get(key, "")
+    got = ask(f"{question} ({f'Enter keeps it; none: {empty}' if was else f'Enter: {empty}'})", was)
+    return "" if got.lower() == "none" else got
+
+
 def yes(question, default=True, key=""):
     default = WAS[key] if isinstance(WAS.get(key), bool) else default
     got = ask(f"{question} (y/n)", "y" if default else "n", lambda v: None if v.lower() in ("y", "n", "yes", "no") else "Type y or n.")
@@ -413,9 +420,26 @@ def abstract_side(a, v, tenancy):
     return key
 
 
+def leave_out(places, needed):
+    """Compartments the service logs skip, by number. Everything below one is skipped with it."""
+    was = [c.strip() for c in WAS.get("skip_compartments_csv", "").split(",") if c.strip()]
+    for i, (_, name) in enumerate(places, 1):
+        print(f"   {i:>3}  {name}")
+    numbers = lambda x: [n for n in re.split(r"[,\s]+", x) if n and n != "none"]  # noqa: E731
+
+    def check(x):
+        got = numbers(x)
+        if not got:
+            return "Type at least one number." if needed else None
+        return None if all(n.isdigit() and 1 <= int(n) <= len(places) for n in got) else f"Type numbers from 1 to {len(places)}, separated by commas."
+    earlier = ", ".join(str(i) for i, (p, _) in enumerate(places, 1) if p in was)
+    got = ask("Numbers of the compartments to leave out, with everything below them" + ("" if needed else " (none for all of them)"), earlier or ("" if needed else "none"), check)
+    return [places[int(n) - 1][0] for n in dict.fromkeys(numbers(got))]
+
+
 def logs_side(v, tenancy, seen):
     title("2. Service logs")
-    for k in ("log_compartment_ocid", "stream_busy_logs", "other_log_groups_csv", *[f"log_{k}" for _, ks in KINDS.values() for k in ks]):
+    for k in ("log_compartment_ocid", "skip_compartments_csv", "stream_busy_logs", "stream_filter", "other_log_groups_csv", *[f"log_{k}" for _, ks in KINDS.values() for k in ks]):
         v.pop(k, None)  # asked again below when they still apply
     print(f"  {DIM}OCI writes none of these until they are enabled. The stack enables them for what it finds.{OFF}")
     places = paths(tenancy, seen["compartments"])
@@ -425,11 +449,14 @@ def logs_side(v, tenancy, seen):
             print(f"    {n[t]:>4}  {label}")
     if seen["found"] is not None and not any(n.get(t) for t in KINDS):
         print("    Nothing to log was found in this region.")
-    v["log_coverage"] = pick("Where should logs be switched on", [
-        ("tenancy", "Everywhere: every compartment"),
-        ("compartment_tree", "One compartment and everything below it"),
-        ("compartment", "One compartment only"),
-        ("none", "Nowhere for now: Audit and the other sources only")], key="log_coverage")
+    choices = [("tenancy", "Everywhere: every compartment"),
+               ("compartment_tree", "One compartment and everything below it"),
+               ("compartment", "One compartment only"),
+               ("none", "Nowhere for now: Audit and the other sources only"),
+               ("except", "Everywhere, except compartments you name")]
+    before = [value for value, _ in choices].index("except") if WAS.get("log_coverage") == "tenancy" and WAS.get("skip_compartments_csv") else None
+    where = pick("Where should logs be switched on", choices, before or 0, "" if before else "log_coverage")
+    v["log_coverage"] = "tenancy" if where == "except" else where
     if v["log_coverage"] == "none":
         v.pop("more_log_compartments_csv", None)
         return
@@ -438,6 +465,18 @@ def logs_side(v, tenancy, seen):
         top = v["log_compartment_ocid"] = pick("Which compartment", [
             (p, f"{name}  {DIM}{sum(count(seen['found'], {p}).get(t, 0) for t in KINDS)} loggable{OFF}") for p, name in places], key="log_compartment_ocid")
     inside = {top} if v["log_coverage"] == "compartment" else below(top, tenancy, seen["compartments"])
+    listed, out = set(inside), []
+    if where in ("except", "compartment_tree") and len(inside) > 1:
+        out = leave_out([(p, name) for p, name in places if p in inside and p != top], where == "except")
+        inside -= {c for o in out for c in below(o, tenancy, seen["compartments"])}
+    if where != "tenancy":  # left out below a compartment of more_log_compartments_csv, which only the answer file can name
+        more = {c for m in v.get("more_log_compartments_csv", "").split(",") if m.strip() for c in below(m.strip(), tenancy, seen["compartments"])}
+        still = [c.strip() for c in WAS.get("skip_compartments_csv", "").split(",") if c.strip() in more - listed]
+        if still:
+            print("  Still left out, from your answer file: " + ", ".join(dict(places).get(c, c) for c in still))
+        out += still
+    if out:
+        v["skip_compartments_csv"] = ", ".join(out)
     n = count(seen["found"], inside)
     v["log_types"] = pick("Which kinds of log", [
         ("recommended", "Recommended: network flows, bucket writes, Vault, WAF, firewall, load balancers, API Gateway, Kubernetes, VPN"),
@@ -456,7 +495,7 @@ def logs_side(v, tenancy, seen):
         print(f"  {DIM}Flow logs are pulled by default. A stream suits busy networks; OCI bills for it. You can add it later.{OFF}")
         v["stream_busy_logs"] = yes("Send flow logs and firewall traffic through a stream", False, "stream_busy_logs")
         if v["stream_busy_logs"]:
-            v["other_log_groups_csv"] = ask("Names of your other log groups Abstract should keep reading, comma-separated (Enter for none)", WAS.get("other_log_groups_csv", ""))
+            v["other_log_groups_csv"] = optional("Names of your other log groups Abstract should keep reading, comma-separated", "other_log_groups_csv", "no others")
             if connect.pulls_streamed(KEPT):
                 print(f"  {BOLD}The configuration in Abstract that you leave as it is pulls every log group, so streamed logs would arrive twice.{OFF}")
                 if yes("Overwrite its settings with your answers after all (no: keep pulling, without a stream)"):
@@ -464,6 +503,8 @@ def logs_side(v, tenancy, seen):
                 else:
                     v["stream_busy_logs"] = False
                     v.pop("other_log_groups_csv")
+        if v["stream_busy_logs"]:
+            v["stream_filter"] = optional("Condition a record must meet to be sent, for example data.action = 'REJECT'", "stream_filter", "send every record")
 
 
 def sources_side(v, seen):
@@ -553,9 +594,9 @@ def oci_side(v, tenancy, seen):
         else:
             v["identity"] = "existing"
             if not connected:
-                v["existing_user_ocid"] = ask("OCID of the user", WAS.get("existing_user_ocid") or users.get("abstract-security", ""), lambda x: None if x.startswith("ocid1.user.") else "It starts with ocid1.user.")
+                v["existing_user_ocid"] = ask("The user: its OCID, or its name when it is in the Default domain", WAS.get("existing_user_ocid") or users.get("abstract-security", ""), lambda x: None if re.fullmatch(r"ocid1\.user\.\S+|(?!ocid1\.)[\w.@+/-]{1,100}", x) else "An OCID that starts with ocid1.user., or a user name.")
             v["group_name"] = ask("Name of its group", WAS.get("group_name", "AbstractSecurity"))
-            v["identity_domain_name"] = ask("Identity domain of the group (Enter for Default)", WAS.get("identity_domain_name", ""))
+            v["identity_domain_name"] = optional("Identity domain of the group", "identity_domain_name", "the Default domain")
             if v.get("stream_busy_logs") or v.get("scan_hosts"):
                 here = {r["display-name"] for r in seen["names"] or [] if r["resource-type"] == "Policy" and r["compartment-id"] == v["compartment_ocid"]} - {n for _, n in OURS}
                 v["create_compartment_policies"] = yes("Create the policies for streaming and the host scan (no when another region's stack made them in this compartment)",
@@ -654,7 +695,7 @@ def take_over(plan, oci, home):
     return True
 
 
-take_over.agreed = False  # True once "Take over" was chosen in section 4
+take_over.agreed = False  # True once "Take over" was chosen in part 4
 
 
 def forget_take_over():
@@ -669,6 +710,17 @@ def losses(plan):
     """What the plan would delete or replace. The script's own run marker is not a thing in OCI."""
     return [(r["address"], "replaced" if "create" in r["change"]["actions"] else "deleted") for r in plan.get("resource_changes", [])
             if "delete" in r["change"]["actions"] and r["type"] != "terraform_data"]
+
+
+def advice(plan):
+    """What the stack covers and recommends, from the plan's own outputs. Nothing has to be applied to read it."""
+    outputs = {k: x.get("value") for k, x in ((plan or {}).get("planned_values") or {}).get("outputs", {}).items()}
+    if outputs.get("compartments_left_out"):
+        print("\n  Compartments left out: " + ", ".join(outputs["compartments_left_out"]))
+    if outputs.get("recommendations"):
+        print(f"\n  {BOLD}Recommended for this tenancy{OFF}")
+        for i, line in enumerate(outputs["recommendations"], 1):
+            print(f"    {i}. {line}")
 
 
 def handover(tf, env=None):
@@ -720,6 +772,7 @@ def terraform(key, plan_only, auth, oci, home):
             if not take_over(told, oci, home):
                 break
         subprocess.run([tf, "show", str(plan)], cwd=HERE, env=env)  # the plan alone, without the hundred lines of reading before it
+        advice(told)
         gone = losses(told)
         if not gone and any("delete" in r["change"]["actions"] for r in told.get("resource_changes", [])):
             print("\n  Nothing in OCI is deleted. What the plan counts as destroyed is its own note that the Abstract step ran: that step runs again.")
@@ -812,6 +865,7 @@ def resource_manager(oci, v, tenancy, seen, stack):
     print(f"  Open it: https://cloud.oracle.com/resourcemanager/stacks/{stack}?region={oci.region}")
     if state != "SUCCEEDED":
         raise Stop("Read the plan job's log at that address. Nothing was created except the stack.")
+    advice(told)
     gone = losses(told or {})
     if gone:
         print(f"\n  {BOLD}Careful: this plan removes things. Do not apply it unless you want that:{OFF}")

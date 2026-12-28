@@ -214,13 +214,24 @@ class Connect(unittest.TestCase):
                     self.existing, self.seen = [], []
                     self.have(name=old, streams=sources)
                     out = self.go("--name", "N", "--layout", layout, "--when-exists", mode, code=1)
-                    self.assertIn("another layout", out)
+                    self.assertIn("under another name", out)
                     self.assertNotIn("Choose update", out)
                     self.assertEqual((self.oci("upload"), [f for *_, f in self.seen if f]), ([], []))
         self.existing, self.seen = [], []
         self.have(name="N", active=False)  # switched off: it collects nothing
         self.go("--name", "N", "--layout", "by_source")
         self.assertEqual(len(self.posts("/v2/configurations/")), 3)
+
+    def test_any_other_name_that_reads_the_tenancy_is_found(self):
+        self.have(name="made by hand", streams=["audit"])
+        self.assertIn("Audit, which made by hand collects already", self.go("--name", "N", code=1))
+        self.assertEqual((self.oci("upload"), [f for *_, f in self.seen if f]), ([], []))
+        for case in ({"tenancy_ocid": "another"}, {"active": False}, {"integration": "default.oci_other.0_0_1"}, {"streams": ["bastion"]}):
+            with self.subTest(case=case):
+                self.existing, self.seen = [], []
+                self.have(**{"name": "made by hand", "streams": ["audit"], **case})
+                self.go("--name", "N")
+                self.assertEqual(len(self.posts("/v2/configurations/")), 1)
 
     def test_a_configuration_that_names_its_groups_gets_a_stream_beside_it(self):
         self.have(service_log_groups="abstract-security")
@@ -280,7 +291,7 @@ class Connect(unittest.TestCase):
         self.assertEqual(self.oci("delete"), [])
 
     def test_a_similar_name_is_not_a_match(self):
-        self.existing = [{"name": "Oracle Cloud Infrastructure 2", "nanoid": "x"}]
+        self.have(name="Oracle Cloud Infrastructure 2", nanoid="x", tenancy_ocid="another")
         self.go()
         self.assertEqual(len(self.posts("/v2/configurations/")), 1)
 

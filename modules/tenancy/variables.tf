@@ -202,6 +202,12 @@ variable "bulk_log_compartments_csv" {
   default     = ""
 }
 
+variable "bulk_skip_compartments_csv" {
+  description = "Compartments to leave out of the bulk switches, comma-separated OCIDs. Everything below them is left out too."
+  type        = string
+  default     = ""
+}
+
 variable "bulk_vcn_flow_logs" {
   description = "Bulk: one flow log per VCN (category vcn: every subnet and VNIC in it)."
   type        = bool

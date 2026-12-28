@@ -149,12 +149,68 @@ class Setup(unittest.TestCase):
         self.assertEqual(self.read()["configuration_name"], '"OCI $${x}"')
 
     def test_choose_asks_only_what_exists(self):
-        a = ["", "", "", "", "2", "2", "3", "n", "y", "y", "", "", "", "", "", "", "", "", "", "", "", "", "sec@example.com", "", ""]
+        a = ["", "", "", "", "2", "2", "", "3", "n", "y", "y", "", "", "", "", "", "", "", "", "", "", "", "", "sec@example.com", "", ""]
         p = self.run_it(a)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         v = self.read()
         self.assertEqual((v["log_compartment_ocid"], v["log_network_flows"], v["log_bucket_reads"]), ('"c1"', "false", "true"))
         self.assertNotIn("log_waf", v)
+
+    def test_compartments_can_be_left_out(self):
+        a = ["", "", "", "", "5", "", "9", "2", *self.DEFAULTS[5:]]  # Enter, then a number that does not exist, then a real one
+        p = self.run_it(a)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("Type at least one number.", p.stdout)
+        self.assertIn("Type numbers from 1 to 2", p.stdout)
+        v = self.read()
+        self.assertEqual((v["log_coverage"], v["skip_compartments_csv"]), ('"tenancy"', '"c2"'))
+        self.assertIn("Up to 1 logs", p.stdout)  # the network and the bucket in Net are not counted
+        p = self.run_it([""] * 40)  # a second run keeps it
+        self.assertEqual((p.returncode, self.read()["skip_compartments_csv"], self.read()["log_coverage"]), (0, '"c2"', '"tenancy"'), p.stdout + p.stderr)
+        p = self.run_it(["", "", "", "", "", "1", *[""] * 40])
+        self.assertNotIn("skip_compartments_csv", self.read())
+
+    def test_a_tree_can_leave_one_out_and_take_it_back(self):
+        a = ["", "", "", "", "2", "2", "1", *[""] * 13, "sec@example.com", "", ""]
+        p = self.run_it(a)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual((self.read()["log_compartment_ocid"], self.read()["skip_compartments_csv"]), ('"c1"', '"c2"'))
+
+    def test_a_stream_can_carry_a_filter(self):
+        p = self.run_it(["3", "", "", "", "y", "", "data.action = 'REJECT'", *[""] * 30], key="", TAKEN="1")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(self.read()["stream_filter"], '"data.action = \'REJECT\'"')
+        p = self.run_it([""] * 40, key="", TAKEN="1")  # Enter keeps it, and the question says so
+        self.assertIn("Enter keeps it; none: send every record", p.stdout)
+        self.assertEqual(self.read()["stream_filter"], '"data.action = \'REJECT\'"', p.stdout + p.stderr)
+        p = self.run_it([*[""] * 7, "none", *[""] * 40], key="", TAKEN="1")  # one question more: keep the earlier answers
+        self.assertIn(self.read().get("stream_filter", '""'), ('""',), p.stdout + p.stderr)
+
+    def test_a_compartment_left_out_by_hand_survives_a_second_run(self):
+        self.run_it(["", "", "", "", "3", "2", *[""] * 13, "sec@example.com", "", ""])
+        self.assertEqual((self.read()["log_coverage"], self.read()["log_compartment_ocid"]), ('"compartment"', '"c1"'))
+        with open(self.vars, "a") as f:
+            f.write('more_log_compartments_csv = "c2"\nskip_compartments_csv = "c2, c9"\n')
+        p = self.run_it([""] * 40)
+        self.assertEqual(self.read()["skip_compartments_csv"], '"c2"', p.stdout + p.stderr)
+        self.assertIn("Still left out, from your answer file: Prod ${x} / Net", p.stdout)
+
+    def test_an_existing_user_can_be_given_by_name(self):
+        a = [*self.DEFAULTS[:15], "2", "ocid1.group.oc1..g", "svc-abstract", *[""] * 8]
+        p = self.run_it(a)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("An OCID that starts with ocid1.user.", p.stdout)
+        self.assertEqual(self.read()["existing_user_ocid"], '"svc-abstract"')
+
+    def test_the_plans_advice_is_shown(self):
+        for name in ("tenancy", "connect", "monitoring"):
+            (self.vars.parent / "modules" / name).mkdir(parents=True)
+        (self.vars.parent / "schema.yaml").write_text("")
+        plan = {"planned_values": {"outputs": {"recommendations": {"value": ["Turn on the alarms."]}, "compartments_left_out": {"value": ["Prod / Net"]}}}}
+        p = self.run_it([*self.DEFAULTS, "", "", ""], args=("--stack",), SETUP_POLL_SECONDS="0", PLAN=json.dumps(plan))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("1. Turn on the alarms.", p.stdout)
+        self.assertIn("Compartments left out: Prod / Net", p.stdout)
 
     def test_cloud_guard_off_is_not_enabled_by_default(self):
         p = self.run_it(self.DEFAULTS, GUARD="DISABLED")
@@ -419,7 +475,7 @@ esac
         for answer, want in (("y", ('"update"', "true")), ("n", ('"keep"', "false"))):
             with self.subTest(answer=answer):
                 self.vars.unlink(missing_ok=True)
-                p = self.run_it(["", "", "", "1", "", "", "", "", "y", "", answer, *[""] * 10, "sec@example.com", "", ""])
+                p = self.run_it(["", "", "", "1", "", "", "", "", "y", "", answer, *([""] if answer == "y" else []), *[""] * 10, "sec@example.com", "", ""])
                 self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
                 self.assertIn("would arrive twice", p.stdout)
                 self.assertEqual((self.read()["when_configuration_exists"], self.read()["stream_busy_logs"]), want)

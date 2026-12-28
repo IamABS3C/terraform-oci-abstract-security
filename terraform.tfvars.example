@@ -19,6 +19,7 @@ configuration_layout = "single" # or service_logs_apart, by_source
 log_coverage     = "compartment_tree" # or tenancy, compartment, none
 log_types        = "recommended"      # or everything, choose
 log_group_layout = "single"           # or by_service
+# skip_compartments_csv = "ocid1.compartment.oc1..aaaa" # left out, with everything below
 
 # More sources
 cloud_guard                    = "auto" # or enable, off
@@ -28,6 +29,7 @@ collect_bastion                = true
 
 # Optional
 # stream_busy_logs       = true # OCI bills for the stream
+# stream_filter          = "data.action = 'REJECT'" # only these records
 # create_alarms          = true
 # alert_emails_csv       = "soc@example.com"
 # watch_identity_changes = true

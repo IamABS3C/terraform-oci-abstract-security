@@ -43,6 +43,12 @@ variable "abstract_account_id" {
   default     = ""
 }
 
+variable "secret_compartment_ocid" {
+  description = "Resource Manager form only: the compartment whose secrets the next field lists."
+  type        = string
+  default     = ""
+}
+
 variable "abstract_api_key_secret_ocid" {
   description = "OCID of an OCI Vault secret that holds the Abstract API key. Required in Resource Manager. On the command line you can set the ABSTRACT_API_KEY environment variable instead. The key itself is never a Terraform variable."
   type        = string

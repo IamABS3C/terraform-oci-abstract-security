@@ -36,6 +36,10 @@ variable "configuration_name" {
   description = "Name of the configuration in Abstract. With several tenancies, add the tenancy's name. See when_configuration_exists for a name that is already used."
   type        = string
   default     = "OCI - Pull"
+  validation {
+    condition     = var.configuration_name != "" && var.configuration_name == trimspace(var.configuration_name)
+    error_message = "configuration_name must not be empty, or start or end with a space: Abstract finds the configuration by its exact name."
+  }
 }
 
 variable "when_configuration_exists" {
@@ -115,6 +119,20 @@ variable "more_log_compartments_csv" {
   description = "More compartment OCIDs, comma-separated, covered the same way."
   type        = string
   default     = ""
+  validation {
+    condition     = alltrue([for c in compact([for x in split(",", var.more_log_compartments_csv) : trimspace(x)]) : can(regex("^ocid1\\.(compartment|tenancy)\\.", c))])
+    error_message = "more_log_compartments_csv takes compartment OCIDs (ocid1.compartment...), separated by commas."
+  }
+}
+
+variable "skip_compartments_csv" {
+  description = "Compartments to leave out, comma-separated OCIDs. Everything below them is left out too."
+  type        = string
+  default     = ""
+  validation {
+    condition     = alltrue([for c in compact([for x in split(",", var.skip_compartments_csv) : trimspace(x)]) : startswith(c, "ocid1.compartment.")])
+    error_message = "skip_compartments_csv takes compartment OCIDs (ocid1.compartment...), separated by commas. To skip everything, use log_coverage = none."
+  }
 }
 
 variable "log_types" {
@@ -203,6 +221,10 @@ variable "flow_capture_filter_ocid" {
   description = "Capture filter applied to every flow log this stack makes, to sample or drop traffic before it is written. Empty = every flow."
   type        = string
   default     = ""
+  validation {
+    condition     = var.flow_capture_filter_ocid == "" || startswith(var.flow_capture_filter_ocid, "ocid1.capturefilter.")
+    error_message = "flow_capture_filter_ocid must be the OCID of a capture filter (ocid1.capturefilter...)."
+  }
 }
 
 variable "log_retention_days" {
@@ -287,6 +309,12 @@ variable "stream_retention_hours" {
   default     = 24
 }
 
+variable "stream_filter" {
+  description = "Connector Hub condition for the stream: only records that match are sent, for example data.action = 'REJECT'. Empty sends every record."
+  type        = string
+  default     = ""
+}
+
 variable "other_log_groups_csv" {
   description = "With stream_busy_logs: names of your other log groups Abstract should keep reading, comma-separated. Without a stream every group is read."
   type        = string
@@ -305,6 +333,10 @@ variable "alert_emails_csv" {
   description = "Addresses that get the alarms, comma-separated. Each must confirm the mail it receives."
   type        = string
   default     = ""
+  validation {
+    condition     = alltrue([for e in compact([for x in split(",", var.alert_emails_csv) : trimspace(x)]) : can(regex("^[^@ ]+@[^@ ]+\\.[^@ ]+$", e))])
+    error_message = "alert_emails_csv takes email addresses, separated by commas."
+  }
 }
 
 variable "watch_identity_changes" {
@@ -344,9 +376,29 @@ variable "user_email" {
 }
 
 variable "existing_user_ocid" {
-  description = "With identity = existing: the user. It must be in group_name and have a free API key slot."
+  description = "With identity = existing: the user, by OCID, or by name when it is in the Default domain. It must be in the group and have a free API key slot."
   type        = string
   default     = ""
+}
+
+variable "existing_group_ocid" {
+  description = "With identity = existing: the group, by OCID, when it is in the Default domain. It replaces group_name."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.existing_group_ocid == "" || startswith(var.existing_group_ocid, "ocid1.group.")
+    error_message = "existing_group_ocid must be a group OCID (ocid1.group...). To give a name, use group_name."
+  }
+}
+
+variable "identity_domain_ocid" {
+  description = "With identity = existing: the group's identity domain, by OCID. It replaces identity_domain_name."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.identity_domain_ocid == "" || startswith(var.identity_domain_ocid, "ocid1.domain.")
+    error_message = "identity_domain_ocid must be a domain OCID (ocid1.domain...). To give a name, use identity_domain_name."
+  }
 }
 
 variable "identity_domain_name" {

@@ -31,7 +31,16 @@ override_module {
     service_log_groups   = "abstract-security"
     pulled_log_groups    = ["abstract-security"]
     stream_ocids         = "ocid1.stream.oc1..example"
+
+    compartments_covered   = ["(root compartment)", "prod/net"]
+    compartments_left_out  = []
+    compartments_not_found = []
+    log_groups_seen        = ["abstract-security", "landing-zone"]
   }
+}
+override_data {
+  target = data.oci_identity_tenancy.this
+  values = { name = "examplecorp" }
 }
 override_module {
   target  = module.alarms
@@ -272,4 +281,122 @@ run "every_source_has_a_state" {
     condition     = output.source_status["Bucket writes"] == "2 switched on by this stack" && startswith(output.source_status["Cloud Guard"], "Not collected: Cloud Guard is not enabled") && startswith(output.source_status["WAF"], "No such resource") && startswith(output.source_status["DNS queries"], "Not chosen")
     error_message = "Each source says whether it is collected and what to do."
   }
+}
+
+run "advice_follows_what_was_found" {
+  command = plan
+  assert {
+    condition     = strcontains(join("|", output.recommendations), "Enable Cloud Guard") && strcontains(join("|", output.recommendations), "Turn on the alarms") && strcontains(join("|", output.recommendations), "Cover the whole tenancy") && strcontains(output.handover, "5. RECOMMENDED FOR THIS TENANCY")
+    error_message = "The plan advises on what is off."
+  }
+}
+
+run "nothing_to_advise_when_all_is_on" {
+  command = plan
+  variables {
+    log_coverage           = "tenancy"
+    log_types              = "choose"
+    log_network_flows      = true
+    stream_busy_logs       = true
+    cloud_guard            = "off"
+    data_safe              = "off"
+    create_alarms          = true
+    alert_emails_csv       = "soc@example.com"
+    watch_identity_changes = true
+  }
+  assert {
+    condition     = join("|", output.recommendations) == "Nothing to add: the recommended settings are on."
+    error_message = "Advice that was followed, or refused on purpose, is not repeated."
+  }
+}
+
+run "the_sheet_names_tenancy_regions_and_compartments" {
+  command = plan
+  assert {
+    condition     = strcontains(output.handover, "Tenancy: examplecorp (ocid1.tenancy.oc1..example)") && strcontains(output.handover, "Regions: home us-ashburn-1, this run us-phoenix-1, subscribed us-ashburn-1, us-phoenix-1") && strcontains(output.handover, "  prod/net")
+    error_message = "Names are written out in full."
+  }
+}
+
+run "a_region_without_a_subscription_stops" {
+  command = plan
+  variables { region = "eu-frankfurt-1" }
+  expect_failures = [output.configurations]
+}
+
+run "an_unknown_compartment_is_named" {
+  command = plan
+  override_module {
+    target = module.tenancy
+    outputs = {
+      user_ocid            = "ocid1.user.oc1..example", home_region = "us-ashburn-1", service_logs_skipped = {}, policies = [], policy_statements = {}, fingerprint = "", group_name = "AbstractSecurity",
+      service_logs_enabled = [], service_log_groups = "abstract-security", pulled_log_groups = ["abstract-security"], stream_ocids = "ocid1.stream.oc1..example",
+      compartments_covered = [], compartments_left_out = [], compartments_not_found = ["ocid1.compartment.oc1..typo"], log_groups_seen = ["abstract-security"]
+    }
+  }
+  expect_failures = [check.compartments]
+}
+
+run "a_misspelt_log_group_is_named" {
+  command = plan
+  variables {
+    stream_busy_logs     = true
+    other_log_groups_csv = "landing-zone, landing-zoen"
+  }
+  expect_failures = [check.log_groups]
+}
+
+run "wrong_values_are_refused" {
+  command = plan
+  variables {
+    configuration_name        = "OCI "
+    more_log_compartments_csv = "prod"
+    skip_compartments_csv     = "ocid1.tenancy.oc1..example"
+    flow_capture_filter_ocid  = "filter"
+    alert_emails_csv          = "soc"
+  }
+  expect_failures = [var.configuration_name, var.more_log_compartments_csv, var.skip_compartments_csv, var.flow_capture_filter_ocid, var.alert_emails_csv]
+}
+
+run "a_user_and_group_can_be_looked_up" {
+  command = plan
+  variables {
+    abstract_setup       = "manual"
+    abstract_account_id  = ""
+    identity             = "existing"
+    existing_user_ocid   = "collector"
+    existing_group_ocid  = "ocid1.group.oc1..example"
+    identity_domain_ocid = "ocid1.domain.oc1..example"
+  }
+  override_data {
+    target = data.oci_identity_users.chosen
+    values = { users = [{ id = "ocid1.user.oc1..found", name = "collector" }] }
+  }
+  override_data {
+    target = data.oci_identity_group.chosen
+    values = { name = "Collectors" }
+  }
+  override_data {
+    target = data.oci_identity_domain.chosen
+    values = { display_name = "Security" }
+  }
+  assert {
+    condition     = output.user_ocid == "ocid1.user.oc1..found" && local.group_name == "Collectors" && local.identity_domain_name == "Security"
+    error_message = "Names come from what was picked."
+  }
+}
+
+run "a_user_name_that_does_not_exist_stops" {
+  command = plan
+  variables {
+    abstract_setup      = "manual"
+    abstract_account_id = ""
+    identity            = "existing"
+    existing_user_ocid  = "nobody"
+  }
+  override_data {
+    target = data.oci_identity_users.chosen
+    values = { users = [] }
+  }
+  expect_failures = [output.configurations]
 }

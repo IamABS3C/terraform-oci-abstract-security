@@ -6,16 +6,42 @@ check "user_email" {
   }
 }
 
+# Warnings, because an OCI listing sometimes comes back short: a stop would then block a correct run.
+check "compartments" {
+  assert {
+    condition     = length(module.tenancy.compartments_not_found) == 0
+    error_message = "Not found among this tenancy's active compartments: ${join(", ", module.tenancy.compartments_not_found)}. Nothing is logged there. Check each OCID in Identity & Security, Compartments."
+  }
+}
+
+check "log_groups" {
+  assert {
+    condition     = !var.stream_busy_logs || length(setsubtract(local.groups_by_hand, module.tenancy.log_groups_seen)) == 0
+    error_message = "No log group with this name was found in ${var.region}: ${join(", ", setsubtract(local.groups_by_hand, module.tenancy.log_groups_seen))}. Abstract reads nothing from a name that does not match exactly. Found here: ${join(", ", module.tenancy.log_groups_seen)}. Ignore this for a group in another region."
+  }
+}
+
+check "api_keys" {
+  assert {
+    condition     = length(data.oci_identity_api_keys.chosen) == 0 || length(try(data.oci_identity_api_keys.chosen[0].api_keys, [])) < 3
+    error_message = "The existing user already has three API keys, the most OCI allows, so a new configuration cannot get one. Delete an unused key first."
+  }
+}
+
 output "configurations" {
   description = "Configurations in Abstract: created by this run, or to be created by hand with abstract_setup = manual."
   value       = local.connected ? [] : module.connect.configurations
+  precondition {
+    condition     = contains(local.regions, var.region)
+    error_message = "This tenancy is not subscribed to the region ${var.region}. Subscribed: ${join(", ", local.regions)}."
+  }
   precondition {
     condition     = var.log_coverage != "none" || var.more_log_compartments_csv == ""
     error_message = "more_log_compartments_csv needs log_coverage = compartment or compartment_tree."
   }
   precondition {
-    condition     = var.identity == "create" || local.connected || startswith(var.existing_user_ocid, "ocid1.user.")
-    error_message = "With identity = existing, give the user's OCID in existing_user_ocid (ocid1.user...)."
+    condition     = var.identity == "create" || local.connected || startswith(local.existing_user_ocid, "ocid1.user.")
+    error_message = var.existing_user_ocid == "" ? "With identity = existing, give the user in existing_user_ocid: its OCID, or its name when it is in the Default domain." : "No user named \"${var.existing_user_ocid}\" was found in the Default domain. Check the name, or give the OCID (ocid1.user...)."
   }
   precondition {
     condition     = var.identity == "existing" || var.create_policies
@@ -46,6 +72,16 @@ output "service_logs_enabled" {
   value       = module.tenancy.service_logs_enabled
 }
 
+output "compartments_covered" {
+  description = "Every compartment that was looked in for resources to log, by full path."
+  value       = module.tenancy.compartments_covered
+}
+
+output "compartments_left_out" {
+  description = "Compartments left out on purpose, with everything below them, by full path."
+  value       = module.tenancy.compartments_left_out
+}
+
 output "service_logs_skipped" {
   description = "Logs left out because one already exists: log group and name. Abstract reads those too. One marked (switched off) collects nothing until somebody enables it."
   value       = module.tenancy.service_logs_skipped
@@ -58,7 +94,7 @@ output "log_groups" {
 
 output "user_ocid" {
   description = "The read-only user."
-  value       = var.identity == "create" ? module.tenancy.user_ocid : var.existing_user_ocid
+  value       = var.identity == "create" ? module.tenancy.user_ocid : local.existing_user_ocid
 }
 
 output "policies" {
@@ -99,6 +135,11 @@ output "abstract_form" {
 output "handover" {
   description = "One sheet to copy: the values for the Abstract form, the policies, what was made in OCI, every source with its state, and what is left to do. Holds no key."
   value       = local.handover
+}
+
+output "recommendations" {
+  description = "Advice for this tenancy, from what the look-ups found and what you chose. It is in the plan too, before anything is made."
+  value       = local.recommendations
 }
 
 output "next_steps" {

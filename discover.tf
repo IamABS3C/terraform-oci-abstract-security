@@ -5,6 +5,11 @@ data "oci_identity_region_subscriptions" "this" {
   tenancy_id = var.tenancy_ocid
 }
 
+# https://registry.terraform.io/providers/oracle/oci/latest/docs/data-sources/identity_tenancy
+data "oci_identity_tenancy" "this" {
+  tenancy_id = var.tenancy_ocid
+}
+
 # Read only on "auto": choose "off" when this look-up is refused.
 # https://registry.terraform.io/providers/oracle/oci/latest/docs/data-sources/cloud_guard_cloud_guard_configuration
 data "oci_cloud_guard_cloud_guard_configuration" "this" {
@@ -18,7 +23,42 @@ data "oci_data_safe_data_safe_configuration" "this" {
   compartment_id = var.tenancy_ocid
 }
 
+# With identity = existing: names for what was picked from a list, and the user when it was given by name.
+# https://registry.terraform.io/providers/oracle/oci/latest/docs/data-sources/identity_group
+data "oci_identity_group" "chosen" {
+  count    = var.identity == "existing" && var.existing_group_ocid != "" ? 1 : 0
+  group_id = var.existing_group_ocid
+}
+
+# https://registry.terraform.io/providers/oracle/oci/latest/docs/data-sources/identity_domain
+data "oci_identity_domain" "chosen" {
+  count     = var.identity == "existing" && var.identity_domain_ocid != "" ? 1 : 0
+  domain_id = var.identity_domain_ocid
+}
+
+# https://registry.terraform.io/providers/oracle/oci/latest/docs/data-sources/identity_users
+data "oci_identity_users" "chosen" {
+  count          = var.identity == "existing" && var.existing_user_ocid != "" && !startswith(var.existing_user_ocid, "ocid1.") ? 1 : 0
+  compartment_id = var.tenancy_ocid
+  name           = var.existing_user_ocid
+}
+
+# How many API keys the existing user has: OCI allows three, and automatic adds one.
+# https://registry.terraform.io/providers/oracle/oci/latest/docs/data-sources/identity_api_keys
+data "oci_identity_api_keys" "chosen" {
+  count   = var.identity == "existing" && var.abstract_setup == "automatic" && startswith(local.existing_user_ocid, "ocid1.user.") ? 1 : 0
+  user_id = local.existing_user_ocid
+}
+
 locals {
+  regions        = [for r in data.oci_identity_region_subscriptions.this.region_subscriptions : r.region_name]
+  groups_by_hand = [for g in compact([for x in split(",", var.other_log_groups_csv) : trimspace(x)]) : g if !startswith(g, "ocid1.")]
+
+  group_name           = length(data.oci_identity_group.chosen) == 1 ? data.oci_identity_group.chosen[0].name : var.group_name
+  identity_domain_name = length(data.oci_identity_domain.chosen) == 1 ? data.oci_identity_domain.chosen[0].display_name : var.identity_domain_name
+  # Empty when no user has that name: outputs.tf says so.
+  existing_user_ocid = length(data.oci_identity_users.chosen) == 1 ? try(data.oci_identity_users.chosen[0].users[0].id, "") : var.existing_user_ocid
+
   cloud_guard_found = try(data.oci_cloud_guard_cloud_guard_configuration.this[0].status, "") == "ENABLED"
   data_safe_found   = try(data.oci_data_safe_data_safe_configuration.this[0].is_enabled, false)
 

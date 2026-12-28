@@ -62,7 +62,7 @@ terraform init && terraform apply
 ## Run it in Resource Manager
 
 1. Store the Abstract API key as a secret in OCI Vault, and let the person who runs the stack read it.
-2. Upload the zip from the [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest), enter the **OCID of the secret**, and apply.
+2. Upload the zip from the [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest), enter your Vendor Account ID, pick the secret from the list, and apply.
 
 The form has no box for the key itself: Resource Manager keeps stack variables.
 

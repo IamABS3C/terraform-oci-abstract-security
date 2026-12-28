@@ -21,8 +21,26 @@ locals {
   bulk_l5          = [for c in local.all_compartments : c.id if contains(local.bulk_l4, c.compartment_id)]
   bulk_l6          = [for c in local.all_compartments : c.id if contains(local.bulk_l5, c.compartment_id)]
 
-  bulk_compartments = distinct(concat(local.bulk_selected,
-  local.bulk_l1, local.bulk_l2, local.bulk_l3, local.bulk_l4, local.bulk_l5, local.bulk_l6))
+  # The same six passes for what is left out.
+  skip_l0 = distinct(compact([for c in split(",", var.bulk_skip_compartments_csv) : trimspace(c)]))
+  skip_l1 = [for c in local.tenancy_compartments : c.id if contains(local.skip_l0, c.compartment_id)]
+  skip_l2 = [for c in local.tenancy_compartments : c.id if contains(local.skip_l1, c.compartment_id)]
+  skip_l3 = [for c in local.tenancy_compartments : c.id if contains(local.skip_l2, c.compartment_id)]
+  skip_l4 = [for c in local.tenancy_compartments : c.id if contains(local.skip_l3, c.compartment_id)]
+  skip_l5 = [for c in local.tenancy_compartments : c.id if contains(local.skip_l4, c.compartment_id)]
+  skipped = concat(local.skip_l0, local.skip_l1, local.skip_l2, local.skip_l3, local.skip_l4, local.skip_l5)
+
+  bulk_compartments = [for c in distinct(concat(local.bulk_selected,
+  local.bulk_l1, local.bulk_l2, local.bulk_l3, local.bulk_l4, local.bulk_l5, local.bulk_l6)) : c if !contains(local.skipped, c)]
+
+  # Full paths, so two compartments with the same name can be told apart.
+  path_l1           = { for c in local.tenancy_compartments : c.id => c.name if c.compartment_id == var.tenancy_ocid }
+  path_l2           = { for c in local.tenancy_compartments : c.id => "${local.path_l1[c.compartment_id]}/${c.name}" if contains(keys(local.path_l1), c.compartment_id) }
+  path_l3           = { for c in local.tenancy_compartments : c.id => "${local.path_l2[c.compartment_id]}/${c.name}" if contains(keys(local.path_l2), c.compartment_id) }
+  path_l4           = { for c in local.tenancy_compartments : c.id => "${local.path_l3[c.compartment_id]}/${c.name}" if contains(keys(local.path_l3), c.compartment_id) }
+  path_l5           = { for c in local.tenancy_compartments : c.id => "${local.path_l4[c.compartment_id]}/${c.name}" if contains(keys(local.path_l4), c.compartment_id) }
+  path_l6           = { for c in local.tenancy_compartments : c.id => "${local.path_l5[c.compartment_id]}/${c.name}" if contains(keys(local.path_l5), c.compartment_id) }
+  compartment_paths = merge({ (var.tenancy_ocid) = "(root compartment)" }, local.path_l1, local.path_l2, local.path_l3, local.path_l4, local.path_l5, local.path_l6)
 
   bulk_gone = ["DELETED", "DELETING", "TERMINATED", "TERMINATING", "PENDING_DELETION", "SCHEDULING_DELETION"]
 

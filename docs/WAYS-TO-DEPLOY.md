@@ -16,9 +16,9 @@ quick start with `automatic`, also need an Abstract API key: make one that expir
 
 ## Cloud Shell and Code Editor
 
-[![Open in Code Editor](https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png)](https://cloud.oracle.com/?region=home&cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&cs_branch=main&cs_readme_path=README.md&cs_open_ce=true)
+[![Open in Code Editor](https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png)](https://cloud.oracle.com/?region=home&cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&cs_branch=main&cs_readme_path=docs/TUTORIAL.md&cs_open_ce=true)
 
-The link opens the OCI Console with this repository cloned. Or open Cloud Shell yourself: the Developer tools icon at the top right,
+The link opens the OCI Console with this repository cloned and the [tutorial](TUTORIAL.md) beside it. Or open Cloud Shell yourself: the Developer tools icon at the top right,
 **Cloud Shell**. The first time, it asks whether to run a tutorial: type `N`.
 
 ```bash
@@ -48,6 +48,14 @@ page with that template loaded. OCI ticks **Run apply** on the review page: unti
 
 The quick start and connect forms ask for the Abstract API key as a **secret in OCI Vault**, never as text: Resource Manager keeps
 stack variables.
+
+**Fill in values for a colleague.** Add `&zipUrlVariables=` and the values as JSON to the button's address, for example the account ID, the mailbox and what to log:
+
+```
+https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip&zipUrlVariables={"abstract_account_id":"<account ID>","user_email":"security-logs@example.com","log_coverage":"tenancy"}
+```
+
+The names are in [CONFIGURATION.md](CONFIGURATION.md). Never put a key in an address.
 
 Without the button: download the zip from the
 [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest), then Resource Manager, Stacks, Create stack,
@@ -85,7 +93,7 @@ variables stay.
 
 ```hcl
 module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.1.3"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.2.0"
 
   abstract_account_id = "<Abstract account ID>"
   tenancy_ocid        = var.tenancy_ocid
@@ -97,7 +105,7 @@ module "abstract" {
 ```
 
 Set `ABSTRACT_API_KEY` in the environment of the run. One template alone: add its folder, for example
-`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.1.3`.
+`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.2.0`.
 
 | Module | Folder | For |
 |---|---|---|
@@ -119,7 +127,19 @@ is needed. Each plan reads the latest commit of the branch.
 ## Private template
 
 An administrator can save the zip under Resource Manager, **Private templates**, so colleagues choose it by name and never handle a file.
-Useful with many tenancies or stacks.
+Useful with many stacks.
+
+It is also the one place where Resource Manager shows a publisher's logo: upload
+[assets/abstract-logo-130.png](https://github.com/IamABS3C/terraform-oci-abstract-security/blob/main/assets/abstract-logo-130.png) with it. On the Create stack page
+Oracle shows its own icon for every stack. The same from Cloud Shell, in the folder of the repository and with the zip of the release (from the CLI's own help; we have not run it):
+
+```bash
+oci resource-manager template create --compartment-id <compartment_ocid> \
+  --display-name "Abstract Security quick start" --description "Connects this tenancy to Abstract Security" \
+  --config-source oci-quickstart-security-logs-tenancy.zip --logo-file "$(base64 -w0 assets/abstract-logo-130.png)"
+```
+
+A private template stays on the zip you saved. Save a new one for a new release.
 
 ## Next to a landing zone
 

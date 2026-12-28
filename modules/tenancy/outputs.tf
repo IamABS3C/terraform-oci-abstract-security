@@ -87,6 +87,26 @@ output "service_logs_enabled" {
   value       = sort(keys(local.all_logs))
 }
 
+output "compartments_covered" {
+  description = "Every compartment the bulk switches looked in, by full path."
+  value       = sort([for c in local.bulk_compartments : lookup(local.compartment_paths, c, c)])
+}
+
+output "compartments_left_out" {
+  description = "Compartments left out by bulk_skip_compartments_csv, with everything below them, by full path."
+  value       = sort([for c in distinct(local.skipped) : lookup(local.compartment_paths, c, c)])
+}
+
+output "compartments_not_found" {
+  description = "Compartments that were given and are not active compartments of this tenancy."
+  value       = length(local.tenancy_compartments) == 0 ? [] : [for c in distinct(concat(local.bulk_selected, local.skip_l0)) : c if !contains(keys(local.compartment_paths), c)]
+}
+
+output "log_groups_seen" {
+  description = "Names of the log groups found in this region, to check names given by hand."
+  value       = sort(distinct([for g in flatten([for d in data.oci_logging_log_groups.all : coalesce(d.log_groups, [])]) : g.display_name]))
+}
+
 output "service_logs_skipped" {
   description = "Logs left out because one already exists: log group and name. One marked (switched off) collects nothing until somebody enables it."
   value       = { for k, v in local.skipped_logs : k => join(", ", v) if length(v) > 0 }

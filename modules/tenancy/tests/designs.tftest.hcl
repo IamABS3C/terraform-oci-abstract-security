@@ -236,3 +236,38 @@ run "a_vcn_with_one_subnet_not_logged_gets_its_log" {
     error_message = "One subnet has no log, so the VCN needs one."
   }
 }
+
+run "a_branch_can_be_left_out" {
+  command = plan
+  variables {
+    bulk_log_compartment_ocids      = ["ocid1.tenancy.oc1..aaaa"]
+    bulk_include_child_compartments = true
+    bulk_skip_compartments_csv      = "ocid1.compartment.oc1..dev, ocid1.compartment.oc1..typo"
+  }
+  override_data {
+    target = data.oci_core_vcns.bulk
+    values = { virtual_networks = [] }
+  }
+  override_data {
+    target = data.oci_objectstorage_bucket_summaries.bulk
+    values = { bucket_summaries = [] }
+  }
+  override_data {
+    target = data.oci_identity_compartments.tree
+    values = { compartments = [
+      { id = "ocid1.compartment.oc1..prod", name = "prod", state = "ACTIVE", compartment_id = "ocid1.tenancy.oc1..aaaa" },
+      { id = "ocid1.compartment.oc1..net", name = "net", state = "ACTIVE", compartment_id = "ocid1.compartment.oc1..prod" },
+      { id = "ocid1.compartment.oc1..dev", name = "dev", state = "ACTIVE", compartment_id = "ocid1.tenancy.oc1..aaaa" },
+      { id = "ocid1.compartment.oc1..devnet", name = "net", state = "ACTIVE", compartment_id = "ocid1.compartment.oc1..dev" },
+      { id = "ocid1.compartment.oc1..old", name = "old", state = "DELETED", compartment_id = "ocid1.tenancy.oc1..aaaa" },
+    ] }
+  }
+  assert {
+    condition     = join("|", output.compartments_covered) == "(root compartment)|prod|prod/net"
+    error_message = "The branch and everything below it is left out."
+  }
+  assert {
+    condition     = contains(output.compartments_left_out, "dev/net") && join("|", output.compartments_not_found) == "ocid1.compartment.oc1..typo"
+    error_message = "What was left out and what does not exist are both named."
+  }
+}

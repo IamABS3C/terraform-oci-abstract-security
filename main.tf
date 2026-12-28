@@ -17,10 +17,10 @@ module "tenancy" {
   create_iam           = var.identity == "create" || var.create_policies
   create_group         = var.identity == "create"
   create_user          = var.identity == "create"
-  group_name           = var.group_name
+  group_name           = local.group_name
   user_name            = var.user_name
   user_email           = var.user_email
-  identity_domain_name = var.identity == "create" ? "" : var.identity_domain_name
+  identity_domain_name = var.identity == "create" ? "" : local.identity_domain_name
   policy_layout        = var.policy_layout
   # Whoever does the Abstract side now: a key that was given once is in use, and dropping it here would delete it in OCI.
   api_public_key_pem = var.identity == "create" ? var.api_public_key_pem : ""
@@ -30,6 +30,7 @@ module "tenancy" {
   service_logs_json               = var.more_service_logs_json
   bulk_log_compartments_csv       = join(",", local.log_compartments)
   bulk_include_child_compartments = contains(["compartment_tree", "tenancy"], var.log_coverage)
+  bulk_skip_compartments_csv      = var.log_coverage == "none" ? "" : var.skip_compartments_csv
   bulk_vcn_flow_logs              = contains(local.kinds, "network_flows")
   bulk_flow_capture_filter_ocid   = var.flow_capture_filter_ocid
   bulk_flow_logs_to_stream        = var.stream_busy_logs
@@ -48,6 +49,7 @@ module "tenancy" {
   enable_streaming       = var.stream_busy_logs
   stream_partitions      = var.stream_partitions
   stream_retention_hours = var.stream_retention_hours
+  connector_filter       = var.stream_filter
 
   enable_cloud_guard           = var.cloud_guard == "enable"
   enable_vss_scanning          = var.scan_hosts
@@ -59,8 +61,8 @@ module "connect" {
 
   enabled      = var.abstract_setup == "automatic"
   tenancy_ocid = var.tenancy_ocid
-  # Connected: nothing runs in this module, so the user need not be given. The module still checks the format.
-  user_ocid           = var.identity == "create" ? module.tenancy.user_ocid : local.connected && var.existing_user_ocid == "" ? "ocid1.user.not-needed" : var.existing_user_ocid
+  # The module checks the format. With connected nothing runs in it, and otherwise outputs.tf stops when no user was found.
+  user_ocid           = var.identity == "create" ? module.tenancy.user_ocid : startswith(local.existing_user_ocid, "ocid1.user.") ? local.existing_user_ocid : "ocid1.user.not-found"
   home_region         = module.tenancy.home_region
   config_file_profile = var.config_file_profile
   oci_cli_auth        = var.oci_cli_auth

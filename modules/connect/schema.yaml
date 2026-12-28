@@ -2,13 +2,13 @@
 # Format: https://docs.oracle.com/en-us/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm
 title: "Abstract Security - connect this tenancy"
 description: "Creates or updates the Oracle Cloud Infrastructure Security Logs configuration in Abstract: makes a signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The key is not kept in this stack."
-informationalText: "Run the OCI log collection stack first, or use the quick start, which does both. Read the plan before you apply. It marks anything it would delete or replace."
+informationalText: "Run the OCI log collection stack first, or use the quick start, which does both. <strong>Have ready:</strong> your Abstract Vendor Account ID, an Abstract API key stored as a secret in OCI Vault, and the outputs of the OCI log collection stack. <strong>On the review page leave Run apply unticked</strong>, then run Plan, read it, and Apply that plan. To change something later, edit this stack: do not create a second one."
 instructions: "1. Run the OCI log collection stack and copy its outputs user_ocid, home_region and, with streaming, stream_ocids. 2. Store an Abstract API key as a secret in OCI Vault. 3. Fill in the form and untick Run apply on the review page. Then Actions, Plan, and Actions, Apply with that plan. The apply waits up to 15 minutes for OCI to accept the new key. 4. Delete the API key and the secret. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
 troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs. KEY REFUSED: apply again after some minutes."
-stackDescription: "Creates or updates the Oracle Cloud Infrastructure Security Logs configuration in Abstract: makes a signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The key is not kept in this stack."
+stackDescription: "Creates or updates the Oracle Cloud Infrastructure Security Logs configuration in Abstract. It makes a signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The key is not kept in this stack."
 logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261228"
+version: "20261228.1"
 locale: "en"
 
 variableGroups:
@@ -21,21 +21,22 @@ variableGroups:
       - integration_id
       - enabled
 
-  - title: "Abstract"
+  - title: "Step 1 of 4. Abstract: your account, your API key and the configuration name"
     variables:
       - abstract_account_id
+      - secret_compartment_ocid
       - abstract_api_key_secret_ocid
       - configuration_name
       - when_configuration_exists
       - configuration_layout
       - abstract_api_url
 
-  - title: "OCI user"
+  - title: "Step 2 of 4. The read-only OCI user"
     variables:
       - user_ocid
       - home_region
 
-  - title: "What to collect (used when a configuration is created, or updated with update)"
+  - title: "Step 3 of 4. What to collect (used when a configuration is created, or updated with update)"
     variables:
       - collect_audit
       - collect_cloud_guard
@@ -46,39 +47,46 @@ variableGroups:
       - collect_bastion
       - backfill_hours
 
-  - title: "Streams (only for logs too busy to pull)"
+  - title: "Step 4 of 4. Streams (only for logs too busy to pull)"
     variables:
       - stream_ocids
 
 variables:
   abstract_account_id:
     type: string
-    title: "Abstract account ID"
-    description: "The account the configuration is created in. Find it in the account settings in Abstract, or ask your Abstract team."
+    title: "Abstract account ID (Vendor Account ID)"
+    description: "In Abstract open Settings, Instances, and copy the <strong>Vendor Account ID</strong>. It is not the Organization ID. The configurations are created in this account, so check it when you have more than one."
     required: true
+  secret_compartment_ocid:
+    type: oci:identity:compartment:id
+    title: "Compartment that holds the API key secret"
+    description: "Where you stored the secret. It only filters the list in the next field: nothing is created here."
+    default: ${tenancy_ocid}
+    required: false
   abstract_api_key_secret_ocid:
-    type: string
-    title: "Vault secret with the Abstract API key"
-    description: "The secret's OCID (ocid1.vaultsecret...), not the key. In Abstract, create an API key that expires in a day, and store it as a plain-text secret in OCI Vault."
-    pattern: "^ocid1\\.vaultsecret\\..+$"
+    type: oci:kms:secret:id
+    title: "Abstract API key (pick its Vault secret)"
+    description: "<strong>1.</strong> In Abstract open Settings, Organization, API Keys, New API Key. Let it expire in a day. <strong>2.</strong> In OCI open Identity & Security, Secret Management, Create secret, and paste the key as plain text. <strong>3.</strong> Pick that secret here. The key itself is never typed in this form or kept in this stack. Delete the key and the secret after the run. <a href='https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm'>How to create a secret</a>"
+    dependsOn:
+      compartmentId: ${secret_compartment_ocid}
     required: true
   configuration_name:
     type: string
     title: "Configuration name"
-    description: "The name you will see in Abstract. With several tenancies, use the tenancy name. Changing it later creates another configuration and leaves the old one running."
+    description: "Recommended: keep it, or use the tenancy name when you have several. Abstract finds the configuration by this exact name. When a configuration under another name reads this tenancy already, the run stops and names it."
     default: "Oracle Cloud Infrastructure"
     required: true
   when_configuration_exists:
     type: enum
     title: "If that name is in Abstract already"
-    description: "<strong>keep</strong>: leave it exactly as it is. The apply log lists what differs from your answers. <strong>update</strong>: overwrite its sources, log groups, streams and user with your answers. Its name, route, tags, parsers and paused or running state stay. An update makes a new signing key, so the user needs a free key slot (OCI allows three). Neither touches a configuration of another tenancy."
+    description: "Recommended: <strong>keep</strong> for a first run. It leaves the configuration exactly as it is, and the apply log lists what differs from your answers. <strong>update</strong>: overwrites its sources, log groups, streams and user with your answers. Its name, route, tags, parsers and paused or running state stay. An update makes a new signing key, so the user needs a free key slot (OCI allows three). Neither touches a configuration of another tenancy."
     enum: ["keep", "update"]
     default: "keep"
     required: true
   configuration_layout:
     type: enum
     title: "Configurations to create"
-    description: "<strong>single</strong>: one configuration for every source. <strong>service_logs_apart</strong>: service logs get their own, so they can be routed or paused alone. <strong>by_source</strong>: one per source. All share one signing key. To change it later, switch the old configurations off in Abstract first, or the apply stops."
+    description: "Recommended: <strong>single</strong>, one configuration for every source. <strong>service_logs_apart</strong>: service logs get their own, so they can be routed or paused alone. <strong>by_source</strong>: one per source. All share one signing key. To change it later, switch the old configurations off in Abstract first, or the apply stops."
     enum: ["single", "service_logs_apart", "by_source"]
     default: "single"
   abstract_api_url:
@@ -95,7 +103,7 @@ variables:
   home_region:
     type: string
     title: "Home region"
-    description: "Output home_region of the OCI log collection stack, for example us-ashburn-1."
+    description: "The home region of the tenancy, not the region you work in. It is the output home_region of the OCI log collection stack, for example us-ashburn-1."
     required: true
   collect_audit:
     type: boolean
@@ -137,7 +145,7 @@ variables:
   backfill_hours:
     type: integer
     title: "Backfill (hours)"
-    description: "How far back the first run reads, 1 to 48. Later runs continue where the last one stopped. Used only when a configuration is created."
+    description: "Recommended: 24. How far back the first run reads, 1 to 48. Later runs continue where the last one stopped. Used only when a configuration is created."
     default: 24
     minimum: 1
     maximum: 48

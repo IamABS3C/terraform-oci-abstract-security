@@ -108,21 +108,23 @@ class Abstract:
             raise Stop(f"Abstract refused to show the configuration {nanoid} ({status}): {reason(body)}")
         return body
 
-    def find(self, name):
-        """The configuration with exactly this name, or None. Reads every page."""
+    def every(self, **only):
+        """Every configuration of the account, page by page."""
         page = 1
         while True:
-            q = urllib.parse.urlencode({"name": name, "page_number": page, "page_size": 100})
+            q = urllib.parse.urlencode({**only, "page_number": page, "page_size": 100})
             status, body = self.call("GET", f"/v2/configurations/?{q}", timeout=60)
             if status != 200:
                 raise Stop(f"Abstract refused the list of configurations ({status}): {reason(body)}")
             items = body.get("items", [])
-            for c in items:
-                if c.get("name") == name:
-                    return c
+            yield from items
             if page * 100 >= int(body.get("total_count") or 0) or not items:
-                return None
+                return
             page += 1
+
+    def find(self, name):
+        """The configuration with exactly this name, or None."""
+        return next((c for c in self.every(name=name) if c.get("name") == name), None)
 
 
 def split(text):
@@ -268,17 +270,19 @@ def connect(a):
     if double:
         raise Stop("Nothing was changed in Abstract, because these would arrive twice: " + "; ".join(f"{what}, which {name} collects already" for name, what in double)
                    + ". Choose update for a configuration that exists (when_configuration_exists = update), and run this again.")
-    old = []  # made by this stack with another layout: the names above do not include them, and they go on collecting
-    for name in [a.name, *(f"{a.name} - {LABELS[s]}" for s in SOURCES)]:
-        have = None if name in [n for n, _ in plan] else api.find(name)
-        have = api.read(have["nanoid"]) if have else {}
+    # Any other name that collects this tenancy: made with another layout, another template, by hand, or renamed since.
+    old = []
+    for c in api.every():
+        if c["name"] in [n for n, _ in plan] or c.get("active") is False or ".oci_security_logs." not in f".{c.get('integration_id', 'oci_security_logs')}.":
+            continue
+        have = api.read(c["nanoid"])
         now = have.get("parameters") or {}
         if have.get("active") and now.get("tenancy_ocid") == a.tenancy_ocid and ".oci_security_logs." in f".{have.get('integration_id')}.":
-            old.append((name, now))
+            old.append((c["name"], now))
     double = twice(old, todo)
     if double:
         raise Stop("Nothing was changed in Abstract, because these would arrive twice: " + "; ".join(f"{what}, which {name} collects already" for name, what in double)
-                   + ". It was made with another layout. Go back to that layout (configuration_layout), or switch the old configuration off in Abstract, and run this again.")
+                   + ". It reads the same tenancy under another name. Use that name and layout here (configuration_name, configuration_layout), or switch it off in Abstract, and run this again.")
     keys = oci(["iam", "user", "api-key", "list", "--user-id", a.user_ocid], a, "Listing the user's API keys").get("data", [])
     if len(keys) >= 3:
         raise Stop("The OCI user already has three API keys, the most OCI allows. Delete an unused one first.")

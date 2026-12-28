@@ -14,6 +14,8 @@ service logs it finds missing, and creates the configuration in Abstract.
 
 ## Quick start
 
+**First time? Follow the [tutorial](docs/TUTORIAL.md):** eight steps, from the two values you need to the first search.
+
 **Guided, in OCI Cloud Shell.** It counts what your tenancy has, explains each choice, and creates nothing until you type `yes`. If you let Resource Manager run it,
 it makes the stack and its plan, and you apply in the Console.
 
@@ -23,9 +25,10 @@ cd terraform-oci-abstract-security
 python3 setup.py
 ```
 
-[![Open in Code Editor](https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png)](https://cloud.oracle.com/?region=home&cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&cs_branch=main&cs_readme_path=README.md&cs_open_ce=true)
+[![Open in Code Editor](https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png)](https://cloud.oracle.com/?region=home&cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&cs_branch=main&cs_readme_path=docs/TUTORIAL.md&cs_open_ce=true)
 
-**One form, in the OCI Console.** Put an Abstract API key in OCI Vault first, then:
+**One form, in the OCI Console.** It asks for your Abstract account ID and your Abstract API key, which you store as a secret in OCI Vault first. Compartments,
+regions, groups and secrets are picked from lists, and every field says what we recommend.
 
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip)
 
@@ -84,6 +87,7 @@ Abstract, and never kept in Terraform or in a file. [Every permission, and why](
 | Monitoring: alarms for pulled logs | Yes | Yes | Yes |
 | Monitoring: streaming alarms and change notices; shared stream hub and spoke | No | Yes | Yes |
 | Quick start in Resource Manager, Abstract side `manual` | Yes | Yes | |
+| Leaving compartments out, a condition for the stream, an existing group picked from the list | No | Yes | Yes |
 | Quick start in Resource Manager, automatic Abstract side; the other templates there | No | Yes | |
 
 Read the plan before you apply it.
@@ -92,7 +96,8 @@ Read the plan before you apply it.
 
 | Page | For |
 |---|---|
-| [Quick start](docs/QUICKSTART.md) | Every step, checks at the end, and what to do when something stops |
+| [Tutorial](docs/TUTORIAL.md) | A first run, from start to finish |
+| [Quick start](docs/QUICKSTART.md) | Every way, every step, checks at the end, and what to do when something stops |
 | [Ways to deploy](docs/WAYS-TO-DEPLOY.md) | Button, Cloud Shell, CLI, module, Git, private template |
 | [Configuration](docs/CONFIGURATION.md) | Every option of every template, and the Abstract form |
 | [Design](docs/DESIGN.md) | Regions, compartments, several tenancies, policies, filters, pull or stream |

@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0
+
+A clearer form, and advice for your own tenancy. A stack made with 1.1.1 or later needs only the new zip: a plan shows new outputs and nothing else.
+
+- **The form is numbered Step 1 of 7 to Step 7 of 7.** The Abstract account ID and the Abstract API key come first and say where to find or make them. You pick the
+  key's Vault secret, the group and the identity domain from lists. **Next** does not go on while a needed field is empty.
+- **Every field says what we recommend**, and what changing it later does.
+- **Recommendations.** The plan and the handover sheet list advice from what the run found: Cloud Guard or Data Safe off, compartments not covered yet, logs that may be
+  large, alarms missing.
+- **Compartments to leave out**, with everything below them. The plan shows the compartments covered and left out by full path, and names one it cannot find.
+- **A condition for the stream**, so that only matching records are sent.
+- **No double collection.** Before it creates or changes anything in Abstract, the apply looks at every active configuration in the Abstract account, whatever its name,
+  and stops when one collects the same sources from this tenancy. What the stack made in OCI stays.
+- A region your tenancy is not subscribed to stops the plan with a list of those it is.
+- `setup.py` clears an earlier stream condition, log group list or identity domain when you type `none`; Enter keeps it. It asks for compartments to leave out by number, accepts an existing user by name, and shows the recommendations with the plan.
+- New [tutorial](docs/TUTORIAL.md). It opens beside the files in the OCI Code Editor.
+
 ## 1.1.3
 
 Fixes from a full review. A stack made with 1.1.1 or 1.1.2 needs only the new zip.
