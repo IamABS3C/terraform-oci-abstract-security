@@ -26,13 +26,15 @@ cd terraform-oci-abstract-security
 python3 setup.py
 ```
 
-`setup.py` counts what your tenancy has, explains each choice and suggests an answer. It only reads until you type `yes`.
+`setup.py` counts what your tenancy has, explains each choice and suggests an answer. It only reads until you type `yes`. Run it again to
+[change or add something](QUICKSTART.md#change-it-add-to-it-or-use-it-again).
 
 | Option | Does |
 |---|---|
 | `--plan-only` | Asks, plans, stops |
 | `--answers-only` | Asks, writes `terraform.tfvars`, stops |
-| `--stack` | Creates a Resource Manager stack from the answers and plans it there. You press Apply in the Console |
+| `--stack` | Creates a Resource Manager stack from the answers, or changes the one it finds, and plans it there. You press Apply in the Console |
+| `--handover` | Prints the [handover sheet](QUICKSTART.md#the-handover-sheet) of the last run |
 | `--region <region>` | Looks for resources in that region |
 | `--profile <name>`, `--auth security_token` | On a workstation: the OCI CLI profile and sign-in to use |
 

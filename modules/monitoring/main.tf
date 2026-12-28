@@ -103,6 +103,56 @@ locals {
     "com.oraclecloud.identitycontrolplane.updateidpgroupmapping",
     "com.oraclecloud.identitycontrolplane.removeidpgroupmapping",
   ]
+
+  # Both lists are Oracle's own, from the "network" and "cloudguard" categories of
+  # https://github.com/oci-landing-zones/terraform-oci-modules-observability/blob/main/events/preconfigured_events.tf
+  network_events = [
+    "com.oraclecloud.virtualnetwork.createvcn",
+    "com.oraclecloud.virtualnetwork.deletevcn",
+    "com.oraclecloud.virtualnetwork.updatevcn",
+    "com.oraclecloud.virtualnetwork.createroutetable",
+    "com.oraclecloud.virtualnetwork.deleteroutetable",
+    "com.oraclecloud.virtualnetwork.updateroutetable",
+    "com.oraclecloud.virtualnetwork.changeroutetablecompartment",
+    "com.oraclecloud.virtualnetwork.createsecuritylist",
+    "com.oraclecloud.virtualnetwork.deletesecuritylist",
+    "com.oraclecloud.virtualnetwork.updatesecuritylist",
+    "com.oraclecloud.virtualnetwork.changesecuritylistcompartment",
+    "com.oraclecloud.virtualnetwork.createnetworksecuritygroup",
+    "com.oraclecloud.virtualnetwork.deletenetworksecuritygroup",
+    "com.oraclecloud.virtualnetwork.updatenetworksecuritygroup",
+    "com.oraclecloud.virtualnetwork.updatenetworksecuritygroupsecurityrules",
+    "com.oraclecloud.virtualnetwork.changenetworksecuritygroupcompartment",
+    "com.oraclecloud.virtualnetwork.createdrg",
+    "com.oraclecloud.virtualnetwork.deletedrg",
+    "com.oraclecloud.virtualnetwork.updatedrg",
+    "com.oraclecloud.virtualnetwork.createdrgattachment",
+    "com.oraclecloud.virtualnetwork.deletedrgattachment",
+    "com.oraclecloud.virtualnetwork.updatedrgattachment",
+    "com.oraclecloud.virtualnetwork.createinternetgateway",
+    "com.oraclecloud.virtualnetwork.deleteinternetgateway",
+    "com.oraclecloud.virtualnetwork.updateinternetgateway",
+    "com.oraclecloud.virtualnetwork.changeinternetgatewaycompartment",
+    "com.oraclecloud.virtualnetwork.createlocalpeeringgateway",
+    "com.oraclecloud.virtualnetwork.deletelocalpeeringgateway.end",
+    "com.oraclecloud.virtualnetwork.updatelocalpeeringgateway",
+    "com.oraclecloud.virtualnetwork.changelocalpeeringgatewaycompartment",
+    "com.oraclecloud.natgateway.createnatgateway",
+    "com.oraclecloud.natgateway.deletenatgateway",
+    "com.oraclecloud.natgateway.updatenatgateway",
+    "com.oraclecloud.natgateway.changenatgatewaycompartment",
+    "com.oraclecloud.servicegateway.createservicegateway",
+    "com.oraclecloud.servicegateway.deleteservicegateway.end",
+    "com.oraclecloud.servicegateway.attachserviceid",
+    "com.oraclecloud.servicegateway.detachserviceid",
+    "com.oraclecloud.servicegateway.updateservicegateway",
+    "com.oraclecloud.servicegateway.changeservicegatewaycompartment",
+  ]
+  cloud_guard_events = [
+    "com.oraclecloud.cloudguard.problemdetected",
+    "com.oraclecloud.cloudguard.problemdismissed",
+    "com.oraclecloud.cloudguard.problemremediated",
+  ]
 }
 
 # https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/ons_notification_topic
@@ -185,6 +235,81 @@ resource "oci_events_rule" "identity" {
       action_type = "ONS"
       is_enabled  = true
       topic_id    = oci_ons_notification_topic.identity[0].id
+    }
+  }
+}
+
+# ---------------------------------------------------------------- network changes (this region)
+# Network events are emitted where the network is, so each region needs its own rule.
+
+resource "oci_events_rule" "network" {
+  count          = var.enabled && var.watch_network_changes ? 1 : 0
+  compartment_id = var.tenancy_ocid
+  display_name   = "abstract-security-network-changes-${var.region}"
+  description    = "A change to a network, route table, security list, security group or gateway"
+  is_enabled     = true
+  condition      = jsonencode({ eventType = local.network_events })
+  freeform_tags  = local.tags
+
+  actions {
+    actions {
+      action_type = "ONS"
+      is_enabled  = true
+      topic_id    = oci_ons_notification_topic.collection[0].id
+    }
+  }
+}
+
+# ---------------------------------------------------------------- Cloud Guard problems (home region)
+# Oracle's landing zone keeps this rule in the home region, where Cloud Guard normally reports. The check below warns when
+# it reports somewhere else.
+
+data "oci_cloud_guard_cloud_guard_configuration" "this" {
+  count          = var.enabled && var.watch_cloud_guard_problems ? 1 : 0
+  compartment_id = var.tenancy_ocid
+}
+
+check "cloud_guard_reports_to_the_home_region" {
+  assert {
+    condition     = contains(["", local.home_region], coalesce(try(data.oci_cloud_guard_cloud_guard_configuration.this[0].reporting_region, ""), local.home_region))
+    error_message = "Cloud Guard does not report to the home region, so the rule abstract-security-cloud-guard-problems may never fire. Create the same rule in the reporting region."
+  }
+}
+
+resource "oci_ons_notification_topic" "cloud_guard" {
+  count          = var.enabled && var.watch_cloud_guard_problems ? 1 : 0
+  provider       = oci.home
+  compartment_id = local.compartment_id
+  name           = "${var.topic_name}-cloud-guard"
+  description    = "Cloud Guard problems detected, dismissed and remediated"
+  freeform_tags  = local.tags
+}
+
+resource "oci_ons_subscription" "cloud_guard_email" {
+  for_each       = var.enabled && var.watch_cloud_guard_problems ? toset(local.emails) : toset([])
+  provider       = oci.home
+  compartment_id = local.compartment_id
+  topic_id       = oci_ons_notification_topic.cloud_guard[0].id
+  protocol       = "EMAIL"
+  endpoint       = each.value
+  freeform_tags  = local.tags
+}
+
+resource "oci_events_rule" "cloud_guard" {
+  count          = var.enabled && var.watch_cloud_guard_problems ? 1 : 0
+  provider       = oci.home
+  compartment_id = var.tenancy_ocid
+  display_name   = "abstract-security-cloud-guard-problems"
+  description    = "A Cloud Guard problem was detected, dismissed or remediated"
+  is_enabled     = true
+  condition      = jsonencode({ eventType = local.cloud_guard_events })
+  freeform_tags  = local.tags
+
+  actions {
+    actions {
+      action_type = "ONS"
+      is_enabled  = true
+      topic_id    = oci_ons_notification_topic.cloud_guard[0].id
     }
   }
 }

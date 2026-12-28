@@ -1,8 +1,13 @@
 # OCI Resource Manager form for this Terraform module.
 title: "Abstract Security - collection monitoring"
-description: "Alarms and email when log collection stops, a connector fails, a stream is not read, or the identity behind collection is changed. Run once per region."
+description: "Mails you when log collection stops, a connector fails or a stream is not read, and, when chosen, when identities, networks or Cloud Guard problems change. Run it once per region."
+informationalText: "Nothing arrives until each address clicks the link in the confirmation mail from Oracle. Read the plan before you apply. It marks anything it would delete or replace."
+instructions: "1. Choose the region and compartment. 2. Enter a team mailbox. 3. Keep the two alarms for pulled logs. 4. Tick the change notices you want, in one region only where the text says so. 5. Plan, Apply, and click the link in the mail. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
+troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs."
+stackDescription: "Mails you when log collection stops, a connector fails or a stream is not read, and, when chosen, when identities, networks or Cloud Guard problems change. Run it once per region."
+logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261226"
+version: "20261228"
 locale: "en"
 
 variableGroups:
@@ -41,53 +46,61 @@ variableGroups:
       - connector_lag_minutes
       - stream_retention_hours
 
-  - title: "Identity"
+  - title: "Change notices"
     variables:
       - watch_identity_changes
+      - watch_network_changes
+      - watch_cloud_guard_problems
 
 variables:
   region:
     type: oci:identity:region:name
     title: "Region"
+    description: "The region to watch. Run one stack for each region that Abstract collects service logs from."
     required: true
 
   compartment_ocid:
     type: oci:identity:compartment:id
     title: "Compartment for the alarms and topics"
+    description: "Holds the alarms and topics. It does not limit what is watched."
     required: true
 
   metric_compartment_ocid:
     type: string
     title: "Watch one compartment only (OCID, optional)"
-    description: "Empty = the whole tenancy."
+    description: "Leave it empty to watch the whole tenancy. Fill it in only when you may not read metrics in the root compartment, and then untick the Audit alarm."
     default: ""
     required: false
 
   alert_emails_csv:
     type: string
     title: "Email addresses, comma-separated"
-    description: "Each address must confirm the mail it receives."
+    description: "Use a team mailbox. OCI mails a confirmation link to each address, and nothing arrives until somebody clicks it. For Slack, PagerDuty or a webhook, add a subscription to the topic after the apply."
     required: false
 
   topic_name:
     type: string
     title: "Topic name prefix"
+    description: "The region is added to it, because topic names are unique in a tenancy."
     default: "abstract-security-alerts"
     required: true
 
   alarm_audit_not_read:
     type: boolean
     title: "Alarm when nobody reads Audit for an hour"
+    description: "The best sign that collection has stopped: Abstract keeps reading Audit while it works. Recommended."
     default: true
 
   alarm_service_logs_silent:
     type: boolean
     title: "Alarm when no service log is written"
+    description: "Fires when nothing was written to the log group below. Untick it in a region with little traffic, or it fires without a cause."
     default: true
 
   service_logs_silent_hours:
     type: integer
     title: "Hours of silence (1 to 12)"
+    description: "Fewer hours warn sooner and fire more often without a cause. 6 suits most tenancies."
     default: 6
     required: false
     minimum: 1
@@ -97,6 +110,7 @@ variables:
   log_group_name:
     type: string
     title: "Pulled log group"
+    description: "With one group per kind of log, enter abstract-security* to match them all."
     default: "abstract-security"
     required: false
     visible: alarm_service_logs_silent
@@ -104,11 +118,13 @@ variables:
   watch_streaming:
     type: boolean
     title: "Add the Connector Hub and Streaming alarms"
+    description: "Tick it only in a region where a stream and connector were made. Adds alarms for a failing connector, late delivery and a stream nobody reads."
     default: false
 
   connector_name_pattern:
     type: string
     title: "Connector names to watch"
+    description: "* matches anything."
     default: "abstract-security*"
     required: false
     visible: watch_streaming
@@ -116,6 +132,7 @@ variables:
   connector_lag_minutes:
     type: integer
     title: "Minutes behind before the alarm"
+    description: "Age of the newest delivered record before the connector counts as behind."
     default: 30
     required: false
     minimum: 1
@@ -124,6 +141,7 @@ variables:
   stream_retention_hours:
     type: integer
     title: "Stream retention in hours, for the alert text"
+    description: "Only quoted in the message, so the reader knows how long there is before records are lost."
     default: 24
     required: false
     visible: watch_streaming
@@ -131,14 +149,29 @@ variables:
   watch_identity_changes:
     type: boolean
     title: "Mail user, API key, group, policy and identity provider changes"
+    description: "Users, API keys, groups, policies and identity providers in the whole tenancy. Tick it in one region only."
     default: false
-    description: "Turn on in one region's stack only."
+
+  watch_network_changes:
+    type: boolean
+    title: "Mail network changes"
+    description: "Networks, route tables, security lists, security groups and gateways in this region. The network notices the CIS OCI Foundations Benchmark asks for. Frequent where automation builds networks."
+    default: false
+
+  watch_cloud_guard_problems:
+    type: boolean
+    title: "Mail Cloud Guard problems"
+    description: "Each problem Cloud Guard detects, dismisses or remediates. Needs Cloud Guard, reporting to the home region. Tick it in one region only."
+    default: false
 
 outputGroups:
   - title: "Results"
     outputs:
       - topic_ocid
       - identity_topic_ocid
+      - cloud_guard_topic_ocid
+      - alarms
+      - rules
       - next_steps
 
 outputs:
@@ -148,6 +181,15 @@ outputs:
   identity_topic_ocid:
     type: copyableString
     title: "Identity topic OCID"
+  cloud_guard_topic_ocid:
+    type: copyableString
+    title: "Cloud Guard topic OCID"
+  alarms:
+    type: list
+    title: "Alarms"
+  rules:
+    type: list
+    title: "Mail rules"
   next_steps:
     type: copyableString
     title: "Next steps"

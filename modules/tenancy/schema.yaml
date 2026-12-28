@@ -1,9 +1,14 @@
 # OCI Resource Manager form for this Terraform module.
 # Format: https://docs.oracle.com/en-us/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm
 title: "Abstract Security - OCI log collection setup"
-description: "Creates the read-only group, user and policies Abstract Security uses to collect OCI Audit, Cloud Guard and service logs, two log groups, service logs, and optionally a stream with a Connector Hub connector, Cloud Guard and a Vulnerability Scanning recipe."
+description: "The OCI half of collecting logs with Abstract Security: a read-only group, user and policies, log groups and service logs, and optionally a stream, Cloud Guard and host scanning. The Abstract half is done by the connect stack, or by hand with the outputs of this one."
+informationalText: "For a first run the quick start is shorter: it also creates the configuration in Abstract. Read the plan before you apply. It marks anything it would delete or replace."
+instructions: "1. Choose the region and compartment. 2. Keep the access section as it is for a first run. 3. Enter the compartments whose networks, buckets and other resources to log. 4. Leave Streaming, Cloud Guard and scanning off unless you need them. 5. Plan, read it, Apply. 6. Copy the outputs into the Abstract form. SECOND REGION: one more stack, with Create group, user and root policies unticked. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
+troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs."
+stackDescription: "The OCI half of collecting logs with Abstract Security: a read-only group, user and policies, log groups and service logs, and optionally a stream, Cloud Guard and host scanning. The Abstract half is done by the connect stack, or by hand with the outputs of this one."
+logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261226"
+version: "20261228"
 locale: "en"
 
 variableGroups:
@@ -91,7 +96,7 @@ variables:
   region:
     type: oci:identity:region:name
     title: "Region"
-    description: "Region for the log groups, stream, connector and scan recipe. Run one stack per region."
+    description: "For the log groups, stream, connector and scan recipe. Run one stack per region. Never change it on a stack that was applied: it can leave the old objects behind, no longer managed."
     required: true
 
   # Plain strings on purpose: a region picker would pre-fill the Console's current region.
@@ -105,23 +110,26 @@ variables:
   compartment_ocid:
     type: oci:identity:compartment:id
     title: "Compartment for log groups and connector"
+    description: "A security or logging compartment is a good place. It does not limit what is collected."
     required: true
 
   create_iam:
     type: boolean
     title: "Create group, user and root policies"
-    description: "Untick on a second region's stack."
+    description: "Tick it for the first region. Untick it on the stack of a second region: group, user and policies are shared by the whole tenancy."
     default: true
 
   create_group:
     type: boolean
     title: "Create the group (Default identity domain; untick to use an existing group)"
+    description: "Untick it when the group exists already, then name it below."
     default: true
     visible: create_iam
 
   group_name:
     type: string
     title: "Group name"
+    description: "The policies name this group. Changing it later replaces them."
     default: "AbstractSecurity"
     required: true
 
@@ -134,12 +142,14 @@ variables:
   create_user:
     type: boolean
     title: "Create the read-only service user"
+    description: "The user can only hold API keys: it has no Console password. Untick it when the user exists already."
     default: true
     visible: create_iam
 
   user_name:
     type: string
     title: "User name"
+    description: "It must not exist yet."
     default: "abstract-security"
     visible:
       and:
@@ -149,7 +159,7 @@ variables:
   user_email:
     type: string
     title: "User email (shared mailbox)"
-    description: "OCI sends API key notices here."
+    description: "OCI sends API key notices here. No other OCI user may have this address, and most tenancies refuse a user without one."
     required: false
     visible:
       and:
@@ -170,7 +180,7 @@ variables:
   policy_layout:
     type: enum
     title: "Policy layout"
-    description: "single = one policy, AbstractSecurityPolicy. by_source = one policy per source, with the same access."
+    description: "<strong>single</strong>: one policy, AbstractSecurityPolicy. <strong>by_source</strong>: one per source, so each can be reviewed or removed alone. The access is the same."
     enum: ["single", "by_source"]
     default: "single"
     visible: create_iam
@@ -178,24 +188,28 @@ variables:
   allow_service_log_discovery:
     type: boolean
     title: "Policy line: read log-groups (service logs)"
+    description: "Lets Abstract see which log groups exist. Untick it only when you do not collect service logs."
     default: true
     visible: create_iam
 
   allow_vulnerability_scanning:
     type: boolean
     title: "Policy line: read vss-family (Vulnerability Scanning)"
+    description: "Read-only. Harmless when scanning is not used. Untick it when you will not collect it."
     default: true
     visible: create_iam
 
   allow_data_safe:
     type: boolean
     title: "Policy line: read data-safe-family (Data Safe)"
+    description: "Read-only. Harmless when Data Safe is not used. Untick it when you will not collect it."
     default: true
     visible: create_iam
 
   allow_bastion:
     type: boolean
     title: "Policy line: read bastion-family (Bastion)"
+    description: "Read-only. Harmless when there is no bastion. Untick it when you will not collect it."
     default: true
     visible: create_iam
 
@@ -208,12 +222,13 @@ variables:
   log_group_layout:
     type: enum
     title: "Log groups"
-    description: "single: one group, abstract-security. by_service: one per kind of log, so access to each can be granted separately."
+    description: "<strong>single</strong>: one group, abstract-security. <strong>by_service</strong>: one per kind of log, so your own teams can be given access to one kind only. Changing it later moves the logs to the new groups: read the plan first."
     enum: ["single", "by_service"]
     default: "single"
   log_retention_days:
     type: integer
     title: "Service log retention (days: 30, 60, 90, 120, 150 or 180)"
+    description: "Only OCI's own copy: Abstract keeps events by its own retention. 30 is enough for Abstract to read them. More costs OCI storage."
     minimum: 30
     maximum: 180
     multipleOf: 30
@@ -222,18 +237,19 @@ variables:
   bulk_log_compartments_csv:
     type: text
     title: "Switch logs on in these compartments (comma-separated compartment OCIDs)"
-    description: "Every VCN gets a flow log and every bucket an Object Storage write log, into abstract-security. Resources created later are logged when you apply the stack again. Leave blank to enable none in bulk."
+    description: "The stack finds the resources in these compartments and switches on the kinds of log ticked below. New resources are added when you apply again. Taking a compartment away later deletes the logs this stack made there. Leave it blank to switch on none."
     required: false
 
   bulk_vcn_flow_logs:
     type: boolean
     title: "Flow log on every VCN"
+    description: "Every accepted and rejected connection. Usually the largest log you have."
     default: true
 
   bulk_flow_capture_filter_ocid:
     type: string
     title: "Capture filter OCID for the flow logs (optional)"
-    description: "Samples or drops traffic before it is written. Empty = every flow is logged."
+    description: "Samples or drops flow records before they are written, to save volume. Empty logs every flow. End the filter with an include-all rule, or everything it does not name is dropped too."
     default: ""
     required: false
     visible: bulk_vcn_flow_logs
@@ -241,11 +257,13 @@ variables:
   bulk_bucket_write_logs:
     type: boolean
     title: "Write log on every bucket"
+    description: "Who wrote or deleted an object. Audit does not record this."
     default: true
 
   bulk_bucket_read_logs:
     type: boolean
     title: "Read log on every bucket (large on busy buckets)"
+    description: "Who read an object. Use it to investigate data theft. Large on buckets that applications read all day."
     default: false
 
   bulk_include_child_compartments:
@@ -263,46 +281,55 @@ variables:
   bulk_vault_logs:
     type: boolean
     title: "Key use log on every Vault"
+    description: "Which identity used which encryption key."
     default: false
 
   bulk_load_balancer_logs:
     type: boolean
     title: "Access and error logs on every load balancer"
+    description: "Every request with client address and status, and backend errors."
     default: false
 
   bulk_waf_logs:
     type: boolean
     title: "Log on every web application firewall"
+    description: "Requests the firewall checked, with the rule and the action."
     default: false
 
   bulk_network_firewall_logs:
     type: boolean
     title: "Threat and URL logs on every Network Firewall (traffic too, when streaming)"
+    description: "Threats found and URLs seen. The traffic log is much larger, so it is added only with a stream."
     default: false
 
   bulk_api_gateway_logs:
     type: boolean
     title: "Access and execution logs on every API Gateway deployment"
+    description: "Every API call with client, route and status."
     default: false
 
   bulk_functions_logs:
     type: boolean
     title: "Invocation log on every Functions application"
+    description: "What functions print when they run. Mostly for troubleshooting."
     default: false
 
   bulk_dns_resolver_logs:
     type: boolean
     title: "Query log on every private DNS resolver (can be large)"
+    description: "Names your private networks look up. Use it to find malware calling home."
     default: false
 
   bulk_oke_api_logs:
     type: boolean
     title: "Kubernetes API server log on every OKE cluster"
+    description: "Who changed roles, read secrets or opened a shell in a cluster."
     default: false
 
   bulk_vpn_logs:
     type: boolean
     title: "Log on every Site-to-Site VPN connection"
+    description: "Tunnel status and key exchange. Small."
     default: false
 
   service_logs_json:
@@ -315,7 +342,7 @@ variables:
   enable_streaming:
     type: boolean
     title: "Create a stream and Connector Hub connector"
-    description: "For VCN flow logs and other high-volume logs (log_group stream). Streaming is billed per GB."
+    description: "Only for logs too busy to pull, such as flow logs of a large network. OCI bills for the stream. Leave it off at first."
     default: false
 
   bulk_flow_logs_to_stream:
@@ -335,6 +362,7 @@ variables:
   stream_partitions:
     type: integer
     title: "Partitions (about 1 MB/s written each; fixed after creation)"
+    description: "Start with 1. Changing it later replaces the stream."
     minimum: 1
     default: 1
     visible: enable_streaming
@@ -342,6 +370,7 @@ variables:
   stream_retention_hours:
     type: integer
     title: "Retention in hours (24 to 168; fixed after creation)"
+    description: "How long Abstract can be away without losing records. Changing it later replaces the stream."
     minimum: 24
     maximum: 168
     default: 24
@@ -372,23 +401,27 @@ variables:
   cloud_guard_create_root_target:
     type: boolean
     title: "Create the root target with the three Oracle-managed detector recipes"
+    description: "Without a target Cloud Guard finds nothing. Untick it when you manage targets yourself."
     default: true
     visible: enable_cloud_guard
 
   enable_vss_scanning:
     type: boolean
     title: "Create a host scan recipe and target"
+    description: "Finds missing patches and open ports on compute hosts. Tick it only when you do not scan them already."
     default: false
 
   vss_scanned_compartment_ocid:
     type: oci:identity:compartment:id
     title: "Compartment whose hosts are scanned"
+    description: "Hosts in this compartment are scanned."
     required: false
     visible: enable_vss_scanning
 
   vss_agent_scan_level:
     type: enum
     title: "Agent scan level"
+    description: "STANDARD looks for missing patches and settings from inside the host. NONE leaves that out."
     enum: ["NONE", "STANDARD"]
     default: "STANDARD"
     visible: enable_vss_scanning
@@ -396,6 +429,7 @@ variables:
   vss_port_scan_level:
     type: enum
     title: "Port scan level"
+    description: "STANDARD checks the 1,000 most common ports, LIGHT the 100 most common, NONE none."
     enum: ["NONE", "LIGHT", "STANDARD"]
     default: "STANDARD"
     visible: enable_vss_scanning
@@ -403,6 +437,7 @@ variables:
   vss_schedule:
     type: enum
     title: "Scan schedule"
+    description: "Daily finds new problems sooner."
     enum: ["DAILY", "WEEKLY"]
     default: "DAILY"
     visible: enable_vss_scanning
@@ -410,6 +445,7 @@ variables:
   vss_day_of_week:
     type: enum
     title: "Day (weekly scans)"
+    description: "The day of the weekly scan."
     enum: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
     default: "SUNDAY"
     visible:
@@ -428,6 +464,13 @@ outputGroups:
       - home_region
       - service_log_groups
       - stream_ocids
+  - title: "What was made"
+    outputs:
+      - policies
+      - policy_statements
+      - pulled_log_groups
+      - service_logs_enabled
+      - service_logs_skipped
 
 outputs:
   tenancy_ocid:
@@ -448,3 +491,19 @@ outputs:
   stream_ocids:
     type: copyableString
     title: "Stream OCIDs"
+  policies:
+    type: list
+    title: "Policies"
+  policy_statements:
+    type: json
+    title: "Policy statements"
+    description: "Every line of every policy, for your access review."
+  pulled_log_groups:
+    type: list
+    title: "Log groups"
+  service_logs_enabled:
+    type: list
+    title: "Every service log switched on"
+  service_logs_skipped:
+    type: map
+    title: "Already logged elsewhere"

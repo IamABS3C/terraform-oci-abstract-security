@@ -107,6 +107,14 @@ output "policies" {
   ]))
 }
 
+output "policy_statements" {
+  description = "Every policy this stack created, with its statements word for word, for a review or to recreate by hand."
+  value = { for p in concat(
+    oci_identity_policy.required[*], values(oci_identity_policy.by_source)[*], oci_identity_policy.streaming[*],
+    oci_identity_policy.connector_hub[*], values(oci_identity_policy.connector_hub_extra)[*], oci_identity_policy.vss_service[*],
+  ) : p.name => p.statements }
+}
+
 output "next_steps" {
   description = "What is left to do by hand."
   value       = <<-EOT

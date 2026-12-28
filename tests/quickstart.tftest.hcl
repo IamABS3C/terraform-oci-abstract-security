@@ -24,6 +24,9 @@ override_module {
     home_region          = "us-ashburn-1"
     service_logs_skipped = {}
     policies             = ["AbstractSecurityPolicy"]
+    policy_statements    = { AbstractSecurityPolicy = ["Allow group AbstractSecurity to read audit-events in tenancy"] }
+    fingerprint          = "aa:bb"
+    group_name           = "AbstractSecurity"
     service_logs_enabled = ["flow-prod-abc123", "bucket-write-a", "bucket-write-b", "bulk-vault-crypto-abc", "files"]
     service_log_groups   = "abstract-security"
     pulled_log_groups    = ["abstract-security"]
@@ -32,7 +35,7 @@ override_module {
 }
 override_module {
   target  = module.alarms
-  outputs = { alarms = [] }
+  outputs = { alarms = [], rules = [] }
 }
 
 variables {
@@ -147,4 +150,91 @@ run "the_api_key_itself_is_refused" {
   command = plan
   variables { abstract_api_key_secret_ocid = "an-api-key" }
   expect_failures = [var.abstract_api_key_secret_ocid]
+}
+
+run "by_hand_needs_no_account_and_lists_every_field" {
+  command = plan
+  variables {
+    abstract_setup      = "manual"
+    abstract_account_id = ""
+  }
+  assert {
+    condition     = output.abstract_form[0]["User OCID"] == "ocid1.user.oc1..example" && output.abstract_form[0]["Home region"] == "us-ashburn-1" && output.abstract_form[0]["Key fingerprint"] == "(shown by OCI when you add the API key)"
+    error_message = "The form values must be complete without the Abstract API."
+  }
+  assert {
+    condition     = strcontains(output.abstract_form[0]["Sources: untick"], "Cloud Guard problems and sightings") && !strcontains(output.abstract_form[0]["Sources: tick"], "Cloud Guard")
+    error_message = "Cloud Guard is ticked by default in the form, so the sheet must say to untick it."
+  }
+  assert {
+    condition     = strcontains(output.handover, "Allow group AbstractSecurity to read audit-events in tenancy") && strcontains(output.next_steps, "1. In the OCI Console open Identity & Security")
+    error_message = "The sheet holds the statements word for word and starts with the key."
+  }
+}
+
+run "by_hand_with_a_public_key" {
+  command = plan
+  variables {
+    abstract_setup     = "manual"
+    api_public_key_pem = "-----BEGIN PUBLIC KEY-----"
+  }
+  assert {
+    condition     = output.abstract_form[0]["Key fingerprint"] == "aa:bb" && strcontains(output.next_steps, "1. In Abstract open Connectors")
+    error_message = "With a public key there is no key to add by hand."
+  }
+}
+
+run "a_private_key_is_refused" {
+  command = plan
+  variables {
+    abstract_setup     = "manual"
+    api_public_key_pem = "-----BEGIN SOMETHING ELSE-----"
+  }
+  expect_failures = [var.api_public_key_pem]
+}
+
+run "the_sheet_splits_sources_like_the_script" {
+  command = plan
+  variables {
+    abstract_setup       = "manual"
+    configuration_layout = "service_logs_apart"
+    stream_busy_logs     = true
+    other_log_groups_csv = "landing-zone"
+  }
+  assert {
+    condition     = join("|", [for f in output.abstract_form : f["Connector name"]]) == "OCI - Pull|OCI - Pull - Service logs|OCI - Pull - streams"
+    error_message = "One block per configuration."
+  }
+  assert {
+    condition     = output.abstract_form[0]["Service log groups"] == "(leave empty)" && output.abstract_form[1]["Service log groups"] == "abstract-security, landing-zone" && output.abstract_form[2]["Stream OCIDs"] == "ocid1.stream.oc1..example" && output.abstract_form[2]["Sources: tick"] == "(none)"
+    error_message = "Pulled groups go with service logs, streams go alone."
+  }
+}
+
+run "a_second_region_adds_nothing_to_abstract" {
+  command = plan
+  variables {
+    abstract_setup      = "connected"
+    abstract_account_id = ""
+    identity            = "existing" # and no existing_user_ocid: it is not needed here
+    create_policies     = false
+  }
+  assert {
+    condition     = length(output.configurations) == 0 && length(output.abstract_form) == 0 && strcontains(output.handover, "already connected")
+    error_message = "connected must not name or make a configuration."
+  }
+}
+
+run "a_new_group_needs_its_policies" {
+  command = plan
+  variables { create_policies = false }
+  expect_failures = [output.configurations]
+}
+
+run "every_source_has_a_state" {
+  command = plan
+  assert {
+    condition     = output.source_status["Bucket writes"] == "2 switched on by this stack" && startswith(output.source_status["Cloud Guard"], "Not collected: Cloud Guard is not enabled") && startswith(output.source_status["WAF"], "No such resource") && startswith(output.source_status["DNS queries"], "Not chosen")
+    error_message = "Each source says whether it is collected and what to do."
+  }
 }

@@ -55,7 +55,7 @@ function you build yourself receives the original record, with the tokens in it:
 | Item | Covered by |
 |---|---|
 | 4.2 topic and subscription; 4.3 to 4.7 alerts on identity changes | Monitoring template, `watch_identity_changes` (identity providers and their group mappings, groups, policies, users; API keys as well) |
-| 4.8 to 4.12 alerts on network changes | Not covered. Audit collects the events; alert on them in Abstract |
+| 4.8 to 4.12 alerts on network changes | Monitoring template, `watch_network_changes` (networks, route tables, security lists, security groups, gateways), in each region |
 | 4.13 flow logs for all subnets | Tenancy template, `bulk_vcn_flow_logs` with child compartments |
 | 4.14 Cloud Guard in the root compartment | Tenancy template, `enable_cloud_guard` |
 | 4.17 write logs for all buckets | Tenancy template, `bulk_bucket_write_logs` |

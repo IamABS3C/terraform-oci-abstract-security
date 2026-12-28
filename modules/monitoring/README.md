@@ -9,7 +9,8 @@ The button opens OCI Resource Manager's Create stack page with this template's s
 Alarms in the customer's own tenancy for the ways OCI log collection stops. A silent source looks like a quiet
 day; these alarms tell the two apart, without Abstract involved.
 
-**Status: planned against Abstract's OCI test tenancy on 2026-12-26, never applied.** Every query was run against
+**Status:** the topic, the email subscription and the two alarms for pulled logs were applied in Abstract's OCI test tenancy on 2026-12-27, inside
+the quick start. The streaming alarms and the change notices were planned, not applied. Every query was run against
 live metrics first; [MONITORING-AND-OPERATIONS.md](../../docs/MONITORING-AND-OPERATIONS.md#alarms) lists which
 ones returned data.
 
@@ -24,6 +25,8 @@ ones returned data.
 | Alarm, warning: no service log has written for six hours | `abstract-security-service-logs-silent` | `alarm_service_logs_silent` (default on) |
 | Five alarms: connector cannot write, cannot read, is behind; stream full; stream not read | `abstract-security-connector-*`, `abstract-security-stream-*` | `watch_streaming` (default off) |
 | Topic and Events rule for changes to users, API keys, groups, policies and identity providers, home region | `abstract-security-alerts-identity`, `abstract-security-identity-changes` | `watch_identity_changes` (default off) |
+| Events rule for changes to networks, route tables, security lists, security groups and gateways, this region | `abstract-security-network-changes-<region>` | `watch_network_changes` (default off) |
+| Topic and Events rule for Cloud Guard problems, home region | `abstract-security-alerts-cloud-guard`, `abstract-security-cloud-guard-problems` | `watch_cloud_guard_problems` (default off) |
 
 It only watches. It never changes a log, stream, connector, user or policy.
 
@@ -36,7 +39,8 @@ terraform init && terraform plan -out tfplan && terraform apply tfplan
 
 Or build the stack zip with the [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest) and upload it in Resource Manager.
 
-- Run it once per region that Abstract collects from. Set `watch_identity_changes = true` in **one** run only.
+- Run it once per region that Abstract collects from. Set `watch_identity_changes` and `watch_cloud_guard_problems` in **one** run only;
+  `watch_network_changes` works per region.
 - Set `watch_streaming = true` only where the tenancy template ran with `enable_streaming`.
 - Each address gets a confirmation mail and receives nothing until the link in it is opened.
 - For Slack, PagerDuty or HTTPS, add a subscription to the topic (`topic_ocid` output).

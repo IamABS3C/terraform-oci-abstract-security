@@ -67,3 +67,34 @@ run "one_compartment" {
     error_message = "A single compartment must not be read with its subtree."
   }
 }
+
+run "network_and_cloud_guard_mail" {
+  command = plan
+  variables {
+    watch_network_changes      = true
+    watch_cloud_guard_problems = true
+  }
+  override_data {
+    target = data.oci_cloud_guard_cloud_guard_configuration.this
+    values = { status = "ENABLED", reporting_region = "us-ashburn-1" }
+  }
+  assert {
+    condition     = join(",", output.rules) == "abstract-security-network-changes-us-ashburn-1,abstract-security-cloud-guard-problems"
+    error_message = "One rule for each, and none for identity."
+  }
+  assert {
+    condition = alltrue([for e in ["virtualnetwork.updatesecuritylist", "virtualnetwork.updateroutetable", "natgateway.createnatgateway", "servicegateway.deleteservicegateway.end"] :
+    strcontains(oci_events_rule.network[0].condition, "com.oraclecloud.${e}\"")])
+    error_message = "Security lists, routes and gateways must all be reported."
+  }
+}
+
+run "cloud_guard_in_another_region_is_said" {
+  command = plan
+  variables { watch_cloud_guard_problems = true }
+  override_data {
+    target = data.oci_cloud_guard_cloud_guard_configuration.this
+    values = { status = "ENABLED", reporting_region = "us-phoenix-1" }
+  }
+  expect_failures = [check.cloud_guard_reports_to_the_home_region]
+}

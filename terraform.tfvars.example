@@ -10,6 +10,8 @@ user_email          = "security-logs@example.com"
 config_file_profile = "DEFAULT" # leave out in Cloud Shell
 
 # In Abstract
+abstract_setup            = "automatic" # or manual (no API key: copy the output handover), connected (only add to OCI)
+when_configuration_exists = "keep"      # or update: overwrite its sources, log groups and streams
 configuration_name   = "OCI - Pull"
 configuration_layout = "single" # or service_logs_apart, by_source
 
@@ -29,3 +31,5 @@ collect_bastion                = true
 # create_alarms          = true
 # alert_emails_csv       = "soc@example.com"
 # watch_identity_changes = true
+# watch_network_changes  = true
+# watch_cloud_guard_problems = true

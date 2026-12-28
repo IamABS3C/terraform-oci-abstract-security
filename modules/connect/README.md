@@ -10,15 +10,16 @@ Creates the **Oracle Cloud Infrastructure Security Logs** configuration in Abstr
 fills in the form or carries a private key. Run the [tenancy template](../../modules/tenancy/) first.
 
 **Status:** on 2026-12-27 the script created a configuration for all six sources in a test Abstract account, from a lab
-tenancy. OCI took five and a half minutes to accept the new key everywhere. `terraform apply` has run only against a
-simulated API and OCI CLI. A Resource Manager plan succeeds, and its runner has Python, OpenSSL and a signed-in OCI CLI;
+tenancy. OCI took five and a half minutes to accept the new key everywhere. Terraform applied it the same day inside the quick start. On
+2026-12-28 it updated that configuration (`when_configuration_exists = "update"`): six sources instead of two, a new key, nothing else changed. A Resource Manager plan succeeds, and its runner has Python, OpenSSL and a signed-in OCI CLI;
 no apply has run there. Nothing set up yet? The [quick start](../../README.md) does both sides.
 
 ![Connect template](../../docs/images/connect-template.png)
 
 ## What it does
 
-1. Checks the Abstract API key, and whether a configuration with this name exists. If it does, it stops there.
+1. Checks the Abstract API key, and whether a configuration with this name exists. If it does, it prints what differs from your
+   settings and stops there, or updates it with `when_configuration_exists = "update"`.
 2. Makes a 2048-bit API signing key in a private temporary folder.
 3. Adds the public half to the read-only OCI user.
 4. Asks Abstract to validate the settings, and tries again for up to 15 minutes: a new key takes time to work
@@ -80,8 +81,10 @@ For all six pulled sources, turn on the three that are off, or pass
 
 ## Change or remove it
 
-- **Change** sources, log groups or streams in Abstract, not here. After the first run, Terraform shows "No changes" for a
-  changed source, and a second run finds the configuration by its name and leaves it alone.
+- **Change** sources, log groups or streams in Abstract, or here with `when_configuration_exists = "update"` (`--when-exists update` on
+  the script). An update keeps the name, route, tags, parsers and paused or running state, makes a new signing key, and names the old one
+  for you to delete. With `keep`, the default, a second run leaves the configuration alone and prints what differs.
+- A configuration that reads another tenancy, or belongs to another integration, is refused either way.
 - **Replace the key** in Abstract and OCI by hand ([keys](../../docs/SECURITY-AND-ACCESS.md#keys)).
 - **Remove it** in this order: delete the configuration in Abstract, delete the API key on the OCI user, then destroy the
   tenancy stack. `terraform destroy` here removes only the record of the run, because removing the rest would mean

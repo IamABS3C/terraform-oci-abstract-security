@@ -1,9 +1,14 @@
 # OCI Resource Manager form for this Terraform module.
 # Format: https://docs.oracle.com/en-us/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm
 title: "Abstract Security - connect this tenancy"
-description: "Creates the Oracle Cloud Infrastructure Security Logs configuration in Abstract. Makes an API signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The key is not kept in this stack. Run the OCI log collection stack first."
+description: "Creates or updates the Oracle Cloud Infrastructure Security Logs configuration in Abstract: makes a signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The key is not kept in this stack."
+informationalText: "Run the OCI log collection stack first, or use the quick start, which does both. Read the plan before you apply. It marks anything it would delete or replace."
+instructions: "1. Run the OCI log collection stack and copy its outputs user_ocid, home_region and, with streaming, stream_ocids. 2. Store an Abstract API key as a secret in OCI Vault. 3. Fill in the form, Plan, Apply. The apply waits up to 15 minutes for OCI to accept the new key. 4. Delete the API key and the secret. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
+troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs. KEY REFUSED: apply again after some minutes."
+stackDescription: "Creates or updates the Oracle Cloud Infrastructure Security Logs configuration in Abstract: makes a signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The key is not kept in this stack."
+logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261227"
+version: "20261228"
 locale: "en"
 
 variableGroups:
@@ -14,12 +19,14 @@ variableGroups:
       - config_file_profile
       - oci_cli_auth
       - integration_id
+      - enabled
 
   - title: "Abstract"
     variables:
       - abstract_account_id
       - abstract_api_key_secret_ocid
       - configuration_name
+      - when_configuration_exists
       - configuration_layout
       - abstract_api_url
 
@@ -28,7 +35,7 @@ variableGroups:
       - user_ocid
       - home_region
 
-  - title: "What to collect (used once, when the configuration is created; change it later in Abstract)"
+  - title: "What to collect (used when a configuration is created, or updated with update)"
     variables:
       - collect_audit
       - collect_cloud_guard
@@ -39,7 +46,7 @@ variableGroups:
       - collect_bastion
       - backfill_hours
 
-  - title: "Streams (only for logs too busy to pull; used once)"
+  - title: "Streams (only for logs too busy to pull)"
     variables:
       - stream_ocids
 
@@ -47,34 +54,43 @@ variables:
   abstract_account_id:
     type: string
     title: "Abstract account ID"
+    description: "The account the configuration is created in. Find it in the account settings in Abstract, or ask your Abstract team."
     required: true
   abstract_api_key_secret_ocid:
     type: string
     title: "Vault secret with the Abstract API key"
-    description: "The secret's OCID (ocid1.vaultsecret...), not the key."
+    description: "The secret's OCID (ocid1.vaultsecret...), not the key. In Abstract, create an API key that expires in a day, and store it as a plain-text secret in OCI Vault."
     pattern: "^ocid1\\.vaultsecret\\..+$"
     required: true
   configuration_name:
     type: string
     title: "Configuration name"
-    description: "A configuration that already has this name is left as it is."
+    description: "The name you will see in Abstract. With several tenancies, use the tenancy name. Changing it later creates another configuration and leaves the old one running."
     default: "Oracle Cloud Infrastructure"
+    required: true
+  when_configuration_exists:
+    type: enum
+    title: "If that name is in Abstract already"
+    description: "<strong>keep</strong>: leave it exactly as it is. The apply log lists what differs from your answers. <strong>update</strong>: overwrite its sources, log groups, streams and user with your answers. Its name, route, tags, parsers and paused or running state stay. An update makes a new signing key, so the user needs a free key slot (OCI allows three). Neither touches a configuration of another tenancy."
+    enum: ["keep", "update"]
+    default: "keep"
     required: true
   configuration_layout:
     type: enum
     title: "Configurations to create"
-    description: "single: one for every source. service_logs_apart: service logs get their own. by_source: one per source. All share one signing key."
+    description: "<strong>single</strong>: one configuration for every source. <strong>service_logs_apart</strong>: service logs get their own, so they can be routed or paused alone. <strong>by_source</strong>: one per source. All share one signing key. Changing it later adds configurations and removes none."
     enum: ["single", "service_logs_apart", "by_source"]
     default: "single"
   abstract_api_url:
     type: string
     title: "Abstract API address"
+    description: "Leave it as it is unless Abstract gave you another address."
     default: "https://api.abstractsecurity.app"
     required: true
   user_ocid:
     type: string
     title: "User OCID"
-    description: "Output user_ocid of the OCI log collection stack."
+    description: "Output user_ocid of the OCI log collection stack. The user needs a free API key slot: OCI allows three."
     required: true
   home_region:
     type: string
@@ -84,15 +100,17 @@ variables:
   collect_audit:
     type: boolean
     title: "Audit and identity sign-ins"
+    description: "Every change made in the tenancy, and sign-ins, from every region. Leave it on."
     default: true
   collect_cloud_guard:
     type: boolean
     title: "Cloud Guard problems and sightings"
-    description: "Untick while Cloud Guard is not enabled."
+    description: "Risky settings and activity Cloud Guard found. Untick it while Cloud Guard is not enabled: Abstract refuses the configuration otherwise."
     default: true
   collect_service_logs:
     type: boolean
     title: "Service logs"
+    description: "Flow logs, bucket access, WAF, load balancers and so on. Only logs that somebody enabled in OCI Logging exist."
     default: true
   service_log_groups:
     type: string
@@ -104,26 +122,29 @@ variables:
   collect_vulnerability_scanning:
     type: boolean
     title: "Vulnerability Scanning"
+    description: "Missing patches and open ports on hosts. Quiet until a scan recipe and target exist."
     default: false
   collect_data_safe:
     type: boolean
     title: "Data Safe"
+    description: "Database activity and alerts. Tick it when Data Safe is enabled and an audit trail is started."
     default: false
   collect_bastion:
     type: boolean
     title: "Bastion sessions"
+    description: "SSH sessions through OCI Bastion. Quiet until a bastion exists."
     default: false
   backfill_hours:
     type: integer
     title: "Backfill (hours)"
-    description: "How far back the first run reads."
+    description: "How far back the first run reads, 1 to 48. Later runs continue where the last one stopped. Used only when a configuration is created."
     default: 24
     minimum: 1
     maximum: 48
   stream_ocids:
     type: string
     title: "Stream OCIDs"
-    description: "Comma-separated. Creates a second configuration that reads only the streams."
+    description: "Output stream_ocids of the OCI log collection stack, comma-separated. Creates a second configuration that reads only the streams."
     default: ""
     required: false
 

@@ -1,13 +1,21 @@
 output "configurations" {
-  description = "Configurations in Abstract."
-  value       = module.connect.configurations
+  description = "Configurations in Abstract: created by this run, or to be created by hand with abstract_setup = manual."
+  value       = local.connected ? [] : module.connect.configurations
   precondition {
     condition     = var.log_coverage != "none" || var.more_log_compartments_csv == ""
     error_message = "more_log_compartments_csv needs log_coverage = compartment or compartment_tree."
   }
   precondition {
-    condition     = var.identity == "create" || startswith(var.existing_user_ocid, "ocid1.user.")
+    condition     = var.identity == "create" || local.connected || startswith(var.existing_user_ocid, "ocid1.user.")
     error_message = "With identity = existing, give the user's OCID in existing_user_ocid (ocid1.user...)."
+  }
+  precondition {
+    condition     = var.identity == "existing" || var.create_policies
+    error_message = "create_policies = false needs identity = existing: a new group has no access without its policies."
+  }
+  precondition {
+    condition     = var.api_public_key_pem == "" || (var.abstract_setup == "manual" && var.identity == "create")
+    error_message = "api_public_key_pem is used only with abstract_setup = manual and identity = create. For an existing user, add the key in the OCI Console."
   }
   precondition {
     condition     = !var.create_alarms || var.alert_emails_csv != ""
@@ -16,7 +24,7 @@ output "configurations" {
 }
 
 output "sources" {
-  description = "Sources the configurations collect."
+  description = "Sources asked for here. A configuration that was already in Abstract keeps its own unless when_configuration_exists = update."
   value       = module.connect.sources
 }
 
@@ -65,16 +73,27 @@ output "other_regions" {
   value       = sort([for r in data.oci_identity_region_subscriptions.this.region_subscriptions : r.region_name if r.region_name != var.region])
 }
 
+output "source_status" {
+  description = "Every source and kind of service log: collected or not, and how to turn it on."
+  value       = local.source_status
+}
+
+output "policy_statements" {
+  description = "Every policy this stack created, with its statements word for word."
+  value       = module.tenancy.policy_statements
+}
+
+output "abstract_form" {
+  description = "The values of each configuration by field label of the Abstract form, for a script or a second pair of eyes. Holds no key."
+  value       = local.connected ? [] : local.abstract_form
+}
+
+output "handover" {
+  description = "One sheet to copy: the values for the Abstract form, the policies, what was made in OCI, every source with its state, and what is left to do. Holds no key."
+  value       = local.handover
+}
+
 output "next_steps" {
   description = "What to do after the run."
-  value = join("\n", [for i, s in compact([
-    "In Abstract, open Pipelines and join each new source to your destinations.",
-    "Allow 15 to 30 minutes, then search: events | where vendor == \"Oracle\"",
-    var.create_alarms ? "Click the confirmation link mailed to each alarm address." : "",
-    var.cloud_guard == "auto" && !local.cloud_guard_found ? "Cloud Guard is not enabled, so it is not collected. Enable it in OCI, then tick it in the Abstract configuration." : "",
-    length(module.tenancy.service_logs_enabled) + length(module.tenancy.service_logs_skipped) == 0 ? "No service log was switched on. Edit the stack, choose log_coverage, and apply again to add them." : "Apply the stack again after you add networks, buckets or other resources: new ones are not logged by themselves.",
-    anytrue([for v in values(module.tenancy.service_logs_skipped) : strcontains(v, "(switched off)")]) ? "Some resources have a log that somebody switched off. Enable it in OCI Logging: see the output service_logs_skipped." : "",
-    length(data.oci_identity_region_subscriptions.this.region_subscriptions) > 1 ? "Service logs in your other regions need the tenancy stack once per region (create_iam = false). See the output other_regions." : "",
-    "Delete the Abstract API key you made for this run, and the Vault secret that held it.",
-  ]) : "${i + 1}. ${s}"])
+  value       = join("\n", [for i, s in local.to_do : "${i + 1}. ${s}"])
 }

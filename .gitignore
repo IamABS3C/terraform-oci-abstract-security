@@ -3,6 +3,10 @@
 *.tfstate*
 *.tfvars
 !*.tfvars.example
+*.tfvars.before
+adopt.tf
+abstract-handover.txt
+.abstract-stack
 *.tfplan
 plan.bin
 __pycache__/

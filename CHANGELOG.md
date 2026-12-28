@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0
+
+**Run `setup.py` again only with this version.** In 1.0.0 a second run took the group and user it had made for somebody else's, suggested
+using them as existing ones, and so planned to delete them. The plan showed it; nothing was deleted without your `yes`.
+
+- `setup.py` remembers your answers, recognises what it made, changes an earlier Resource Manager stack instead of making a second one, and
+  asks for a separate word before anything is deleted.
+- Existing groups, users, policies, log groups, logs, topics and alarms can be taken over with Terraform imports.
+- An Abstract API key is optional: `abstract_setup = "manual"` does the OCI side and lists every value for the Abstract form.
+- `when_configuration_exists = "update"` changes a configuration that is already in Abstract.
+- New outputs: a handover sheet, the state of every source, and every policy statement.
+- Mail on network changes and Cloud Guard problems.
+- Every field in the forms says what it does, when to choose it, and what changing it later does.
+
 ## 1.0.0
 
 First public release.

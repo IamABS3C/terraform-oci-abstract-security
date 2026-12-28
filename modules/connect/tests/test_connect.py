@@ -39,6 +39,7 @@ class Connect(unittest.TestCase):
         fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
         self.seen, self.existing, self.validate, self.create = [], [], [(200, {"success": True})], (201, None)
         self.auth = (200, {})
+        self.stored, self.patch, self.ignore_patch = {}, (200, {}), False
         test = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -58,6 +59,8 @@ class Connect(unittest.TestCase):
                 test.seen.append((self.path, dict(self.headers), {}))
                 if self.path == "/v2/auth/":
                     return self.answer(*test.auth)
+                if self.path.count("/") == 3 and "?" not in self.path:
+                    return self.answer(200, test.stored[self.path.split("/")[-1]])
                 self.answer(200, {"total_count": len(test.existing), "items": test.existing})
 
             def do_POST(self):
@@ -70,6 +73,15 @@ class Connect(unittest.TestCase):
                 if status == 0:
                     return self.connection.close()
                 self.answer(status, body or {"nanoid": f"cfg{len(test.seen)}"})
+
+            def do_PATCH(self):
+                raw = self.rfile.read(int(self.headers["Content-Length"])).decode()
+                form = dict(re.findall(r'name="(\w+)"\r\n\r\n(.*?)\r\n--', raw, re.S))
+                test.seen.append((self.path, dict(self.headers), form))
+                status, body = test.patch.pop(0) if isinstance(test.patch, list) else test.patch
+                if status == 200 and not test.ignore_patch:
+                    test.stored[self.path.split("/")[-1]]["parameters"] = json.loads(form["parameters"])
+                self.answer(status, body)
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
@@ -138,10 +150,74 @@ class Connect(unittest.TestCase):
                 self.assertIn("arrive twice", self.go("--stream-ocids", "s1", "--service-log-groups", groups, code=1))
         self.assertEqual(self.seen, [])
 
+    def have(self, name="Oracle Cloud Infrastructure", nanoid="old", active=True, integration="default.oci_security_logs.0_0_1", **params):
+        self.existing.append({"name": name, "nanoid": nanoid})
+        self.stored[nanoid] = {"name": name, "nanoid": nanoid, "active": active, "integration_id": integration, "parameters": {
+            "tenancy_ocid": "t", "user_ocid": "u", "home_region": "us-ashburn-1", "streams": ["service_logs", "audit", "cloud_guard"],
+            "service_log_groups": "", "stream_ocids": "", "fingerprint": "old:key", "private_key_file": {"content": "***************"}, **params}}
+
     def test_a_second_run_changes_nothing(self):
-        self.existing = [{"name": "Oracle Cloud Infrastructure", "nanoid": "old"}]
-        self.assertIn("Already there", self.go())
-        self.assertEqual((self.oci("upload"), self.posts("/v2/configurations/")), ([], []))
+        for mode in ("keep", "update"):
+            with self.subTest(mode=mode):
+                self.existing = []
+                self.have()
+                self.assertIn("up to date", self.go("--when-exists", mode))
+                self.assertEqual((self.oci("upload"), self.posts("/v2/configurations/"), self.posts("/v2/configurations/old")[0]), ([], [], {}))
+                self.seen.clear()
+
+    def test_keep_says_what_differs_and_writes_nothing(self):
+        self.have(streams=["audit"])
+        out = self.go()
+        self.assertIn("Sources: in Abstract Audit; here Audit, Cloud Guard, Service logs", out)
+        self.assertIn("Left as it is", out)
+        self.assertEqual((self.oci("upload"), [f for *_, f in self.seen if f]), ([], []))
+
+    def test_update_sends_a_new_key_and_never_the_mask(self):
+        for active in (True, False):
+            with self.subTest(active=active):
+                self.existing, self.seen = [], []
+                self.have(streams=["audit"], active=active, integration="default.oci_security_logs.0_0_2")
+                out = self.go("--when-exists", "update")
+                sent = [f for f in self.posts("/v2/configurations/old") if f]
+                self.assertEqual(len(sent), 1)
+                self.assertEqual((sent[0]["active"], set(sent[0])), (str(active).lower(), {"active", "parameters"}))
+                new = json.loads(sent[0]["parameters"])
+                self.assertIn("PRIVATE KEY", new["private_key_file"]["content"])
+                self.assertNotIn("***", json.dumps(new))
+                self.assertEqual((new["fingerprint"], new["streams"]), ("aa:bb", ["audit", "cloud_guard", "service_logs"]))
+                self.assertEqual(self.posts("/v2/configurations/validate")[0]["integration_id"], "default.oci_security_logs.0_0_2")
+                self.assertEqual((self.posts("/v2/configurations/"), self.oci("delete")), ([], []))
+                self.assertIn("Updated in Abstract", out)
+                self.assertIn("old:key", out)
+
+    def test_another_tenancy_or_integration_is_never_overwritten(self):
+        for case, words in (({"tenancy_ocid": "other"}, "another tenancy"), ({"integration": "default.aws.1_0_0"}, "another integration")):
+            for mode in ("keep", "update"):
+                with self.subTest(case=case, mode=mode):
+                    self.existing = []
+                    self.have(**case)
+                    self.assertIn(words, self.go("--when-exists", mode, code=1))
+        self.assertEqual((self.oci("upload"), [f for *_, f in self.seen if f]), ([], []))
+
+    def test_a_partial_update_keeps_the_key(self):
+        self.have(name="N", nanoid="one", user_ocid="before")
+        self.have(name="N - Service logs", nanoid="two", user_ocid="before")
+        self.patch = [(200, {}), (403, {"detail": "no"})]
+        out = self.go("--name", "N", "--layout", "service_logs_apart", "--when-exists", "update", code=1)
+        self.assertIn("Done before it stopped: one", out)
+        self.assertEqual(self.oci("delete"), [])
+
+    def test_a_refused_update_removes_the_new_key(self):
+        self.have(streams=["audit"])
+        self.patch = (403, {"detail": "no"})
+        self.assertIn("did not update", self.go("--when-exists", "update", code=1))
+        self.assertEqual(len(self.oci("delete")), 1)
+
+    def test_an_update_that_did_not_stick_is_reported(self):
+        self.have(streams=["audit"])
+        self.ignore_patch = True
+        self.assertIn("does not hold the new values", self.go("--when-exists", "update", code=1))
+        self.assertEqual(self.oci("delete"), [])
 
     def test_a_similar_name_is_not_a_match(self):
         self.existing = [{"name": "Oracle Cloud Infrastructure 2", "nanoid": "x"}]

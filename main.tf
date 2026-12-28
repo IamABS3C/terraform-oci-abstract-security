@@ -12,6 +12,7 @@ module "tenancy" {
   compartment_ocid    = var.compartment_ocid
   freeform_tags       = var.freeform_tags
 
+  create_iam           = var.identity == "create" || var.create_policies
   create_group         = var.identity == "create"
   create_user          = var.identity == "create"
   group_name           = var.group_name
@@ -19,6 +20,7 @@ module "tenancy" {
   user_email           = var.user_email
   identity_domain_name = var.identity == "create" ? "" : var.identity_domain_name
   policy_layout        = var.policy_layout
+  api_public_key_pem   = var.abstract_setup == "manual" && var.identity == "create" ? var.api_public_key_pem : ""
 
   log_group_layout                = var.log_group_layout
   log_retention_days              = var.log_retention_days
@@ -52,8 +54,10 @@ module "tenancy" {
 module "connect" {
   source = "./modules/connect"
 
-  tenancy_ocid        = var.tenancy_ocid
-  user_ocid           = var.identity == "create" ? module.tenancy.user_ocid : var.existing_user_ocid
+  enabled      = var.abstract_setup == "automatic"
+  tenancy_ocid = var.tenancy_ocid
+  # Connected: nothing runs in this module, so the user need not be given. The module still checks the format.
+  user_ocid           = var.identity == "create" ? module.tenancy.user_ocid : local.connected && var.existing_user_ocid == "" ? "ocid1.user.not-needed" : var.existing_user_ocid
   home_region         = module.tenancy.home_region
   config_file_profile = var.config_file_profile
   oci_cli_auth        = var.oci_cli_auth
@@ -64,6 +68,7 @@ module "connect" {
   integration_id               = var.integration_id
   configuration_name           = var.configuration_name
   configuration_layout         = var.configuration_layout
+  when_configuration_exists    = var.when_configuration_exists
 
   collect_audit                  = true
   collect_service_logs           = true
@@ -84,16 +89,18 @@ module "connect" {
 module "alarms" {
   source = "./modules/monitoring"
 
-  enabled                   = var.create_alarms
-  tenancy_ocid              = var.tenancy_ocid
-  region                    = var.region
-  config_file_profile       = var.config_file_profile
-  compartment_ocid          = var.compartment_ocid
-  freeform_tags             = var.freeform_tags
-  alert_emails_csv          = var.alert_emails_csv
-  alarm_service_logs_silent = length(local.log_kind_of) > 0
-  log_group_name            = var.log_group_layout == "by_service" ? "abstract-security*" : "abstract-security"
-  watch_streaming           = var.stream_busy_logs
-  stream_retention_hours    = var.stream_retention_hours
-  watch_identity_changes    = var.create_alarms && var.watch_identity_changes
+  enabled                    = var.create_alarms
+  tenancy_ocid               = var.tenancy_ocid
+  region                     = var.region
+  config_file_profile        = var.config_file_profile
+  compartment_ocid           = var.compartment_ocid
+  freeform_tags              = var.freeform_tags
+  alert_emails_csv           = var.alert_emails_csv
+  alarm_service_logs_silent  = length(local.log_kind_of) > 0
+  log_group_name             = var.log_group_layout == "by_service" ? "abstract-security*" : "abstract-security"
+  watch_streaming            = var.stream_busy_logs
+  stream_retention_hours     = var.stream_retention_hours
+  watch_identity_changes     = var.create_alarms && var.watch_identity_changes
+  watch_network_changes      = var.create_alarms && var.watch_network_changes
+  watch_cloud_guard_problems = var.create_alarms && var.watch_cloud_guard_problems
 }

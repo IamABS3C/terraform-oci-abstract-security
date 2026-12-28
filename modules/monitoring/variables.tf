@@ -114,6 +114,18 @@ variable "watch_identity_changes" {
   default     = false
 }
 
+variable "watch_network_changes" {
+  description = "Mail changes to networks, route tables, security lists, security groups and gateways in this region. Covers what CIS OCI Foundations asks to be told about. Can be frequent where networks are built by automation."
+  type        = bool
+  default     = false
+}
+
+variable "watch_cloud_guard_problems" {
+  description = "Mail every Cloud Guard problem that is detected, dismissed or remediated. Needs Cloud Guard, reporting to the home region. Turn on in one region's run only."
+  type        = bool
+  default     = false
+}
+
 variable "repeat_notification" {
   description = "How often a firing alarm repeats its message, ISO 8601."
   type        = string

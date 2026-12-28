@@ -9,9 +9,11 @@
 # terraform_data keeps only the values in triggers_replace in state. Destroying it changes nothing in Abstract or OCI:
 # see "Remove it" in the README.
 resource "terraform_data" "connect" {
-  # Only what makes it a different configuration. Editing sources or log groups later is done in Abstract: a second run
-  # finds the configuration by name and leaves it alone.
-  # The last two are added only when used, so a stack made before they existed is not touched.
+  count = var.enabled ? 1 : 0
+
+  # Only what makes it a different configuration. With when_configuration_exists = keep, a second run finds the
+  # configuration by name and leaves it alone. With update, every setting counts, so changing one runs the script again.
+  # The last three are added only when used, so a stack made before they existed is not touched.
   triggers_replace = merge({
     account = var.abstract_account_id
     api     = var.abstract_api_url
@@ -21,6 +23,7 @@ resource "terraform_data" "connect" {
     },
     var.configuration_layout == "single" ? null : { layout = var.configuration_layout },
     var.stream_ocids == "" ? null : { streams = var.stream_ocids },
+    var.when_configuration_exists == "keep" ? null : { update = jsonencode([local.sources, local.groups, var.home_region]) },
   )
 
   provisioner "local-exec" {
@@ -37,6 +40,7 @@ resource "terraform_data" "connect" {
       HOME_REGION             = var.home_region
       SOURCES                 = join(",", local.sources)
       CONFIGURATION_LAYOUT    = var.configuration_layout
+      WHEN_EXISTS             = var.when_configuration_exists
       SERVICE_LOG_GROUPS      = var.service_log_groups
       STREAM_OCIDS            = var.stream_ocids
       BACKFILL_HOURS          = tostring(var.backfill_hours)
@@ -46,6 +50,10 @@ resource "terraform_data" "connect" {
   }
 
   lifecycle {
+    precondition {
+      condition     = var.abstract_account_id != ""
+      error_message = "abstract_account_id is empty. Enter the Abstract account ID."
+    }
     precondition {
       condition     = length(local.sources) > 0 || var.stream_ocids != ""
       error_message = "Nothing to collect: choose at least one source, or give a stream OCID."

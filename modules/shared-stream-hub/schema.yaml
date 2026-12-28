@@ -1,8 +1,13 @@
 # OCI Resource Manager form for this Terraform module.
 title: "Abstract Security - shared stream (hub)"
-description: "One stream that connectors in other tenancies of the organization write busy service logs to, with the policies that let them in."
+description: "One stream that connectors in other tenancies of your organization write busy service logs to, with the policies that let them in."
+informationalText: "For several tenancies with busy logs. With one tenancy, use the streaming option of the quick start. Read the plan before you apply. It marks anything it would delete or replace."
+instructions: "1. Run this in the tenancy that owns the stream. 2. List each source tenancy in the JSON field. 3. Apply, then copy the two outputs into the spoke stack of each source tenancy. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
+troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs."
+stackDescription: "One stream that connectors in other tenancies of your organization write busy service logs to, with the policies that let them in."
+logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261226"
+version: "20261228"
 locale: "en"
 
 variableGroups:
@@ -38,22 +43,26 @@ variables:
   region:
     type: oci:identity:region:name
     title: "Region"
+    description: "Every spoke must run in this region too. Never change it on a stack that was applied: it can leave the old stream behind, still billed."
     required: true
 
   compartment_ocid:
     type: oci:identity:compartment:id
     title: "Compartment for the stream"
+    description: "A security or logging compartment is a good place."
     required: true
 
   stream_name:
     type: string
     title: "Stream name"
+    description: "Shown in OCI. Changing it later replaces the stream."
     default: "abstract-security-shared"
     required: true
 
   stream_partitions:
     type: integer
     title: "Partitions (about 1 MB/s written each; fixed after creation)"
+    description: "Add up the busy logs of every spoke. Changing it later replaces the stream."
     default: 1
     required: false
     minimum: 1
@@ -61,6 +70,7 @@ variables:
   stream_retention_hours:
     type: integer
     title: "Retention in hours (24 to 168; fixed after creation)"
+    description: "How long Abstract can be away without losing records. Changing it later replaces the stream."
     default: 24
     required: false
     minimum: 24
@@ -76,11 +86,13 @@ variables:
   create_reader_policy:
     type: boolean
     title: "Let the Abstract Security group read the stream"
+    description: "Tick it when Abstract signs in to this tenancy with the group below. Untick it when that group can read streams here already."
     default: true
 
   group_name:
     type: string
     title: "Group name"
+    description: "The read-only group of the OCI log collection stack in this tenancy."
     default: "AbstractSecurity"
     required: false
     visible: create_reader_policy

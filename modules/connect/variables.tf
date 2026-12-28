@@ -40,6 +40,7 @@ variable "oci_cli_auth" {
 variable "abstract_account_id" {
   description = "Abstract account ID the configuration is created in."
   type        = string
+  default     = ""
 }
 
 variable "abstract_api_key_secret_ocid" {
@@ -63,19 +64,35 @@ variable "abstract_api_url" {
 }
 
 variable "integration_id" {
-  description = "Integration and version to configure. Used only when the configuration is created."
+  description = "Integration and version to configure. Used only when a configuration is created: an update never changes the version."
   type        = string
   default     = "default.oci_security_logs.0_0_1"
 }
 
 variable "configuration_name" {
-  description = "Name of the configuration in Abstract. With several tenancies, use the tenancy's name. A configuration that already has this name is left as it is."
+  description = "Name of the configuration in Abstract. With several tenancies, use the tenancy's name. See when_configuration_exists for a name that is already used."
   type        = string
   default     = "Oracle Cloud Infrastructure"
   validation {
     condition     = length(var.configuration_name) > 0 && length(var.configuration_name) <= 90
     error_message = "configuration_name must be 1 to 90 characters."
   }
+}
+
+variable "when_configuration_exists" {
+  description = "What to do when a configuration with this name is already in Abstract. keep = leave it exactly as it is and print what differs. update = overwrite its sources, log groups, stream OCIDs and user with the values here; its name, route, tags, parsers and paused or running state stay. An update needs a new signing key, because Abstract never gives a stored key back, so the user needs a free API key slot. A configuration of another tenancy is never touched."
+  type        = string
+  default     = "keep"
+  validation {
+    condition     = contains(["keep", "update"], var.when_configuration_exists)
+    error_message = "when_configuration_exists must be keep or update."
+  }
+}
+
+variable "enabled" {
+  description = "Run the script. The quick start sets it false when the Abstract side is done by hand."
+  type        = bool
+  default     = true
 }
 
 variable "configuration_layout" {
@@ -91,55 +108,55 @@ variable "configuration_layout" {
 # ---------------------------------------------------------------- what to collect
 
 variable "collect_audit" {
-  description = "Audit, with identity sign-ins. Used only when the configuration is created."
+  description = "Audit, with identity sign-ins. Used when the configuration is created, or updated with when_configuration_exists = update."
   type        = bool
   default     = true
 }
 
 variable "collect_cloud_guard" {
-  description = "Cloud Guard problems and sightings. Turn it off while Cloud Guard is not enabled: validation fails. Used only when the configuration is created."
+  description = "Cloud Guard problems and sightings. Turn it off while Cloud Guard is not enabled: validation fails. Used when the configuration is created, or updated with when_configuration_exists = update."
   type        = bool
   default     = true
 }
 
 variable "collect_service_logs" {
-  description = "Service logs through Logging Search. Used only when the configuration is created."
+  description = "Service logs through Logging Search. Used when the configuration is created, or updated with when_configuration_exists = update."
   type        = bool
   default     = true
 }
 
 variable "collect_vulnerability_scanning" {
-  description = "Vulnerability Scanning results. Used only when the configuration is created."
+  description = "Vulnerability Scanning results. Used when the configuration is created, or updated with when_configuration_exists = update."
   type        = bool
   default     = false
 }
 
 variable "collect_data_safe" {
-  description = "Data Safe audit events and alerts. Used only when the configuration is created."
+  description = "Data Safe audit events and alerts. Used when the configuration is created, or updated with when_configuration_exists = update."
   type        = bool
   default     = false
 }
 
 variable "collect_bastion" {
-  description = "Bastion sessions. Used only when the configuration is created."
+  description = "Bastion sessions. Used when the configuration is created, or updated with when_configuration_exists = update."
   type        = bool
   default     = false
 }
 
 variable "service_log_groups" {
-  description = "Log group names to pull, comma-separated. Empty reads every log group. Required with stream_ocids, without the group that is streamed. Used only when the configuration is created."
+  description = "Log group names to pull, comma-separated. Empty reads every log group. Required with stream_ocids, without the group that is streamed. Used when the configuration is created, or updated with when_configuration_exists = update."
   type        = string
   default     = ""
 }
 
 variable "stream_ocids" {
-  description = "Stream OCIDs, comma-separated (output stream_ocids of the tenancy template). Creates a second configuration that reads only the streams. Used only when the configuration is created."
+  description = "Stream OCIDs, comma-separated (output stream_ocids of the tenancy template). Creates a second configuration that reads only the streams. Used when the configuration is created, or updated with when_configuration_exists = update."
   type        = string
   default     = ""
 }
 
 variable "backfill_hours" {
-  description = "How far back the first run reads, 1 to 48 hours. Used only when the configuration is created."
+  description = "How far back the first run reads, 1 to 48 hours. Later runs continue where the last one stopped."
   type        = number
   default     = 24
   validation {

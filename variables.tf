@@ -1,8 +1,19 @@
 # ---------------------------------------------------------------- 1. Abstract
 
-variable "abstract_account_id" {
-  description = "Abstract account ID the configurations are created in."
+variable "abstract_setup" {
+  description = "Who does the Abstract side. automatic = this run makes the signing key and creates the configurations through the Abstract API; needs an Abstract API key. manual = nothing is sent to Abstract and no API key is needed: the output handover lists every value to copy into the Abstract form, field by field. connected = the tenancy is already in Abstract and this run only adds to OCI, for example another region or more service logs."
   type        = string
+  default     = "automatic"
+  validation {
+    condition     = contains(["automatic", "manual", "connected"], var.abstract_setup)
+    error_message = "abstract_setup must be automatic, manual or connected."
+  }
+}
+
+variable "abstract_account_id" {
+  description = "Abstract account ID the configurations are created in. Needed with abstract_setup = automatic."
+  type        = string
+  default     = ""
 }
 
 variable "abstract_api_key_secret_ocid" {
@@ -22,9 +33,19 @@ variable "secret_compartment_ocid" {
 }
 
 variable "configuration_name" {
-  description = "Name of the configuration in Abstract. With several tenancies, add the tenancy's name. A configuration that already has this name is left as it is."
+  description = "Name of the configuration in Abstract. With several tenancies, add the tenancy's name. See when_configuration_exists for a name that is already used."
   type        = string
   default     = "OCI - Pull"
+}
+
+variable "when_configuration_exists" {
+  description = "When a configuration with this name is already in Abstract. keep = leave it as it is and print what differs. update = overwrite its sources, log groups, stream OCIDs and user with the choices here, with a new signing key; its name, route, tags, parsers and paused or running state stay. The user needs a free API key slot. A configuration of another tenancy is never touched."
+  type        = string
+  default     = "keep"
+  validation {
+    condition     = contains(["keep", "update"], var.when_configuration_exists)
+    error_message = "when_configuration_exists must be keep or update."
+  }
 }
 
 variable "configuration_layout" {
@@ -38,7 +59,7 @@ variable "configuration_layout" {
 }
 
 variable "backfill_hours" {
-  description = "How far back the first run reads, 1 to 48 hours. Used only when a configuration is created."
+  description = "How far back the first run reads, 1 to 48 hours. Later runs continue where the last one stopped."
   type        = number
   default     = 24
 }
@@ -292,6 +313,18 @@ variable "watch_identity_changes" {
   default     = false
 }
 
+variable "watch_network_changes" {
+  description = "With create_alarms: also mail changes to networks, route tables, security lists, security groups and gateways in this region."
+  type        = bool
+  default     = false
+}
+
+variable "watch_cloud_guard_problems" {
+  description = "With create_alarms: also mail every Cloud Guard problem that is detected, dismissed or remediated. Needs Cloud Guard."
+  type        = bool
+  default     = false
+}
+
 # ---------------------------------------------------------------- 7. Access
 
 variable "identity" {
@@ -332,6 +365,22 @@ variable "user_name" {
   description = "Name of the new user. It must not exist yet."
   type        = string
   default     = "abstract-security"
+}
+
+variable "create_policies" {
+  description = "Create the read-only policies. Set false only with identity = existing, when the group already has them, for example in the stack of a second region."
+  type        = bool
+  default     = true
+}
+
+variable "api_public_key_pem" {
+  description = "With abstract_setup = manual and identity = create: the PUBLIC half of a signing key you made (BEGIN PUBLIC KEY), added to the new user so the handover sheet shows its fingerprint. Empty = add a key in the OCI Console later. Never put the private key here."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.api_public_key_pem == "" || strcontains(var.api_public_key_pem, "BEGIN PUBLIC KEY")
+    error_message = "api_public_key_pem must be a PUBLIC key (-----BEGIN PUBLIC KEY-----). Never paste the private key."
+  }
 }
 
 variable "policy_layout" {

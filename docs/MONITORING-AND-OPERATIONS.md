@@ -15,7 +15,8 @@ metrics in Abstract's OCI test tenancy on 2026-12-26. "No data" means OCI accept
 | Stream full, warning | `oci_streaming` | `PutMessagesThrottling.Count[5m]….sum() > 0` | Data (0) |
 | Stream not read, critical | `oci_streaming` | `GetMessagesSuccess.Count[10m].groupBy(resourceId).absent(24h)` | **No data**: nobody was reading the stream, and this was tested with one series for all streams. The per-stream form is Oracle's documented one and has not been run. The metric name is Oracle's; the alarm has not been seen firing |
 
-No alarm has been created or seen firing: the template was planned, not applied.
+The two alarms for pulled logs were created in a test tenancy on 2026-12-27 and report OK. None has been seen firing. The streaming
+alarms and the mail rules for identity, network and Cloud Guard changes were planned, not applied.
 
 - `absent()` compares with recent history, so it reports a source that **stopped**, not one that never started.
 - Metrics belong to the compartment of the resource. An empty chart usually means the wrong compartment.

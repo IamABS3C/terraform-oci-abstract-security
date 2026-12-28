@@ -7,7 +7,8 @@ Abstract over HTTPS once, and the folder is removed. The private key is never pr
 Runs in OCI Cloud Shell, in OCI Resource Manager and on a workstation. Needs python3, openssl and the OCI CLI.
 The Abstract API key is read from ABSTRACT_API_KEY, or from an OCI Vault secret (ABSTRACT_API_KEY_SECRET_OCID).
 
-Running it again is safe: a configuration with the same name is left alone.
+Running it again is safe. A configuration with the same name is left alone, and what differs is printed. With
+--when-exists update its settings are overwritten instead, with a new signing key: Abstract never gives a stored key back.
 """
 import argparse
 import base64
@@ -30,6 +31,8 @@ SOURCES = ("audit", "cloud_guard", "service_logs", "vss", "data_safe", "bastion"
 DEFAULT_SOURCES = "audit,cloud_guard,service_logs"  # what the Abstract form ticks for you
 LABELS = {"audit": "Audit", "cloud_guard": "Cloud Guard", "service_logs": "Service logs", "vss": "Vulnerability Scanning",
           "data_safe": "Data Safe", "bastion": "Bastion"}
+FIELDS = {"streams": "Sources", "service_log_groups": "Service log groups", "stream_ocids": "Stream OCIDs", "user_ocid": "User OCID",
+          "home_region": "Home region"}  # what an update may change, by form label
 LAYOUTS = ("single", "service_logs_apart", "by_source")
 STREAM_LOG_GROUP = "abstract-security-stream"
 SECRETS = []  # values that must never reach the output
@@ -98,6 +101,12 @@ class Abstract:
         except ValueError:
             return status, {"detail": raw.decode(errors="replace")[:300]}
 
+    def read(self, nanoid):
+        status, body = self.call("GET", f"/v2/configurations/{nanoid}", timeout=60)
+        if status != 200:
+            raise Stop(f"Abstract refused to show the configuration {nanoid} ({status}): {reason(body)}")
+        return body
+
     def find(self, name):
         """The configuration with exactly this name, or None. Reads every page."""
         page = 1
@@ -113,6 +122,27 @@ class Abstract:
             if page * 100 >= int(body.get("total_count") or 0) or not items:
                 return None
             page += 1
+
+
+def split(text):
+    return {x.strip().lower() for x in (text or "").split(",") if x.strip()}
+
+
+def shown(field, value):
+    if field == "streams":
+        return ", ".join(LABELS.get(s, s) for s in SOURCES if s in (value or [])) or "none"
+    return value or "(empty)"
+
+
+def differences(now, want):
+    """[(form label, value in Abstract, value wanted)]. Order and spacing of a list do not count."""
+    out = []
+    for f, label in FIELDS.items():
+        a, b = now.get(f), want.get(f)
+        same = set(a or []) == set(b or []) if f == "streams" else split(a) == split(b)
+        if not same:
+            out.append((label, shown(f, a), shown(f, b)))
+    return out
 
 
 def reason(body):
@@ -181,13 +211,30 @@ def connect(a):
     status, who = api.call("GET", "/v2/auth/", timeout=60)
     if status != 200:
         raise Stop(f"Abstract did not accept the API key ({status}): {reason(who)}")
-    todo = []
+    todo, replaced = [], set()
     for name, params in plan:
         have = api.find(name)
-        if have:
-            say(f"Already there, left as it is: {name} ({have.get('nanoid')})")
+        if not have:
+            todo.append((name, params, None))
+            continue
+        have = api.read(have["nanoid"])
+        now = have.get("parameters") or {}
+        if ".oci_security_logs." not in f".{have.get('integration_id')}.":
+            raise Stop(f"The name {name} is used by a configuration of another integration ({have.get('integration_id')}). Choose another name.")
+        if now.get("tenancy_ocid") != params["tenancy_ocid"]:
+            raise Stop(f"The configuration {name} reads another tenancy. It was not touched. Choose another name for this one.")
+        changes = differences(now, params)
+        if not changes:
+            say(f"Already there and up to date: {name} ({have['nanoid']})")
+            continue
+        say(f"Already there: {name} ({have['nanoid']}). What differs:")
+        for label, old, new in changes:
+            say(f"    {label}: in Abstract {old}; here {new}")
+        if a.when_exists == "update":
+            todo.append((name, params, have))
+            replaced.add(now.get("fingerprint"))
         else:
-            todo.append((name, params))
+            say("    Left as it is. To overwrite it with the values here, choose update for a configuration that exists.")
     if not todo:
         return
     keys = oci(["iam", "user", "api-key", "list", "--user-id", a.user_ocid], a, "Listing the user's API keys").get("data", [])
@@ -207,9 +254,10 @@ def connect(a):
         fingerprint = oci(["iam", "user", "api-key", "upload", "--user-id", a.user_ocid, "--key-file",
                            str(work / "public.pem")], a, "Adding the public key to the OCI user")["data"]["fingerprint"]
         say(f"Public key added to the OCI user: {fingerprint}")
-        for name, params in todo:
+        for name, params, have in todo:
             params = {**params, "fingerprint": fingerprint, "private_key_file": {"content": pem, "name": "oci-api-key.pem"}}
-            form = {"name": name, "integration_id": a.integration_id, "parameters": json.dumps(params)}
+            # An update keeps the version the configuration runs: upgrading is a separate decision, made in Abstract.
+            form = {"name": name, "integration_id": have["integration_id"] if have else a.integration_id, "parameters": json.dumps(params)}
             # A new key, user or policy takes a few minutes to reach every OCI server. Create runs the same check as
             # validate and can meet a server that does not know the key yet, so its 400 is tried again too.
             end, noted = time.monotonic() + a.wait_seconds, set()
@@ -222,18 +270,32 @@ def connect(a):
                             noted.add(w)
                             say(f"Note from validation: {w}")
                     maybe_created = True
-                    status, body = api.call("POST", "/v2/configurations/", {**form, "active": "true", "store_raw_event": "true"})
+                    if have:  # only the settings; "active" is required, so the current state is sent back
+                        status, body = api.call("PATCH", f"/v2/configurations/{have['nanoid']}",
+                                                {"parameters": form["parameters"], "active": "true" if have.get("active") else "false"})
+                    else:
+                        status, body = api.call("POST", "/v2/configurations/", {**form, "active": "true", "store_raw_event": "true"})
                     if status in (200, 201):
                         break
                     maybe_created = not 400 <= status < 500
-                    problem, final = f"Abstract did not create {name}", status != 400
+                    problem, final = f"Abstract did not {'update' if have else 'create'} {name}", status != 400
                 if final or time.monotonic() + a.retry_seconds > end:
                     raise Stop(f"{problem} ({status}): {reason(body)}")
                 say(f"Not ready yet, trying again. A new key takes a few minutes to work everywhere. Reason: {reason(body)}")
                 time.sleep(a.retry_seconds)
-            created.append(body.get("nanoid"))
+            nanoid = have["nanoid"] if have else body.get("nanoid")
+            created.append(nanoid)
             maybe_created = False
-            say(f"Created in Abstract: {name} ({body.get('nanoid')})")
+            if have:
+                saved = (api.read(nanoid).get("parameters")) or {}
+                left = differences(saved, params)
+                if saved.get("fingerprint") != fingerprint or left:
+                    raise Stop(f"Abstract answered yes, but {name} does not hold the new values: {', '.join(x[0] for x in left) or 'Key fingerprint'}. "
+                               "Open it in Abstract before you run this again.")
+            say(f"{'Updated' if have else 'Created'} in Abstract: {name} ({nanoid})")
+        for old in sorted(x for x in replaced if x and x != fingerprint):
+            say(f"The key {old} was replaced in the configurations above and is still on the OCI user. Delete it there once events "
+                "arrive and nothing else uses it: OCI allows three keys.")
     except BaseException:
         if fingerprint and not created and not maybe_created:
             try:
@@ -243,8 +305,10 @@ def connect(a):
             except Stop as e:
                 say(f"Delete the unused API key {fingerprint} by hand. {e}")
         elif maybe_created:
-            say(f"Abstract may have created the configuration before it stopped answering, so API key {fingerprint} was "
+            say(f"Abstract may have created or updated the configuration before it stopped answering, so API key {fingerprint} was "
                 "kept. Look in Abstract before you run this again.")
+        elif created:
+            say(f"Done before it stopped: {', '.join(created)}. They use API key {fingerprint}, so it was kept. Run this again for the rest.")
         raise
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -263,6 +327,8 @@ def main():
     p.add_argument("--sources", default=env("SOURCES") or DEFAULT_SOURCES, help="comma-separated: " + ", ".join(SOURCES))
     p.add_argument("--layout", default=env("CONFIGURATION_LAYOUT") or "single", choices=LAYOUTS,
                    help="one configuration, service logs in their own, or one per source; all share one signing key")
+    p.add_argument("--when-exists", default=env("WHEN_EXISTS") or "keep", choices=("keep", "update"),
+                   help="a configuration that already has the name: leave it, or overwrite its settings with a new signing key")
     p.add_argument("--service-log-groups", default=env("SERVICE_LOG_GROUPS", ""))
     p.add_argument("--stream-ocids", default=env("STREAM_OCIDS", ""), help="creates a second configuration for the streams")
     p.add_argument("--backfill-hours", type=int, default=int(env("BACKFILL_HOURS", "24")), choices=range(1, 49), metavar="1-48")

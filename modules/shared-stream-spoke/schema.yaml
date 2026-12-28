@@ -1,8 +1,13 @@
 # OCI Resource Manager form for this Terraform module.
 title: "Abstract Security - shared stream (spoke)"
-description: "Sends this tenancy's busy service logs to the shared stream in the hub tenancy. Run the hub first."
+description: "Sends this tenancy's busy service logs to the shared stream in the hub tenancy."
+informationalText: "Run the hub stack first. Read the plan before you apply. It marks anything it would delete or replace."
+instructions: "1. Run the hub stack and copy its two outputs. 2. Run this in each source tenancy, in the same region as the hub. 3. Name the logs to send. 4. After the apply, give this stack's connector compartment to the hub stack if it was not listed there. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
+troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs."
+stackDescription: "Sends this tenancy's busy service logs to the shared stream in the hub tenancy."
+logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261226"
+version: "20261228"
 locale: "en"
 
 variableGroups:
@@ -41,16 +46,19 @@ variables:
   compartment_ocid:
     type: oci:identity:compartment:id
     title: "Compartment for the log group and connector"
+    description: "The hub stack must list this compartment for this tenancy, or OCI refuses the connector."
     required: true
 
   hub_tenancy_ocid:
     type: string
     title: "Hub tenancy OCID"
+    description: "Output hub_tenancy_ocid of the hub stack."
     required: true
 
   hub_stream_ocid:
     type: string
     title: "Hub stream OCID"
+    description: "Output stream_ocid of the hub stack."
     required: true
 
   service_logs_json:
@@ -63,6 +71,7 @@ variables:
   log_retention_days:
     type: integer
     title: "Service log retention (days)"
+    description: "Only OCI's own copy: 30, 60, 90, 120, 150 or 180."
     default: 30
     required: false
     minimum: 30
@@ -72,13 +81,14 @@ variables:
   log_group_name:
     type: string
     title: "Log group name"
+    description: "Give this name to nobody as a pulled group: Abstract reads these logs from the stream, and pulling them too would store them twice."
     default: "abstract-security-shared-stream"
     required: true
 
   connector_filter:
     type: string
     title: "Connector filter (optional)"
-    description: "Only matching records are sent. Empty = every record."
+    description: "Only matching records are sent, for example data.action = 'REJECT'. Empty sends every record."
     default: ""
     required: false
 

@@ -5,6 +5,6 @@ output "configurations" {
 }
 
 output "sources" {
-  description = "Sources that are pulled."
+  description = "Sources this stack asks for. A configuration that was already there keeps its own unless when_configuration_exists = update."
   value       = local.sources
 }

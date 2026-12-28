@@ -18,7 +18,7 @@ run "nothing_secret_in_state" {
   command = plan
   variables { abstract_api_key_secret_ocid = "ocid1.vaultsecret.oc1.iad.example" }
   assert {
-    condition     = join(",", sort(keys(terraform_data.connect.triggers_replace))) == "account,api,name,tenancy,user"
+    condition     = join(",", sort(keys(terraform_data.connect[0].triggers_replace))) == "account,api,name,tenancy,user"
     error_message = "Only these five values may be kept in state."
   }
 }
@@ -45,7 +45,7 @@ run "streams_become_a_second_configuration" {
     service_log_groups = "abstract-security"
   }
   assert {
-    condition     = length(terraform_data.connect.triggers_replace) == 6
+    condition     = length(terraform_data.connect[0].triggers_replace) == 6
     error_message = "This design must plan."
   }
 }
@@ -63,4 +63,31 @@ run "a_layout_names_every_configuration" {
     condition     = join("|", output.configurations) == "Oracle Cloud Infrastructure|Oracle Cloud Infrastructure - Service logs"
     error_message = "Service logs get their own configuration."
   }
+}
+
+run "update_makes_every_setting_count" {
+  command = plan
+  variables { when_configuration_exists = "update" }
+  assert {
+    condition     = join(",", sort(keys(terraform_data.connect[0].triggers_replace))) == "account,api,name,tenancy,update,user"
+    error_message = "With update, a changed source must run the script again."
+  }
+}
+
+run "off_runs_nothing_and_still_names_the_configuration" {
+  command = plan
+  variables {
+    enabled             = false
+    abstract_account_id = ""
+  }
+  assert {
+    condition     = length(terraform_data.connect) == 0 && join("|", output.configurations) == "Oracle Cloud Infrastructure"
+    error_message = "The quick start needs the names for its handover sheet."
+  }
+}
+
+run "an_account_is_needed" {
+  command = plan
+  variables { abstract_account_id = "" }
+  expect_failures = [terraform_data.connect]
 }

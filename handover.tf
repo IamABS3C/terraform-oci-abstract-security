@@ -1,0 +1,117 @@
+# The handover sheet: everything a person needs to finish, check or rebuild the Abstract side, and to review what was made in
+# OCI. Written the same way whether or not the Abstract API was used. It never holds a key.
+
+locals {
+  manual    = var.abstract_setup == "manual"
+  connected = var.abstract_setup == "connected"
+  user_ocid = var.identity == "create" ? module.tenancy.user_ocid : var.existing_user_ocid
+
+  # Field labels and choices as the released integration's form shows them.
+  source_choices = {
+    audit        = "Audit and identity sign-ins"
+    cloud_guard  = "Cloud Guard problems and sightings"
+    service_logs = "Service logs (Object Storage, Vault, WAF, firewall, load balancer...)"
+    vss          = "Vulnerability Scanning"
+    data_safe    = "Data Safe"
+    bastion      = "Bastion sessions"
+  }
+  source_order = ["audit", "cloud_guard", "service_logs", "vss", "data_safe", "bastion"]
+  short_names = { audit = "Audit", cloud_guard = "Cloud Guard", service_logs = "Service logs", vss = "Vulnerability Scanning",
+  data_safe = "Data Safe", bastion = "Bastion" }
+
+  # Which sources each configuration reads, from the names the connect module gives them.
+  form_sources = { for n in module.connect.configurations : n =>
+    n == "${var.configuration_name} - streams" ? [] :
+    var.configuration_layout == "by_source" && length(module.connect.sources) > 1 ? [for s in module.connect.sources : s if n == "${var.configuration_name} - ${local.short_names[s]}"] :
+    var.configuration_layout == "service_logs_apart" && length(module.connect.sources) > 1 ? [for s in module.connect.sources : s if(s == "service_logs") == (n == "${var.configuration_name} - Service logs")] :
+    module.connect.sources
+  }
+  pulled_groups = var.stream_busy_logs ? join(", ", compact(concat(split(",", module.tenancy.service_log_groups), split(",", var.other_log_groups_csv)))) : ""
+
+  key_text = (
+    !local.manual ? "Made during the apply and sent once to Abstract. The apply log shows its fingerprint. Nobody has a copy" :
+    var.identity == "create" && var.api_public_key_pem != "" ? "The private file that belongs to the public key you gave this stack" :
+    "The .pem file you download when you add the API key (see To do)"
+  )
+  abstract_form = [for n in module.connect.configurations : {
+    "Connector name"                = n
+    "Tenancy OCID"                  = var.tenancy_ocid
+    "User OCID"                     = coalesce(local.user_ocid, "(known after the apply)")
+    "Key fingerprint"               = local.manual && var.identity == "create" && var.api_public_key_pem != "" ? coalesce(module.tenancy.fingerprint, "(known after the apply)") : local.manual ? "(shown by OCI when you add the API key)" : "(in the apply log and in the Abstract form)"
+    "API signing private key (PEM)" = local.key_text
+    "Home region"                   = module.tenancy.home_region
+    "Sources: tick"                 = length(local.form_sources[n]) == 0 ? "(none)" : join("; ", [for s in local.source_order : local.source_choices[s] if contains(local.form_sources[n], s)])
+    "Sources: untick"               = join("; ", [for s in local.source_order : local.source_choices[s] if !contains(local.form_sources[n], s)])
+    "Service log groups"            = contains(local.form_sources[n], "service_logs") && local.pulled_groups != "" ? local.pulled_groups : "(leave empty)"
+    "Stream OCIDs"                  = n == "${var.configuration_name} - streams" ? coalesce(module.tenancy.stream_ocids, "(known after the apply)") : "(leave empty)"
+    "Backfill (hours)"              = tostring(var.backfill_hours)
+  }]
+  form_order = ["Connector name", "Tenancy OCID", "User OCID", "Key fingerprint", "API signing private key (PEM)", "Home region",
+  "Sources: tick", "Sources: untick", "Service log groups", "Stream OCIDs", "Backfill (hours)"]
+
+  # Every source: collected or not, and what to do about it.
+  no_logs = "Not switched on here. Set log_coverage and apply again"
+  source_status = merge({
+    "Audit and sign-ins"     = "Collected from every region and compartment. OCI records it by itself: nothing to enable"
+    "Cloud Guard"            = local.collect_cloud_guard ? "Collected" : var.cloud_guard == "off" ? "Left out by choice (cloud_guard = off)" : "Not collected: Cloud Guard is not enabled in this tenancy. Set cloud_guard = enable, or enable it in the Console (Identity & Security, Cloud Guard)"
+    "Data Safe"              = local.collect_data_safe ? "Collected for every registered database whose audit trail is started (Oracle Database, Data Safe, Target databases)" : var.data_safe == "off" ? "Left out by choice (data_safe = off)" : "Not collected: Data Safe is not enabled in this region. Enable it, register a database and start its audit trail, then apply again"
+    "Vulnerability Scanning" = var.scan_hosts ? "Collected, with a daily host scan made by this stack" : var.collect_vulnerability_scanning ? "Collected when a scan recipe and target exist. Set scan_hosts = true to create both" : "Left out by choice"
+    "Bastion"                = var.collect_bastion ? "Collected when a bastion exists (Identity & Security, Bastion)" : "Left out by choice"
+    }, {
+    for kind, label in local.kind_labels : label => (
+      length([for k in local.log_kind_of : k if k == label]) + local.skipped_by_kind[kind] == 0 ?
+      (var.log_coverage == "none" && var.more_log_compartments_csv == "" ? local.no_logs : !contains(local.kinds_on, kind) ? "Not chosen. Set log_types = everything, or choose it" : "No such resource was found where this stack looked. Apply again after you create one") :
+      join(", ", compact([
+        length([for k in local.log_kind_of : k if k == label]) > 0 ? "${length([for k in local.log_kind_of : k if k == label])} switched on by this stack" : "",
+        local.skipped_by_kind[kind] > 0 ? "${local.skipped_by_kind[kind]} already logged in another log group" : "",
+    ])))
+  })
+  skipped_by_kind = { for kind, _ in local.kind_labels : kind => length([for k in keys(module.tenancy.service_logs_skipped) : k if startswith(k, "${kind}-")]) }
+  kinds_on = compact([for prefix, kind in {
+    flow     = "network_flows", bucket-write = "bucket_writes", bucket-read = "bucket_reads", bulk-vault = "vault", bulk-lb = "load_balancer",
+    bulk-waf = "waf", bulk-nfw = "network_firewall", bulk-apigw = "api_gateway", bulk-fn = "functions", bulk-dns = "dns_queries",
+  bulk-oke = "kubernetes_api", bulk-vpn = "vpn" } : contains(local.kinds, kind) ? prefix : ""])
+
+  steps_after = compact([
+    local.connected ? "" : "In Abstract, open Pipelines and join each new source to your destinations.",
+    "Allow 15 to 30 minutes, then search: events | where vendor == \"Oracle\"",
+    var.create_alarms ? "Click the confirmation link mailed to each alarm address. Until then it receives nothing." : "",
+    var.cloud_guard == "auto" && !local.cloud_guard_found ? "Cloud Guard is not enabled, so it is not collected. Enable it in OCI, then tick it in the Abstract configuration." : "",
+    length(module.tenancy.service_logs_enabled) + length(module.tenancy.service_logs_skipped) == 0 ? "No service log was switched on. Edit the stack, choose log_coverage, and apply again to add them." : "Apply the stack again after you add networks, buckets or other resources: new ones are not logged by themselves.",
+    anytrue([for v in values(module.tenancy.service_logs_skipped) : strcontains(v, "(switched off)")]) ? "Some resources have a log that somebody switched off. Enable it in OCI Logging: see the output service_logs_skipped." : "",
+    length(data.oci_identity_region_subscriptions.this.region_subscriptions) > 1 ? "Service logs in your other regions need one more run each, with abstract_setup = connected, identity = existing and create_policies = false. See the output other_regions." : "",
+    var.abstract_setup == "automatic" ? "Delete the Abstract API key you made for this run, and the Vault secret that held it. Make a new one when you want to update the configuration from here." : "",
+  ])
+  key_steps = [
+    "In the OCI Console open Identity & Security, Domains, the user's domain, User management, and the user ${var.identity == "create" ? var.user_name : "you gave"}. Choose API keys, Add API key, Generate API key pair, Download private key, Add. Copy the fingerprint.",
+  ]
+  to_do = concat(
+    local.manual && (var.identity != "create" || var.api_public_key_pem == "") ? local.key_steps : [],
+    local.manual ? [
+      "In Abstract open Connectors, Available, search Oracle and open the card Oracle Cloud Infrastructure Security Logs marked Global.",
+      "Create one configuration for each block in part 1, copying the values field by field. A new key can be refused for some minutes: wait and validate again.",
+    ] : [],
+    local.steps_after,
+  )
+
+  rule = "------------------------------------------------------------"
+  handover = join("\n", concat(
+    ["ABSTRACT SECURITY FOR ORACLE CLOUD INFRASTRUCTURE", "Handover sheet. It holds no key, but it names accounts and compartments: share it like any internal record.", ""],
+    [local.rule, local.connected ? "1. IN ABSTRACT: nothing to do, the tenancy is already connected" : local.manual ? "1. IN ABSTRACT: copy these values into the form" : "1. IN ABSTRACT: made by this run, for your records", local.rule],
+    local.connected ? [""] : flatten([for i, f in local.abstract_form : concat(
+    ["Configuration ${i + 1} of ${length(local.abstract_form)}"], [for k in local.form_order : "  ${k}: ${f[k]}"], [""])]),
+    !local.connected && !local.manual && var.when_configuration_exists == "keep" ? ["A configuration that already existed was left as it was: the apply log lists what differs from the values above.", ""] : [],
+    [local.rule, "2. ACCESS IN OCI: policies, word for word", local.rule],
+    var.identity == "create" ? ["Group ${var.group_name}, user ${var.user_name}: read-only, API key only, no Console password"] : ["Existing group ${module.tenancy.group_name}, existing user"],
+    length(module.tenancy.policy_statements) == 0 ? ["No policy was made here: the group must already have the read-only statements"] : flatten([for n, s in module.tenancy.policy_statements : concat(["${n}"], [for x in s : "  ${x}"])]), [""],
+    [local.rule, "3. MADE IN OCI (region ${var.region})", local.rule],
+    ["Log groups: ${join(", ", module.tenancy.pulled_log_groups)}"],
+    ["Service logs switched on: ${length(module.tenancy.service_logs_enabled)}"], [for l in module.tenancy.service_logs_enabled : "  ${l}"],
+    length(module.tenancy.service_logs_skipped) == 0 ? [] : concat(["Already logged elsewhere, left as they are:"], [for k, v in module.tenancy.service_logs_skipped : "  ${k}: ${v}"]),
+    ["Stream: ${var.stream_busy_logs ? coalesce(module.tenancy.stream_ocids, "(known after the apply)") : "none"}"],
+    ["Alarms: ${length(module.alarms.alarms) == 0 ? "none" : join(", ", module.alarms.alarms)}"],
+    ["Mail rules: ${length(module.alarms.rules) == 0 ? "none" : join(", ", module.alarms.rules)}", ""],
+    [local.rule, "4. EVERY SOURCE", local.rule], [for k, v in local.source_status : "${k}: ${v}"], [""],
+    [local.rule, "5. TO DO", local.rule], [for i, s in local.to_do : "${i + 1}. ${s}"],
+  ))
+}

@@ -28,6 +28,9 @@ python3 setup.py
 
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip)
 
+**No Abstract API key?** Choose `manual`: the run does the OCI side and gives you a sheet with every value for the Abstract form.
+**Been here before?** Run it again: it knows what it made and changes only what you change.
+
 Both are described step by step in [docs/QUICKSTART.md](docs/QUICKSTART.md), with Terraform and the by-hand steps. You need the integration
 **Oracle Cloud Infrastructure Security Logs** in your Abstract account.
 
@@ -70,11 +73,14 @@ Abstract, and never kept in Terraform. [Every permission, and why](docs/SECURITY
 
 | | Applied in a test tenancy | Planned against one | Automated tests |
 |---|---|---|---|
-| Quick start: access, log group, key, one configuration | Yes, with Terraform | Yes | Yes |
-| Quick start: service logs, several configurations, streaming, alarms, Cloud Guard, host scan | No | Yes | Yes |
+| Quick start: access, log group, key, one configuration, one service log, two alarms | Yes, with Terraform | Yes | Yes |
+| Quick start: several configurations, streaming, change notices, Cloud Guard, host scan | No | Yes | Yes |
+| Updating a configuration that is already in Abstract | Yes: sources and key replaced. A collection run after it has not been seen yet | Yes | Yes |
+| Guided setup, `setup.py` | Yes, from a workstation. Not yet inside OCI Cloud Shell | Yes | Yes |
 | Tenancy: access, service logs by name, a flow-log stream | Yes | Yes | Yes |
 | Tenancy: its other options | No | Yes | Yes |
-| Monitoring, shared stream hub and spoke | No | Yes | Yes |
+| Monitoring: alarms for pulled logs | Yes | Yes | Yes |
+| Monitoring: streaming alarms and change notices; shared stream hub and spoke | No | Yes | Yes |
 | Any template, applied in Resource Manager | No | Yes | |
 
 Read the plan before you apply it.

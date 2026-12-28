@@ -18,7 +18,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-connect-abstract-tenancy
 
-[Template page](../modules/connect/README.md). 20 options.
+[Template page](../modules/connect/README.md). 22 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
@@ -27,30 +27,32 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `home_region` | required | OCI user | The tenancy's home region, for example us-ashburn-1 (output home_region of the tenancy template). |
 | `config_file_profile` | `null` | CLI only, or filled in for you | CLI only: profile in ~/.oci/config of an administrator who can add an API key to the user. Leave null in Resource Manager and Cloud Shell. |
 | `oci_cli_auth` | `""` | CLI only, or filled in for you | Sign-in method for the OCI CLI, when it is not an API key profile. Leave empty in Cloud Shell. |
-| `abstract_account_id` | required | Abstract | Abstract account ID the configuration is created in. |
+| `abstract_account_id` | `""` | Abstract | Abstract account ID the configuration is created in. |
 | `abstract_api_key_secret_ocid` | `""` | Abstract | OCID of an OCI Vault secret that holds the Abstract API key. Required in Resource Manager. On the command line you can set the ABSTRACT_API_KEY environment variable instead. The key itself is never a Terraform variable. |
 | `abstract_api_url` | `"https://api.abstractsecurity.app"` | Abstract | Abstract API address. |
-| `integration_id` | `"default.oci_security_logs.0_0_1"` | CLI only, or filled in for you | Integration and version to configure. Used only when the configuration is created. |
-| `configuration_name` | `"Oracle Cloud Infrastructure"` | Abstract | Name of the configuration in Abstract. With several tenancies, use the tenancy's name. A configuration that already has this name is left as it is. |
+| `integration_id` | `"default.oci_security_logs.0_0_1"` | CLI only, or filled in for you | Integration and version to configure. Used only when a configuration is created: an update never changes the version. |
+| `configuration_name` | `"Oracle Cloud Infrastructure"` | Abstract | Name of the configuration in Abstract. With several tenancies, use the tenancy's name. See when_configuration_exists for a name that is already used. |
+| `when_configuration_exists` | `"keep"` | Abstract | What to do when a configuration with this name is already in Abstract. keep = leave it exactly as it is and print what differs. update = overwrite its sources, log groups, stream OCIDs and user with the values here; its name, route, tags, parsers and paused or running state stay. An update needs a new signing key, because Abstract never gives a stored key back, so the user needs a free API key slot. A configuration of another tenancy is never touched. |
+| `enabled` | `true` | CLI only, or filled in for you | Run the script. The quick start sets it false when the Abstract side is done by hand. |
 | `configuration_layout` | `"single"` | Abstract | How the sources are split over configurations: single (one), service_logs_apart (service logs in a second one) or by_source (one each, named '<name> - <source>'). All of them share one signing key. Each can have its own route, status and pause switch in Abstract. Changing it later adds configurations and removes none. |
-| `collect_audit` | `true` | What to collect (used once, when the configuration is created; change it later in Abstract) | Audit, with identity sign-ins. Used only when the configuration is created. |
-| `collect_cloud_guard` | `true` | What to collect (used once, when the configuration is created; change it later in Abstract) | Cloud Guard problems and sightings. Turn it off while Cloud Guard is not enabled: validation fails. Used only when the configuration is created. |
-| `collect_service_logs` | `true` | What to collect (used once, when the configuration is created; change it later in Abstract) | Service logs through Logging Search. Used only when the configuration is created. |
-| `collect_vulnerability_scanning` | `false` | What to collect (used once, when the configuration is created; change it later in Abstract) | Vulnerability Scanning results. Used only when the configuration is created. |
-| `collect_data_safe` | `false` | What to collect (used once, when the configuration is created; change it later in Abstract) | Data Safe audit events and alerts. Used only when the configuration is created. |
-| `collect_bastion` | `false` | What to collect (used once, when the configuration is created; change it later in Abstract) | Bastion sessions. Used only when the configuration is created. |
-| `service_log_groups` | `""` | What to collect (used once, when the configuration is created; change it later in Abstract) | Log group names to pull, comma-separated. Empty reads every log group. Required with stream_ocids, without the group that is streamed. Used only when the configuration is created. |
-| `stream_ocids` | `""` | Streams (only for logs too busy to pull; used once) | Stream OCIDs, comma-separated (output stream_ocids of the tenancy template). Creates a second configuration that reads only the streams. Used only when the configuration is created. |
-| `backfill_hours` | `24` | What to collect (used once, when the configuration is created; change it later in Abstract) | How far back the first run reads, 1 to 48 hours. Used only when the configuration is created. |
+| `collect_audit` | `true` | What to collect (used when a configuration is created, or updated with update) | Audit, with identity sign-ins. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `collect_cloud_guard` | `true` | What to collect (used when a configuration is created, or updated with update) | Cloud Guard problems and sightings. Turn it off while Cloud Guard is not enabled: validation fails. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `collect_service_logs` | `true` | What to collect (used when a configuration is created, or updated with update) | Service logs through Logging Search. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `collect_vulnerability_scanning` | `false` | What to collect (used when a configuration is created, or updated with update) | Vulnerability Scanning results. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `collect_data_safe` | `false` | What to collect (used when a configuration is created, or updated with update) | Data Safe audit events and alerts. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `collect_bastion` | `false` | What to collect (used when a configuration is created, or updated with update) | Bastion sessions. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `service_log_groups` | `""` | What to collect (used when a configuration is created, or updated with update) | Log group names to pull, comma-separated. Empty reads every log group. Required with stream_ocids, without the group that is streamed. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `stream_ocids` | `""` | Streams (only for logs too busy to pull) | Stream OCIDs, comma-separated (output stream_ocids of the tenancy template). Creates a second configuration that reads only the streams. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `backfill_hours` | `24` | What to collect (used when a configuration is created, or updated with update) | How far back the first run reads, 1 to 48 hours. Later runs continue where the last one stopped. |
 
 | Output | What it is |
 |---|---|
 | `configurations` | Names of the configurations in Abstract. Their status and the key fingerprint are in the apply log and in Abstract. |
-| `sources` | Sources that are pulled. |
+| `sources` | Sources this stack asks for. A configuration that was already there keeps its own unless when_configuration_exists = update. |
 
 ## oci-monitor-collection-region
 
-[Template page](../modules/monitoring/README.md). 20 options.
+[Template page](../modules/monitoring/README.md). 22 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
@@ -71,7 +73,9 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `connector_name_pattern` | `"abstract-security*"` | Streaming | Connectors to watch, by name; * matches anything. |
 | `connector_lag_minutes` | `30` | Streaming | Age in minutes of the newest delivered record before the connector counts as behind. |
 | `stream_retention_hours` | `24` | Streaming | Retention of the stream, quoted in the alert text. |
-| `watch_identity_changes` | `false` | Identity | Mail changes to users, API keys, groups, policies and identity providers in the tenancy. Turn on in one region's run only. |
+| `watch_identity_changes` | `false` | Change notices | Mail changes to users, API keys, groups, policies and identity providers in the tenancy. Turn on in one region's run only. |
+| `watch_network_changes` | `false` | Change notices | Mail changes to networks, route tables, security lists, security groups and gateways in this region. Covers what CIS OCI Foundations asks to be told about. Can be frequent where networks are built by automation. |
+| `watch_cloud_guard_problems` | `false` | Change notices | Mail every Cloud Guard problem that is detected, dismissed or remediated. Needs Cloud Guard, reporting to the home region. Turn on in one region's run only. |
 | `repeat_notification` | `"PT4H"` | CLI only, or filled in for you | How often a firing alarm repeats its message, ISO 8601. |
 | `freeform_tags` | `{}` | CLI only, or filled in for you | Extra freeform tags for every resource. |
 
@@ -80,73 +84,81 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `alarms` | Alarms created, by name. |
 | `topic_ocid` | Notifications topic for the alarms. Add a Slack, PagerDuty or HTTPS subscription to it if email is not enough. |
 | `identity_topic_ocid` | Notifications topic for identity changes, in the home region. |
+| `cloud_guard_topic_ocid` | Notifications topic for Cloud Guard problems, in the home region. |
+| `rules` | Event rules created, by name. |
 | `next_steps` | What is left to do by hand. |
 
 ## oci-quickstart-security-logs-tenancy
 
-[Template page](../README.md). 54 options.
+[Template page](../README.md). 60 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
-| `abstract_account_id` | required | 1. Abstract | Abstract account ID the configurations are created in. |
-| `abstract_api_key_secret_ocid` | `""` | 1. Abstract | OCID of an OCI Vault secret that holds the Abstract API key. Required in Resource Manager. On the command line you can set the ABSTRACT_API_KEY environment variable instead. |
-| `secret_compartment_ocid` | `""` | 1. Abstract | Resource Manager form only: the compartment whose secrets are listed. Not used by the stack. |
-| `configuration_name` | `"OCI - Pull"` | 1. Abstract | Name of the configuration in Abstract. With several tenancies, add the tenancy's name. A configuration that already has this name is left as it is. |
-| `configuration_layout` | `"single"` | 1. Abstract | Configurations to create in Abstract: single (one), service_logs_apart (service logs in their own) or by_source (one per source). A stream always gets its own. All share one signing key. |
-| `backfill_hours` | `24` | 1. Abstract | How far back the first run reads, 1 to 48 hours. Used only when a configuration is created. |
-| `abstract_api_url` | `"https://api.abstractsecurity.app"` | 1. Abstract | Abstract API address. |
+| `abstract_setup` | `"automatic"` | 1. Abstract: who creates the configuration, and what it is called | Who does the Abstract side. automatic = this run makes the signing key and creates the configurations through the Abstract API; needs an Abstract API key. manual = nothing is sent to Abstract and no API key is needed: the output handover lists every value to copy into the Abstract form, field by field. connected = the tenancy is already in Abstract and this run only adds to OCI, for example another region or more service logs. |
+| `abstract_account_id` | `""` | 1. Abstract: who creates the configuration, and what it is called | Abstract account ID the configurations are created in. Needed with abstract_setup = automatic. |
+| `abstract_api_key_secret_ocid` | `""` | 1. Abstract: who creates the configuration, and what it is called | OCID of an OCI Vault secret that holds the Abstract API key. Required in Resource Manager. On the command line you can set the ABSTRACT_API_KEY environment variable instead. |
+| `secret_compartment_ocid` | `""` | 1. Abstract: who creates the configuration, and what it is called | Resource Manager form only: the compartment whose secrets are listed. Not used by the stack. |
+| `configuration_name` | `"OCI - Pull"` | 1. Abstract: who creates the configuration, and what it is called | Name of the configuration in Abstract. With several tenancies, add the tenancy's name. See when_configuration_exists for a name that is already used. |
+| `when_configuration_exists` | `"keep"` | 1. Abstract: who creates the configuration, and what it is called | When a configuration with this name is already in Abstract. keep = leave it as it is and print what differs. update = overwrite its sources, log groups, stream OCIDs and user with the choices here, with a new signing key; its name, route, tags, parsers and paused or running state stay. The user needs a free API key slot. A configuration of another tenancy is never touched. |
+| `configuration_layout` | `"single"` | 1. Abstract: who creates the configuration, and what it is called | Configurations to create in Abstract: single (one), service_logs_apart (service logs in their own) or by_source (one per source). A stream always gets its own. All share one signing key. |
+| `backfill_hours` | `24` | 1. Abstract: who creates the configuration, and what it is called | How far back the first run reads, 1 to 48 hours. Later runs continue where the last one stopped. |
+| `abstract_api_url` | `"https://api.abstractsecurity.app"` | 1. Abstract: who creates the configuration, and what it is called | Abstract API address. |
 | `integration_id` | `"default.oci_security_logs.0_0_1"` | CLI only, or filled in for you | Integration and version to configure. |
 | `tenancy_ocid` | required | CLI only, or filled in for you | Tenancy OCID. Resource Manager fills it in. |
-| `region` | required | 2. Where in OCI | Region for the log groups, service logs, stream and alarms, for example us-ashburn-1. Audit is collected from every region whatever you choose here. |
-| `compartment_ocid` | required | 2. Where in OCI | Compartment for the log groups, stream and alarms. |
-| `log_coverage` | `"compartment_tree"` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | Where to look for resources to log: none, compartment (log_compartment_ocid only), compartment_tree (that one and everything below it) or tenancy (every compartment). |
-| `log_compartment_ocid` | `""` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_coverage = compartment or compartment_tree: the compartment. Empty = compartment_ocid. |
-| `more_log_compartments_csv` | `""` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | More compartment OCIDs, comma-separated, covered the same way. |
-| `log_types` | `"recommended"` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | Kinds of service log to switch on: recommended (network flows, bucket writes, Vault, WAF, Network Firewall, load balancers, API Gateway, Kubernetes API, VPN), everything (adds bucket reads, Functions and DNS queries) or choose (the log_... switches). |
-| `log_network_flows` | `true` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: a flow log on every VCN. |
-| `log_bucket_writes` | `true` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: writes on every bucket. |
-| `log_bucket_reads` | `false` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: reads on every bucket. Large on busy buckets. |
-| `log_vault` | `true` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: key use on every vault. |
-| `log_waf` | `true` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: every web application firewall. |
-| `log_network_firewall` | `true` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: threat and URL logs on every Network Firewall. The traffic log is added when stream_busy_logs is on. |
-| `log_load_balancer` | `true` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: access and error logs on every load balancer. |
-| `log_api_gateway` | `true` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: access and execution logs on every API Gateway deployment. |
-| `log_functions` | `false` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: the invocation log on every Functions application. |
-| `log_dns_queries` | `false` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: queries on every private DNS resolver. Large on busy networks. |
-| `log_kubernetes_api` | `true` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: the API server log on every OKE cluster. |
-| `log_vpn` | `true` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | With log_types = choose: every Site-to-Site VPN connection. |
-| `flow_capture_filter_ocid` | `""` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | Capture filter applied to every flow log this stack makes, to sample or drop traffic before it is written. Empty = every flow. |
-| `log_retention_days` | `30` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | Days OCI keeps each service log: 30, 60, 90, 120, 150 or 180. |
-| `more_service_logs_json` | `""` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | Service logs of other kinds, as a JSON object: {"name": {"service": "filestorage", "resource": "<OCID>", "category": "nfslogs"}}. |
-| `cloud_guard` | `"auto"` | 4. More sources (Audit, sign-ins and service logs are always collected) | auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out. |
-| `data_safe` | `"auto"` | 4. More sources (Audit, sign-ins and service logs are always collected) | auto = collect it when Data Safe is enabled in this region. on = collect it anyway. off = leave it out. |
-| `collect_vulnerability_scanning` | `true` | 4. More sources (Audit, sign-ins and service logs are always collected) | Vulnerability Scanning results. Returns nothing until a scan recipe and target exist. |
-| `scan_hosts` | `false` | 4. More sources (Audit, sign-ins and service logs are always collected) | Also create a daily host scan recipe and target, with the policy the scanning service needs. |
-| `scan_compartment_ocid` | `""` | 4. More sources (Audit, sign-ins and service logs are always collected) | With scan_hosts: compartment whose hosts are scanned. Empty = compartment_ocid. |
-| `collect_bastion` | `true` | 4. More sources (Audit, sign-ins and service logs are always collected) | Bastion sessions. Returns nothing until a bastion exists. |
-| `stream_busy_logs` | `false` | 5. Streaming, for logs too busy to pull | Send flow logs and Network Firewall traffic through OCI Streaming instead of pulling them, with a second configuration in Abstract. Billed by OCI. Needs at least one such log. |
-| `stream_partitions` | `1` | 5. Streaming, for logs too busy to pull | Stream partitions, about 1 MB/s each. Cannot change after creation. |
-| `stream_retention_hours` | `24` | 5. Streaming, for logs too busy to pull | Hours the stream keeps a record, 24 to 168. Cannot change after creation. |
-| `other_log_groups_csv` | `""` | 5. Streaming, for logs too busy to pull | With stream_busy_logs: names of your other log groups Abstract should keep reading, comma-separated. Without a stream every group is read. |
-| `create_alarms` | `false` | 6. Alarms when collection stops | Create alarms and a Notifications topic that mail you when collection stops. |
-| `alert_emails_csv` | `""` | 6. Alarms when collection stops | Addresses that get the alarms, comma-separated. Each must confirm the mail it receives. |
-| `watch_identity_changes` | `false` | 6. Alarms when collection stops | With create_alarms: also mail changes to users, API keys, groups and policies. |
-| `identity` | `"create"` | 7. Access | create = make the group and the read-only user. existing = use a group and user you made, for example in another identity domain. |
-| `user_email` | `""` | 7. Access | Shared mailbox for the new user (OCI sends API key notices to it). Must be unique in the tenancy. |
-| `existing_user_ocid` | `""` | 7. Access | With identity = existing: the user. It must be in group_name and have a free API key slot. |
-| `identity_domain_name` | `""` | 7. Access | With identity = existing: the group's identity domain, when it is not Default. |
-| `group_name` | `"AbstractSecurity"` | 7. Access | Name of the group. With identity = create it must not exist yet. |
-| `user_name` | `"abstract-security"` | 7. Access | Name of the new user. It must not exist yet. |
-| `policy_layout` | `"single"` | 7. Access | single = one policy, AbstractSecurityPolicy. by_source = one policy per source, with the same access. |
-| `log_group_layout` | `"single"` | 3. Service logs to switch on (OCI writes none of these until they are enabled) | single = one log group, abstract-security. by_service = one per kind of log, so access and retention can be managed separately. |
+| `region` | required | 2. Where in OCI (choose once: these are hard to change later) | Region for the log groups, service logs, stream and alarms, for example us-ashburn-1. Audit is collected from every region whatever you choose here. |
+| `compartment_ocid` | required | 2. Where in OCI (choose once: these are hard to change later) | Compartment for the log groups, stream and alarms. |
+| `log_coverage` | `"compartment_tree"` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | Where to look for resources to log: none, compartment (log_compartment_ocid only), compartment_tree (that one and everything below it) or tenancy (every compartment). |
+| `log_compartment_ocid` | `""` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_coverage = compartment or compartment_tree: the compartment. Empty = compartment_ocid. |
+| `more_log_compartments_csv` | `""` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | More compartment OCIDs, comma-separated, covered the same way. |
+| `log_types` | `"recommended"` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | Kinds of service log to switch on: recommended (network flows, bucket writes, Vault, WAF, Network Firewall, load balancers, API Gateway, Kubernetes API, VPN), everything (adds bucket reads, Functions and DNS queries) or choose (the log_... switches). |
+| `log_network_flows` | `true` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: a flow log on every VCN. |
+| `log_bucket_writes` | `true` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: writes on every bucket. |
+| `log_bucket_reads` | `false` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: reads on every bucket. Large on busy buckets. |
+| `log_vault` | `true` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: key use on every vault. |
+| `log_waf` | `true` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: every web application firewall. |
+| `log_network_firewall` | `true` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: threat and URL logs on every Network Firewall. The traffic log is added when stream_busy_logs is on. |
+| `log_load_balancer` | `true` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: access and error logs on every load balancer. |
+| `log_api_gateway` | `true` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: access and execution logs on every API Gateway deployment. |
+| `log_functions` | `false` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: the invocation log on every Functions application. |
+| `log_dns_queries` | `false` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: queries on every private DNS resolver. Large on busy networks. |
+| `log_kubernetes_api` | `true` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: the API server log on every OKE cluster. |
+| `log_vpn` | `true` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | With log_types = choose: every Site-to-Site VPN connection. |
+| `flow_capture_filter_ocid` | `""` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | Capture filter applied to every flow log this stack makes, to sample or drop traffic before it is written. Empty = every flow. |
+| `log_retention_days` | `30` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | Days OCI keeps each service log: 30, 60, 90, 120, 150 or 180. |
+| `more_service_logs_json` | `""` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | Service logs of other kinds, as a JSON object: {"name": {"service": "filestorage", "resource": "<OCID>", "category": "nfslogs"}}. |
+| `cloud_guard` | `"auto"` | 4. More sources (Audit and sign-ins are always collected, from every region) | auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out. |
+| `data_safe` | `"auto"` | 4. More sources (Audit and sign-ins are always collected, from every region) | auto = collect it when Data Safe is enabled in this region. on = collect it anyway. off = leave it out. |
+| `collect_vulnerability_scanning` | `true` | 4. More sources (Audit and sign-ins are always collected, from every region) | Vulnerability Scanning results. Returns nothing until a scan recipe and target exist. |
+| `scan_hosts` | `false` | 4. More sources (Audit and sign-ins are always collected, from every region) | Also create a daily host scan recipe and target, with the policy the scanning service needs. |
+| `scan_compartment_ocid` | `""` | 4. More sources (Audit and sign-ins are always collected, from every region) | With scan_hosts: compartment whose hosts are scanned. Empty = compartment_ocid. |
+| `collect_bastion` | `true` | 4. More sources (Audit and sign-ins are always collected, from every region) | Bastion sessions. Returns nothing until a bastion exists. |
+| `stream_busy_logs` | `false` | 5. Streaming, only for logs too busy to pull (billed by OCI) | Send flow logs and Network Firewall traffic through OCI Streaming instead of pulling them, with a second configuration in Abstract. Billed by OCI. Needs at least one such log. |
+| `stream_partitions` | `1` | 5. Streaming, only for logs too busy to pull (billed by OCI) | Stream partitions, about 1 MB/s each. Cannot change after creation. |
+| `stream_retention_hours` | `24` | 5. Streaming, only for logs too busy to pull (billed by OCI) | Hours the stream keeps a record, 24 to 168. Cannot change after creation. |
+| `other_log_groups_csv` | `""` | 5. Streaming, only for logs too busy to pull (billed by OCI) | With stream_busy_logs: names of your other log groups Abstract should keep reading, comma-separated. Without a stream every group is read. |
+| `create_alarms` | `false` | 6. Alarms and change notices by email | Create alarms and a Notifications topic that mail you when collection stops. |
+| `alert_emails_csv` | `""` | 6. Alarms and change notices by email | Addresses that get the alarms, comma-separated. Each must confirm the mail it receives. |
+| `watch_identity_changes` | `false` | 6. Alarms and change notices by email | With create_alarms: also mail changes to users, API keys, groups and policies. |
+| `watch_network_changes` | `false` | 6. Alarms and change notices by email | With create_alarms: also mail changes to networks, route tables, security lists, security groups and gateways in this region. |
+| `watch_cloud_guard_problems` | `false` | 6. Alarms and change notices by email | With create_alarms: also mail every Cloud Guard problem that is detected, dismissed or remediated. Needs Cloud Guard. |
+| `identity` | `"create"` | 7. Access: the read-only identity Abstract uses | create = make the group and the read-only user. existing = use a group and user you made, for example in another identity domain. |
+| `user_email` | `""` | 7. Access: the read-only identity Abstract uses | Shared mailbox for the new user (OCI sends API key notices to it). Must be unique in the tenancy. |
+| `existing_user_ocid` | `""` | 7. Access: the read-only identity Abstract uses | With identity = existing: the user. It must be in group_name and have a free API key slot. |
+| `identity_domain_name` | `""` | 7. Access: the read-only identity Abstract uses | With identity = existing: the group's identity domain, when it is not Default. |
+| `group_name` | `"AbstractSecurity"` | 7. Access: the read-only identity Abstract uses | Name of the group. With identity = create it must not exist yet. |
+| `user_name` | `"abstract-security"` | 7. Access: the read-only identity Abstract uses | Name of the new user. It must not exist yet. |
+| `create_policies` | `true` | 7. Access: the read-only identity Abstract uses | Create the read-only policies. Set false only with identity = existing, when the group already has them, for example in the stack of a second region. |
+| `api_public_key_pem` | `""` | 7. Access: the read-only identity Abstract uses | With abstract_setup = manual and identity = create: the PUBLIC half of a signing key you made (BEGIN PUBLIC KEY), added to the new user so the handover sheet shows its fingerprint. Empty = add a key in the OCI Console later. Never put the private key here. |
+| `policy_layout` | `"single"` | 7. Access: the read-only identity Abstract uses | single = one policy, AbstractSecurityPolicy. by_source = one policy per source, with the same access. |
+| `log_group_layout` | `"single"` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | single = one log group, abstract-security. by_service = one per kind of log, so access and retention can be managed separately. |
 | `freeform_tags` | `{}` | CLI only, or filled in for you | Extra freeform tags for every resource. |
 | `config_file_profile` | `null` | CLI only, or filled in for you | CLI only: profile in ~/.oci/config. Leave null in Resource Manager and Cloud Shell. |
 | `oci_cli_auth` | `""` | CLI only, or filled in for you | CLI only: sign-in method for the OCI CLI when it is not an API key profile. |
 
 | Output | What it is |
 |---|---|
-| `configurations` | Configurations in Abstract. |
-| `sources` | Sources the configurations collect. |
+| `configurations` | Configurations in Abstract: created by this run, or to be created by hand with abstract_setup = manual. |
+| `sources` | Sources asked for here. A configuration that was already in Abstract keeps its own unless when_configuration_exists = update. |
 | `service_logs_by_kind` | How many service logs this stack switched on, by kind. |
 | `service_logs_enabled` | Every service log this stack switched on. |
 | `service_logs_skipped` | Logs left out because one already exists: log group and name. Abstract reads those too. One marked (switched off) collects nothing until somebody enables it. |
@@ -156,6 +168,10 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `stream_ocids` | Streams, when logs are streamed. |
 | `alarms` | Alarms created. |
 | `other_regions` | Other subscribed regions. Audit there is collected already; their service logs need one more stack each. |
+| `source_status` | Every source and kind of service log: collected or not, and how to turn it on. |
+| `policy_statements` | Every policy this stack created, with its statements word for word. |
+| `abstract_form` | The values of each configuration by field label of the Abstract form, for a script or a second pair of eyes. Holds no key. |
+| `handover` | One sheet to copy: the values for the Abstract form, the policies, what was made in OCI, every source with its state, and what is left to do. Holds no key. |
 | `next_steps` | What to do after the run. |
 
 ## oci-source-security-logs-tenancy
@@ -241,6 +257,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `service_logs_skipped` | Logs left out because one already exists: log group and name. One marked (switched off) collects nothing until somebody enables it. |
 | `connector_id` | Connector Hub connector OCID. |
 | `policies` | Policies created, by name. |
+| `policy_statements` | Every policy this stack created, with its statements word for word, for a review or to recreate by hand. |
 | `next_steps` | What is left to do by hand. |
 
 ## oci-source-shared-stream-hub
