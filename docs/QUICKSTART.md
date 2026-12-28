@@ -70,7 +70,7 @@ Then [route it](#4-route-it) and [verify](#verify).
 
 ### 1. Put the Abstract API key in OCI Vault
 
-In the OCI Console, open Vault, Secrets, **Create secret**. Pick the compartment, vault and encryption key, choose **Manual
+In the OCI Console, open Identity & Security, Secret Management, **Create secret**. Pick the compartment, vault and encryption key, choose **Manual
 secret generation**, leave the content as plain text and paste the API key
 ([Oracle](https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm)).
 
@@ -96,9 +96,10 @@ Fields appear only when a choice needs them, and each one says what it does, whe
 
 ### 3. Plan, then apply
 
-Run **Plan** and read it. It adds 8 resources, one per service log and three for the alarms, and changes and destroys none. The output
+On the review page OCI has ticked **Run apply**: untick it, then press **Create**. On the stack's page choose **Actions**, **Plan**, and read the job's log. It adds 8 resources, one per service log and three for the alarms, and changes and destroys none. The output
 `service_logs_skipped` lists resources that already have their log: OCI allows one per resource and category, so those stay where they
-are, and Abstract reads them there. Then run **Apply** and choose that plan.
+are, and Abstract reads them there. Then choose **Actions**, **Apply**, and set
+**Apply job plan resolution** to that plan instead of **Automatically approved**.
 
 The last resource waits until OCI accepts the new key everywhere. It took two and a half and five and a half minutes in our two tests, and gives up
 after 15. "Not ready yet, trying again" in the log is normal.
@@ -145,7 +146,8 @@ Without it, add an API key to the user in the OCI Console after the apply, and d
 ## The handover sheet
 
 Every run ends with one sheet of plain text, without any key. The guided setup prints it and saves it as `abstract-handover.txt`;
-`python3 setup.py --handover` prints it again. Resource Manager shows it on the stack's Application information tab.
+`python3 setup.py --handover` prints it again. In Resource Manager, open the stack's Application Information tab and press
+**Copy** beside Handover sheet: the page shows only its first words.
 
 | Part | Holds |
 |---|---|
@@ -164,9 +166,9 @@ Work on the **same** stack or folder. A second stack with the same names does no
 | You want | Guided setup | Resource Manager | Terraform |
 |---|---|---|---|
 | Log new networks, buckets and so on | Run it again, press Enter through your answers | Plan, Apply | Plan, apply |
-| Another compartment, source kind or alarm | Run it again and change that answer | Edit stack, change it, Plan, Apply | Change the variable |
+| Another compartment, source kind or alarm | Run it again and change that answer | **Edit** on the stack's page, change it, Plan, Apply | Change the variable |
 | Another source in the configuration, or other log groups | Answer **Overwrite** when it finds the name | Set "If that name is in Abstract already" to `update` | `when_configuration_exists = "update"` |
-| The newest version of the templates | `git pull`, then run it again | Edit stack, upload the new zip | Raise the version |
+| The newest version of the templates | `git pull`, then run it again | **Edit** on the stack's page, upload the new zip | Raise the version |
 | Another region | Run it in a second folder, and choose that the tenancy is in Abstract already | A new stack, `connected` in section 1 and `existing` in section 7 | `abstract_setup = "connected"`, `identity = "existing"`, `create_policies = false` |
 | Another tenancy | Run it there, with its own configuration name | The same | The same |
 

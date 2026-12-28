@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2
+
+Wording only. A stack made with 1.1.1 needs no change.
+
+- The instructions follow the OCI Console as it is: OCI ticks **Run apply** on the review page, so untick it; Plan and Apply are under
+  **Actions**; an apply uses the plan you read only when you set **Apply job plan resolution** to it.
+- Where to create the secret, and how to copy the whole handover sheet from Application Information.
+- When `setup.py` stops at existing objects, it says which answers help. Policy names are fixed.
+
 ## 1.1.1
 
 **Upload this version before you apply an earlier one again.** When a logged resource was in another compartment than the stack's log group,

@@ -4,12 +4,12 @@
 title: "Abstract Security - quick start"
 description: "Connects this Oracle Cloud tenancy to Abstract Security in one run: a read-only identity, the service logs, the configurations in Abstract, and optional streaming and alarms. Works with or without an Abstract API key."
 informationalText: "Read the plan before you apply. It names every log, policy and configuration, and marks anything it would delete or replace. The signing key made during the apply is not kept in this stack."
-instructions: "FIRST RUN: 1. Section 1: choose who does the Abstract side. For automatic, first store an Abstract API key as a secret in OCI Vault. 2. Section 2: region and compartment. 3. Section 3: which resources to log. 4. Leave the rest as it is, or read each description. 5. Plan, read it, Apply. The apply can wait up to 15 minutes for OCI to accept the new signing key. 6. Open the output Handover sheet: it lists what was made, and every value to copy when you do the Abstract side by hand. TO CHANGE OR ADD SOMETHING LATER: edit THIS stack (Edit stack, change the answers, Plan, Apply). Do not create a second stack with the same names: it does not know what the first one made."
+instructions: "FIRST RUN: 1. Section 1: choose who does the Abstract side. For automatic, first store an Abstract API key as a secret in OCI Vault. 2. Section 2: region and compartment. 3. Section 3: which resources to log. 4. Leave the rest as it is, or read each description. 5. On the review page untick Run apply, then Create. 6. Actions, Plan, and read its log. 7. Actions, Apply, and set Apply job plan resolution to that plan. The apply can wait up to 15 minutes for OCI to accept the new signing key. 8. On the Application Information tab press Copy beside Handover sheet: it lists what was made, and every value to copy when you do the Abstract side by hand. TO CHANGE OR ADD SOMETHING LATER: edit THIS stack (Edit on its page, change the answers, Plan, Apply). Do not create a second stack with the same names: it does not know what the first one made."
 troubleshooting: "ALREADY EXISTS: another stack or person made something with that name. For the group and user, use other names or choose existing in section 7. Policy names are fixed: choose the other policy layout, or untick Create the read-only policies when the group has them. For the log group, choose another compartment. To take existing objects over, run setup.py --stack in Cloud Shell. NOT AUTHORIZED: the person who applies needs the permissions listed in the README. KEY REFUSED: apply again after some minutes. OTHER ERRORS: the apply log names the reason. Fix it and apply again: only what is missing runs."
 stackDescription: "Abstract Security: read-only access, service logs, configurations and alarms for this tenancy. Edit this stack to change or add something."
 logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261228.2"
+version: "20261228.3"
 locale: "en"
 
 variableGroups:
@@ -124,7 +124,7 @@ variables:
   abstract_api_key_secret_ocid:
     type: oci:kms:secret:id
     title: "Vault secret that holds the Abstract API key"
-    description: "Needed for automatic. In Abstract, create an API key that expires in a day. In OCI open Identity & Security, Vault, and store it as a plain-text secret. This stack keeps only the secret's OCID, never the key. Delete both after the run. <a href='https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm'>How to create a secret</a>"
+    description: "Needed for automatic. In Abstract, create an API key that expires in a day. In OCI open Identity & Security, Secret Management, and store it as a plain-text secret. This stack keeps only the secret's OCID, never the key. Delete both after the run. <a href='https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm'>How to create a secret</a>"
     dependsOn:
       compartmentId: ${secret_compartment_ocid}
     required: false

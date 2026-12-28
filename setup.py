@@ -618,7 +618,7 @@ def take_over(plan, oci, home):
         print("  Taking over means that this stack manages them from now on: it changes them to match the plan, and would delete them if you\n"
               "  destroy the stack. Do not take over what another stack still manages.")
         if not pick("What now", [(True, "Take them over, and show the plan again"), (False, "Stop, and choose other names")], 0 if take_over.agreed and all(x[3] for x in found) else 1):
-            raise Stop("Nothing was created. Run setup.py again and choose other names, or use the existing group and user.")
+            raise Stop("Nothing was created. Run setup.py again and answer differently: other group and user names or the existing ones, the other policy layout (policy names are fixed), another compartment for the log group.")
     with open(HERE / "adopt.tf", "a") as f:
         if not f.tell():
             f.write(ADOPT + " Made again by each run, and gone after the apply.\n")
@@ -648,7 +648,7 @@ def losses(plan):
 def handover(tf, env=None):
     p = subprocess.run([tf, "output", "-no-color", "-raw", "handover"], cwd=HERE, capture_output=True, text=True, env=env)
     if p.returncode or not p.stdout.strip():
-        raise Stop("There is no handover sheet yet: it is written by the first apply. For a Resource Manager stack, open the stack's Application information tab.")
+        raise Stop("There is no handover sheet yet: it is written by the first apply. For a Resource Manager stack, open the stack's Application Information tab and press Copy beside Handover sheet.")
     path = HERE / "abstract-handover.txt"
     path.write_text(p.stdout + "\n")
     path.chmod(0o600)
@@ -782,7 +782,7 @@ def resource_manager(oci, v, tenancy, seen, stack):
             print(f"    {how}: {address}")
     if (HERE / "adopt.tf").exists():
         print("  After the apply, run setup.py --stack once more before you change this stack in the Console: it takes the import list out again.")
-    print("  Read the plan there, then choose Apply and that plan. The handover sheet appears on the stack's Application information tab.")
+    print("  Read the plan there, then Actions, Apply, and set Apply job plan resolution to that plan. The handover sheet is on the stack's Application Information tab: press Copy beside it.")
 
 
 def main():

@@ -18,7 +18,8 @@ templates also need an Abstract API key: make one that expires in a day and dele
 
 [![Open in Code Editor](https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png)](https://cloud.oracle.com/?region=home&cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&cs_branch=main&cs_readme_path=README.md&cs_open_ce=true)
 
-The link opens the OCI Console with this repository cloned. Or open Cloud Shell yourself:
+The link opens the OCI Console with this repository cloned. Or open Cloud Shell yourself: the Developer tools icon at the top right,
+**Cloud Shell**. The first time, it asks whether to run a tutorial: type `N`.
 
 ```bash
 git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
@@ -41,7 +42,8 @@ python3 setup.py
 ## Deploy to Oracle Cloud button
 
 The buttons are in the [quick start's README](../README.md) and on each template's page. A button opens Resource Manager's Create stack
-page with that template loaded. Leave **Run apply** unticked, create the stack, run **Plan**, read it, then **Apply** that plan.
+page with that template loaded. OCI ticks **Run apply** on the review page: untick it and create the stack. Then **Actions**,
+**Plan**, read it, and **Actions**, **Apply** with that plan under **Apply job plan resolution**.
 
 The quick start and connect forms ask for the Abstract API key as a **secret in OCI Vault**, never as text: Resource Manager keeps
 stack variables.

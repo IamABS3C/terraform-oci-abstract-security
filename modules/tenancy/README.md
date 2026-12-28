@@ -231,8 +231,8 @@ terraform output abstract_form
 ## Run it from OCI Resource Manager
 
 Use the button at the top. Or upload the zip yourself: Resource Manager, Stacks, Create stack, My configuration, .Zip file. The
-"Service logs" section of the form takes the bulk compartments and switches. Plan, then Apply. The stack's Application information tab
-shows the values for the Abstract form.
+"Service logs" section of the form takes the bulk compartments and switches. Untick **Run apply** on the review page, then Actions, Plan, and Actions, Apply with
+that plan. The stack's Application Information tab holds the values for the Abstract form.
 
 Resource Manager signs in as you, so leave `config_file_profile` empty. Resource Manager fetches
 `hashicorp/time` from the Terraform Registry, which Oracle documents for new stacks
