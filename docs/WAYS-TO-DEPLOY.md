@@ -27,13 +27,13 @@ cd terraform-oci-abstract-security
 python3 setup.py
 ```
 
-`setup.py` counts what your tenancy has, explains each choice and suggests an answer. It only reads until you type `yes`; if you choose
-Resource Manager, a yes makes the stack and its plan, and you apply in the Console. Run it again to
+`setup.py` counts what your tenancy has, explains each choice and suggests an answer. Run here, it only reads until you type `yes`; if you choose
+Resource Manager, `y` or Enter makes the stack and its plan, and you apply in the Console. Run it again to
 [change or add something](QUICKSTART.md#change-it-add-to-it-or-use-it-again).
 
 | Option | Does |
 |---|---|
-| `--plan-only` | Asks, plans, stops |
+| `--plan-only` | Asks, plans, stops. If you choose to change an earlier Resource Manager stack, it updates that stack and plans it there |
 | `--answers-only` | Asks, writes `terraform.tfvars`, stops |
 | `--stack` | Creates a Resource Manager stack from the answers, or changes the one it finds, and plans it there. You press Apply in the Console |
 | `--handover` | Prints the [handover sheet](QUICKSTART.md#the-handover-sheet) of the last run |
@@ -66,7 +66,7 @@ My configuration, .Zip file. `SHA256SUMS` in the release lets you check it.
 
 ## OCI CLI
 
-`python3 setup.py --stack` makes or changes the stack and plans it for you. By hand, put the form's values in a JSON file, all as text:
+`python3 setup.py --stack` makes or changes the stack and plans it for you. By hand, save the form's values as `variables.json`, all as text:
 
 ```json
 {
@@ -81,6 +81,7 @@ My configuration, .Zip file. `SHA256SUMS` in the release lets you check it.
 ```
 
 ```bash
+curl -LO https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip
 stack=$(oci resource-manager stack create --compartment-id <compartment_ocid> --terraform-version 1.5.x \
   --display-name "Abstract Security quick start" --config-source oci-quickstart-security-logs-tenancy.zip \
   --variables file://variables.json --query data.id --raw-output)
@@ -96,7 +97,7 @@ variables stay.
 
 ```hcl
 module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.0"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.1"
 
   abstract_account_id = "<Abstract account ID>"
   tenancy_ocid        = var.tenancy_ocid
@@ -107,8 +108,9 @@ module "abstract" {
 }
 ```
 
-Set `ABSTRACT_API_KEY` in the environment of the run. One template alone: add its folder, for example
-`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.0`.
+Set `ABSTRACT_API_KEY` in the environment of the run. To see the handover sheet, add `output "handover" { value = module.abstract.handover }` and run
+`terraform output -raw handover`. One template alone: add its folder, for example
+`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.1`.
 
 | Module | Folder | For |
 |---|---|---|

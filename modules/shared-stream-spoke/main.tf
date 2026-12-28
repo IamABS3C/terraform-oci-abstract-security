@@ -11,7 +11,7 @@ locals {
   compartment_id = var.compartment_ocid != "" ? var.compartment_ocid : var.tenancy_ocid
   tags           = merge({ "abstract-security" = "shared-stream" }, var.freeform_tags)
   service_logs = merge(var.service_logs, {
-    for k, v in(var.service_logs_json != "" ? jsondecode(var.service_logs_json) : {}) : k => {
+    for k, v in jsondecode(var.service_logs_json != "" ? var.service_logs_json : "{}") : k => {
       service        = v.service, resource = v.resource, category = v.category
       compartment_id = try(v.compartment_id, null), parameters = try(v.parameters, null)
     }

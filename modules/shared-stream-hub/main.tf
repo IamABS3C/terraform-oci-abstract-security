@@ -15,7 +15,7 @@ locals {
   scope          = local.compartment_id == var.tenancy_ocid ? "tenancy" : "compartment id ${local.compartment_id}"
   tags           = merge({ "abstract-security" = "shared-stream" }, var.freeform_tags)
   sources = merge(var.source_tenancies, {
-    for k, v in(var.source_tenancies_json != "" ? jsondecode(var.source_tenancies_json) : {}) : k => {
+    for k, v in jsondecode(var.source_tenancies_json != "" ? var.source_tenancies_json : "{}") : k => {
       tenancy_ocid = v.tenancy_ocid, connector_compartment_ocid = try(v.connector_compartment_ocid, "")
     }
   })
@@ -49,6 +49,6 @@ resource "oci_identity_policy" "reader" {
   compartment_id = local.compartment_id
   name           = "AbstractSecuritySharedStreamRead-${var.region}"
   description    = "Abstract Security: read messages from the shared stream"
-  statements     = ["Allow group ${var.group_name} to use stream-pull in ${local.scope} where target.stream.id='${oci_streaming_stream.shared.id}'"]
+  statements     = ["Allow group ${can(regex("^[\\w.-]+$", var.group_name)) ? var.group_name : "'${var.group_name}'"} to use stream-pull in ${local.scope} where target.stream.id='${oci_streaming_stream.shared.id}'"]
   freeform_tags  = local.tags
 }

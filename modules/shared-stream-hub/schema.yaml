@@ -1,7 +1,7 @@
 # OCI Resource Manager form for this Terraform module.
 title: "Abstract Security - shared stream (hub)"
 description: "One stream that connectors in other tenancies of your organization write busy service logs to, with the policies that let them in."
-informationalText: "For several tenancies with busy logs. With one tenancy, use the streaming option of the quick start. Read the plan before you apply. It marks anything it would delete or replace."
+informationalText: "For several tenancies with busy logs. With one tenancy, use the streaming option of the quick start. On the review page untick Run apply. Read the plan before you apply. It marks anything it would delete or replace."
 instructions: "1. Run this in the tenancy that owns the stream. 2. List each source tenancy in the JSON field. 3. Apply, then copy the two outputs into the spoke stack of each source tenancy. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
 troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs."
 stackDescription: "One stream that connectors in other tenancies of your organization write busy service logs to, with the policies that let them in."

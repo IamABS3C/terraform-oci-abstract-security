@@ -72,7 +72,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `alarm_service_logs_silent` | `true` | Pulled sources | Alarm when no service log writes to the pulled log group. Turn off in a region with little traffic. |
 | `service_logs_silent_hours` | `6` | Pulled sources | Hours of silence before the service log alarm fires, 1 to 12. |
 | `log_group_name` | `"abstract-security"` | Pulled sources | Name of the pulled log group. abstract-security* matches several. |
-| `watch_streaming` | `false` | Streaming | Add the Connector Hub and Streaming alarms. Tick it only in a region where the collector template ran with enable_streaming. |
+| `watch_streaming` | `false` | Streaming | Add the Connector Hub and Streaming alarms. Tick it only in a region where the tenancy template ran with enable_streaming. |
 | `connector_name_pattern` | `"abstract-security*"` | Streaming | Connectors to watch, by name; * matches anything. |
 | `connector_lag_minutes` | `30` | Streaming | Age in minutes of the newest delivered record before the connector counts as behind. |
 | `stream_retention_hours` | `24` | Streaming | Retention of the stream, quoted in the alert text. |
@@ -132,7 +132,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `flow_capture_filter_ocid` | `""` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | Capture filter applied to every flow log this stack makes, to sample or drop traffic before it is written. Empty = every flow. |
 | `log_retention_days` | `30` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | Days OCI keeps each service log: 30, 60, 90, 120, 150 or 180. |
 | `more_service_logs_json` | `""` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | Service logs of other kinds, as a JSON object: {"name": {"service": "filestorage", "resource": "<OCID>", "category": "nfslogs"}}. |
-| `cloud_guard` | `"auto"` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out. |
+| `cloud_guard` | `"auto"` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out. Once this stack has enabled it, leave it on enable: auto or off then deletes the root target, and Cloud Guard stops detecting. |
 | `data_safe` | `"auto"` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | auto = collect it when Data Safe is enabled in this region. on = collect it anyway. off = leave it out. |
 | `collect_vulnerability_scanning` | `true` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | Vulnerability Scanning results. Returns nothing until a scan recipe and target exist. |
 | `scan_hosts` | `false` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | Also create a daily host scan recipe and target, with the policy the scanning service needs. |
@@ -243,7 +243,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `stream_retention_hours` | `24` | OCI Streaming (billed; only for logs too busy to pull) | Stream retention, 24 to 168 hours. Cannot change after creation. |
 | `connector_filter` | `""` | OCI Streaming (billed; only for logs too busy to pull) | Optional Connector Hub log filter for the main stream: only records that match are sent, for example data.action = 'REJECT'. Empty = every record. A record that is filtered out never reaches Abstract. |
 | `extra_streams` | `{}` | CLI only, or filled in for you | More streams, each with its own log group, connector and Connector Hub policy, keyed by a short name (lower case, digits, hyphens).<br>Point a service log at one with log_group = "<key>". Each entry:<br>partitions      1 by default; cannot change after creation<br>retention_hours 24 to 168, 24 by default; cannot change after creation<br>filter          optional Connector Hub log filter for this stream only<br>Needs enable_streaming. |
-| `enable_cloud_guard` | `false` | Cloud Guard (tenancy-wide) | Enable Cloud Guard for the tenancy. A tenancy-wide decision; leave false if it is already enabled. |
+| `enable_cloud_guard` | `false` | Cloud Guard (tenancy-wide) | Enable Cloud Guard for the tenancy. A tenancy-wide decision; leave false if it is already enabled. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting. |
 | `cloud_guard_reporting_region` | `""` | Cloud Guard (tenancy-wide) | Cloud Guard reporting region. Empty = the home region. Cannot be changed later without disabling Cloud Guard. |
 | `cloud_guard_create_root_target` | `true` | Cloud Guard (tenancy-wide) | With enable_cloud_guard: create the root compartment target with the three Oracle-managed detector recipes. |
 | `enable_vss_scanning` | `false` | Vulnerability Scanning | Create a host scan recipe and a target for one compartment in this region, plus the scanning service policy. |

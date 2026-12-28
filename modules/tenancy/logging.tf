@@ -7,7 +7,7 @@ locals {
   # Service logs from the typed variable (CLI) and from the JSON text variable (Resource Manager).
   service_logs = merge(
     var.service_logs,
-    { for k, v in(var.service_logs_json != "" ? jsondecode(var.service_logs_json) : {}) : k => {
+    { for k, v in jsondecode(var.service_logs_json != "" ? var.service_logs_json : "{}") : k => {
       service        = v.service
       resource       = v.resource
       category       = v.category
@@ -71,7 +71,11 @@ locals {
     v.service != "flowlogs" || !alltrue([for s in lookup(local.vcn_subnets, v.resource, ["none"]) : contains(keys(local.flow_logged), s)]) ? [] :
     flatten([for s in lookup(local.vcn_subnets, v.resource, []) : local.flow_logged[s]]),
   )) }
-  all_logs = merge({ for k, v in local.bulk_logs : k => v if length(local.skipped_logs[k]) == 0 }, local.service_logs)
+  # A log named in the JSON text wins over the same one found in bulk. Only the JSON is compared: a resource in
+  # var.service_logs may not exist yet, and keys that depend on it cannot be planned.
+  named_logs = [for v in values(jsondecode(var.service_logs_json != "" ? var.service_logs_json : "{}")) : "${v.service}/${v.resource}/${v.category}"]
+  all_logs = merge({ for k, v in local.bulk_logs : k => v
+  if length(local.skipped_logs[k]) == 0 && !contains(local.named_logs, "${v.service}/${v.resource}/${v.category}") }, local.service_logs)
 
   # log_group_layout = "by_service". The groups follow the switches, not what was found, so a short listing can never
   # remove a group that still holds logs.

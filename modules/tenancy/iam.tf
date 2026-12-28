@@ -7,8 +7,8 @@
 # identity_domain_name = "<domain>"; this module then creates only the policies.
 
 locals {
-  # Policy subject. A group outside the Default domain must be domain-qualified.
-  group_ref = var.identity_domain_name != "" && var.identity_domain_name != "Default" ? "'${var.identity_domain_name}'/'${var.group_name}'" : var.group_name
+  # Policy subject. A group outside the Default domain must be domain-qualified. A name with a space needs quotes.
+  group_ref = var.identity_domain_name != "" && var.identity_domain_name != "Default" ? "'${var.identity_domain_name}'/'${var.group_name}'" : can(regex("^[\\w.-]+$", var.group_name)) ? var.group_name : "'${var.group_name}'"
 
   # Every read line the collector uses, grouped by source. Each line is read-only; a source the
   # tenancy does not use simply returns nothing. The order is the order in AbstractSecurityPolicy.

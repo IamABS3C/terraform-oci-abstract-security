@@ -41,7 +41,7 @@ OCI answers 404 both for "not authorized" and for "not found".
 
 ## Keys
 
-- The customer creates the key in the Console and gives the private half to Abstract only through the form or an agreed
+- You create the key in the Console and give the private half to Abstract only through the form or an agreed
   secure transfer. No template accepts a private key.
 - Or the [connect template](../modules/connect/), alone or inside the
   [quick start](QUICKSTART.md), makes the key and hands it to Abstract. In Resource Manager that happens on Oracle's job

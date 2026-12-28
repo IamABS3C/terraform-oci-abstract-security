@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.1
+
+Fixes only. A stack made with 1.1.1 or later needs only the new zip: nothing changes in it, unless its group has a space or another special character in
+its name. The plan then shows its policies updated, with the name in quotes.
+
+- **A full Abstract account stops the run at once.** An account has a limit on active sources. The run used to wait up to 15 minutes and say `Not ready yet`; now it
+  names the limit and says what to do. Configurations already created stay, and the next run makes the rest.
+- **No double collection beside a stream.** A new configuration that would pull the log group a stream already brings is now refused.
+- **Other kinds of service log (JSON).** An entry for a log the stack also finds by itself replaces that one: OCI allows only one, so the apply used to stop. Entries with and
+  without `parameters` can be mixed.
+- **Group names with a space** are quoted in the policies.
+- **Cloud Guard.** The form now warns: once the stack has enabled it, going back to `auto` or `off` deletes its root target.
+- The form and the pages say where to untick **Run apply**, and that the new source must be connected in Pipelines. Steps that were missing from the by-hand routes are there.
+
 ## 1.3.0
 
 You can type the Abstract API key into the form. A stack made with 1.1.1 or later needs only the new zip: nothing changes until you choose something new.

@@ -65,8 +65,11 @@ cd terraform-oci-abstract-security
 python3 setup.py
 ```
 
-Press Enter to take the answer in brackets. It asks in this order: Abstract, service logs, more sources, access, alarms. Your answers are saved
-without the key, so you can stop with Ctrl+C and start again.
+Press Enter to take the answer in brackets. It asks in this order: Abstract, service logs, more sources, access, alarms. Your answers are saved,
+without the key, after the last question. If you stop with Ctrl+C before that, you answer them again.
+
+Do not just press Enter at two questions: **Compartment for the log groups** (Enter takes the root compartment) and **Mail someone when collection
+stops** (Enter means no).
 
 ### Form
 
@@ -99,7 +102,7 @@ read the secret (`read secret-bundles`); tenancy administrators have it.
 
 | | Guided setup | Form |
 |---|---|---|
-| See the plan | It is shown after the last question | **Actions**, **Plan**, then open the job's log |
+| See the plan | After the last question it asks where Terraform should run. Take **Here, now**: the plan is then shown | **Actions**, **Plan**, then open the job's log |
 | Go ahead | Type `yes` | **Actions**, **Apply**, and set **Apply job plan resolution** to that plan |
 
 Read these in the plan:
@@ -119,9 +122,11 @@ again, and create the configuration from the handover sheet.
 
 ## Step 7. Send the events somewhere
 
-In Abstract, open **Pipelines**, find `OCI - Pull` in the Source column, and drag its arrow to each destination. Without this step nothing arrives.
+If you chose `manual`, first create the configuration. Open the handover sheet (guided setup: `abstract-handover.txt`; form: the stack's **Application
+Information** tab, **Copy** beside Handover sheet) and follow its last part, To do, in order. It starts with adding an API key to the OCI user, unless you gave a
+public key. Part 1 has each field of the form with its value.
 
-If you chose `manual`, first create the configuration: the handover sheet lists each field of the form with its value.
+In Abstract, open **Pipelines**, find `OCI - Pull` in the Source column, and drag its arrow to each destination. Without this step nothing arrives.
 
 ## Step 8. Check that it works
 

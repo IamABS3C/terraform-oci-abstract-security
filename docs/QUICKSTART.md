@@ -22,13 +22,14 @@ A, B and C run the same [quick start stack](../README.md). More ways, with comma
 [WAYS-TO-DEPLOY.md](WAYS-TO-DEPLOY.md).
 
 **What has been run.** The stack was applied with Terraform in a test tenancy on 2026-12-27: group, user, policies, log group, signing key, one
-configuration, one bucket's service log, and two alarms with an email subscription. Several configurations, streaming, mail on network or Cloud Guard
+configuration, one bucket's service log, and two alarms with an email subscription. Streaming, mail on network or Cloud Guard
 changes, Cloud Guard and host scanning were planned there and not applied. In Resource Manager it was applied on 2026-12-28
 with the Abstract side set to `manual`: group, user, policies, log group and one bucket's service log. That copy differed from the
-released zip only in its policy names, because the tenancy had policies with the fixed names already.
-Updating a configuration was run on 2026-12-28 with the guided setup: from two sources to six, with a new signing key, and nothing else about it changed.
+1.1.0 zip only in its policy names, because the tenancy had policies with the fixed names already.
+Updating a configuration was run on 2026-12-28 with the guided setup: from two sources to six, with a new signing key, and nothing else about it changed. It collects with the new key.
 A key given as `typed_here` created a real configuration on 2026-12-28 with the connect template and Terraform 1.5, in an Abstract test account: it took 6.5 minutes,
-and Audit events and service logs arrived. Creating the configuration has run from Terraform and from the script, and not yet inside Resource Manager.
+and Audit events and service logs arrived. The same day `by_source` created six configurations, one per source, with one signing key, and each one
+collected. It took 12 minutes, almost four of them waiting because the test account had reached its limit of 50 active sources. Creating the configuration has run from Terraform and from the script, and not yet inside Resource Manager.
 The form was gone through in the Console and not submitted; compartments to leave out, the stream filter and
 a group picked from the list were planned in the test tenancy, not applied.
 Read the plan before you apply.
@@ -81,10 +82,10 @@ python3 setup.py
 | 3. More sources | Whether Cloud Guard is on; scan targets, databases and bastions found | Which to collect, how far back to read |
 | 4. Access | Groups, users and policies already there, and which of them this stack made | New ones, existing ones as they are, or take the existing ones over; names, one policy or one per source |
 | 5. Alarms | | Mail when collection stops, or when access, networks or Cloud Guard problems change |
-| Run | The full plan, what we recommend for this tenancy, and by name anything it would delete or replace | Here or in Resource Manager. Nothing is created until you type `yes`; deleting needs the word `delete` first |
+| Run | The full plan, what we recommend for this tenancy, and by name anything it would delete or replace | Here or in Resource Manager. Here, nothing is created until you type `yes`; deleting needs the word `delete` first |
 | Result | The [handover sheet](#the-handover-sheet) | |
 
-Nothing is created until you type `yes`. If you choose Resource Manager at the end, the key must be [in OCI Vault first](#put-the-abstract-api-key-in-oci-vault); a yes
+Run here, nothing is created until you type `yes`. If you choose Resource Manager at the end, the key must be [in OCI Vault first](#put-the-abstract-api-key-in-oci-vault); `y` or Enter
 then makes the stack and its plan, removals are only listed, and you apply in the Console.
 
 Press Enter to take a suggested answer. The answers are saved in `terraform.tfvars`, without the key. `python3 setup.py --help` lists
@@ -142,14 +143,14 @@ Fields appear only when a choice needs them, and each one says what it does, whe
 
 ### 3. Plan, then apply
 
-On the review page untick **Run apply** if it is ticked (OCI ticks it when you come from the button), then press **Create**. On the stack's page choose **Actions**, **Plan**, and read the job's log. With `automatic` and one policy it adds 8 resources, one per service log, and with alarms four more and one for each further address, and changes and destroys none. The end of the
+On the review page untick **Run apply** if it is ticked (OCI ticks it when you come from the button), then press **Create**. On the stack's page choose **Actions**, **Plan**, and read the job's log. With `automatic` and one policy the plan adds 8 resources, plus one for each service log. Alarms add four more, plus one for each further address. It changes and destroys nothing. The end of the
 log lists `recommendations` for this tenancy, and `compartments_covered` by full path: check that none is missing. The output
 `service_logs_skipped` lists resources that already have their log: OCI allows one per resource and category, so those stay where they
 are, and Abstract reads them there. Then choose **Actions**, **Apply**, and set
 **Apply job plan resolution** to that plan instead of **Automatically approved**.
 
-The last resource waits until OCI accepts the new key everywhere. It took two and a half and five and a half minutes in our two tests, and gives up
-after 15. "Not ready yet, trying again" in the log is normal.
+The last resource waits until OCI accepts the new key everywhere. One configuration took between two and a half and seven
+minutes in our tests. The run tries for up to 15 minutes for each configuration. "Not ready yet, trying again" in the log is normal.
 
 ### 4. Route it
 
@@ -163,6 +164,8 @@ Continue at [Verify](#verify). Then delete the Abstract API key in Abstract, and
 ## C. Terraform
 
 ```bash
+git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
+cd terraform-oci-abstract-security
 cp terraform.tfvars.example terraform.tfvars              # fill in; remove config_file_profile in Cloud Shell
 read -rs ABSTRACT_API_KEY && export ABSTRACT_API_KEY      # paste the key, then Enter; nothing is shown
 terraform init
@@ -183,9 +186,13 @@ Choose `manual` in step 1 (`abstract_setup = "manual"`). The stack does the OCI 
 To have the key's fingerprint on the sheet as well, make the signing key first and give the stack the **public** file:
 
 ```bash
+cd ~
 openssl genrsa -out abstract-oci-key.pem 2048
 openssl rsa -in abstract-oci-key.pem -pubout -out abstract-oci-public.pem
 ```
+
+The guided setup asks for its path: `~/abstract-oci-public.pem`. In the form, paste the file's contents into **PUBLIC signing key**, step 7. With Terraform, before every
+plan and apply: `export TF_VAR_api_public_key_pem="$(cat ~/abstract-oci-public.pem)"`.
 
 Without it, add an API key to the user in the OCI Console after the apply, and download the private file there. Then continue at
 [Abstract](#abstract) and delete the private file when the configuration works.
@@ -216,12 +223,12 @@ Work on the **same** stack or folder. A second stack with the same names does no
 | Log new networks, buckets and so on | Run it again, press Enter through your answers | Plan, Apply | Plan, apply |
 | Another compartment, source kind or alarm | Run it again and change that answer | **Edit** on the stack's page, change it, Plan, Apply | Change the variable |
 | Another source in the configuration, or other log groups | Answer **Overwrite** when it finds the name | Set "If that name is in Abstract already" to `update` | `when_configuration_exists = "update"` |
-| The newest version of the templates | `git pull`, then run it again | **Edit** on the stack's page, upload the new zip | Raise the version |
+| The newest version of the templates | `git pull`, then run it again | **Edit** on the stack's page, upload the new zip | `git pull`, or raise `ref` in a module block, then `terraform init -upgrade`, plan, apply |
 | Another region | Run it in a second folder, and choose that the tenancy is in Abstract already | A new stack, `connected` in step 1 and `existing` in step 7, **Create the read-only policies** off | `abstract_setup = "connected"`, `identity = "existing"`, `create_policies = false` |
 | Another tenancy | Run it there, with its own configuration name | The same | The same |
 
 **Another region with streaming or a host scan.** When it uses the same compartments as the first region, also turn off
-`create_compartment_policies`: the first stack made those policies. The handover sheet gives the new stream's OCID, to add in Abstract by hand.
+**Create the policies for streaming and the host scan** (`create_compartment_policies`): the first stack made those policies. The handover sheet gives the new stream's OCID, to add in Abstract by hand.
 
 **Streaming beside a configuration that exists.** Choose `update` as well. Left as it is, that configuration would pull the streamed logs a
 second time, so the run stops and says so.
@@ -333,6 +340,7 @@ In OCI, Logging, Audit, filter on the user `abstract-security`: its regular call
 | `Abstract did not accept the API key` | It was not copied whole, expired, or belongs to another account. No signing key was made. Make a new key, give it in step 1 (**Edit** the stack), and apply again |
 | `No answer from Abstract`, or 403 although the key is right | The run cannot reach Abstract. Run the [guided setup](#a-guided-setup) from a computer that can, or choose `manual`, apply again, and fill in the Abstract form from the [handover sheet](#the-handover-sheet). What was made in OCI stays |
 | Validation names Cloud Guard | Untick it, or enable Cloud Guard first |
+| `the Abstract account is full: … reached limit` | An Abstract account has a limit on active sources. In Abstract, switch off one that is no longer needed, then apply again: what was created stays, and the run makes the rest. Each configuration counts as one, so `single` needs the least room |
 | Still `Not ready yet` after 15 minutes | Read the reason in the log. The unused key was removed, so apply again |
 | `The OCI user already has three API keys` | Delete one that is not in use |
 | Configuration is active, no events | Check the route in Pipelines, then the configuration's execution log |

@@ -85,7 +85,7 @@ variable "log_group_name" {
 }
 
 variable "watch_streaming" {
-  description = "Add the Connector Hub and Streaming alarms. Tick it only in a region where the collector template ran with enable_streaming."
+  description = "Add the Connector Hub and Streaming alarms. Tick it only in a region where the tenancy template ran with enable_streaming."
   type        = bool
   default     = false
 }

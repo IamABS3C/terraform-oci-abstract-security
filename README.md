@@ -14,10 +14,10 @@ service logs it finds missing, and creates the configuration in Abstract.
 
 ## Quick start
 
-**First time? Follow the [tutorial](docs/TUTORIAL.md):** eight steps, from the two values you need to the first search.
+**First time? Follow the [tutorial](docs/TUTORIAL.md):** nine steps, from the two values you need to the first search and the clean-up.
 
-**Guided, in OCI Cloud Shell.** It counts what your tenancy has, explains each choice, and creates nothing until you type `yes`. If you let Resource Manager run it,
-it makes the stack and its plan, and you apply in the Console.
+**Guided, in OCI Cloud Shell.** It counts what your tenancy has, explains each choice, and run here it creates nothing until you type `yes`. If you let Resource Manager run it,
+Enter at the last question makes the stack and its plan, and you apply in the Console.
 
 ```bash
 git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
@@ -32,7 +32,7 @@ python3 setup.py
 1. In **Abstract**, copy your Vendor Account ID and make an API key that expires in a day.
 2. Sign in to **Oracle Cloud** as an administrator of the tenancy you want to connect, and have a shared mailbox ready.
 3. Press **Deploy to Oracle Cloud**. Paste the API key, or pick a Vault secret that holds it.
-4. Run **Plan**, read it, then **Apply**. The apply builds the OCI side and creates the integration's configuration in Abstract, switched on.
+4. On the review page untick **Run apply** and press **Create**. Run **Plan**, read it, then **Apply** that plan. The apply builds the OCI side and creates the integration's configuration in Abstract, switched on.
 5. In Abstract, connect the new source to your destinations, and delete the API key.
 
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip)
@@ -84,11 +84,13 @@ Abstract, and never kept in Terraform or in a file. [Every permission, and why](
 | | Applied in a test tenancy | Planned against one | Automated tests |
 |---|---|---|---|
 | Quick start: access, log group, key, one configuration, one service log, two alarms | Yes, with Terraform | Yes | Yes |
-| Quick start: several configurations, streaming, change notices, Cloud Guard, host scan | No | Yes | Yes |
-| Updating a configuration that is already in Abstract | Yes: sources and key replaced. A collection run after it has not been seen yet | Yes | Yes |
+| One configuration per source (`by_source`), six in one run | Yes, with the connect template and Terraform 1.5 | Yes | Yes |
+| Quick start: streaming, change notices, Cloud Guard, host scan | No | Yes | Yes |
+| Updating a configuration that is already in Abstract | Yes: sources and key replaced, and it collects with the new key | Yes | Yes |
 | Connect, with the API key given as `typed_here` | Yes, with Terraform 1.5: configuration created, events arrived | Yes | Yes |
 | Guided setup, `setup.py` | Yes, from a workstation. Inside OCI Cloud Shell up to the plan (`--plan-only`) | Yes | Yes |
-| Tenancy: access, service logs by name, a flow-log stream | Yes | Yes | Yes |
+| Tenancy: access, service logs found in a compartment, a flow-log stream | Yes | Yes | Yes |
+| Tenancy: one policy per source | Yes | Yes | Yes |
 | Tenancy: its other options | No | Yes | Yes |
 | Monitoring: alarms for pulled logs | Yes | Yes | Yes |
 | Monitoring: streaming alarms and change notices; shared stream hub and spoke | No | Yes | Yes |

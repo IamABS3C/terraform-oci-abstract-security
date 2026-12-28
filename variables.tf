@@ -267,7 +267,7 @@ variable "more_service_logs_json" {
 # ---------------------------------------------------------------- 4. More sources
 
 variable "cloud_guard" {
-  description = "auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out."
+  description = "auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out. Once this stack has enabled it, leave it on enable: auto or off then deletes the root target, and Cloud Guard stops detecting."
   type        = string
   default     = "auto"
   validation {

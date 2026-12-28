@@ -162,6 +162,8 @@ def twice(kept, todo):
             both = [LABELS[s] for s in SOURCES if s in (now.get("streams") or []) and s in new["streams"]]
             if new["stream_ocids"] and (pulls_streamed(now) or split(now.get("stream_ocids")) & split(new["stream_ocids"])):
                 both.append("the streamed logs")
+            elif split(now.get("stream_ocids")) and pulls_streamed(new):  # the other way round: a new pull beside a stream
+                both.append("the streamed logs (leave the log group abstract-security-stream out of the service log groups)")
             out += [(name, x) for x in both]
     return out
 
@@ -324,6 +326,10 @@ def connect(a):
                         break
                     maybe_created = not 400 <= status < 500
                     problem, final = f"Abstract did not {'update' if have else 'create'} {name}", status != 400
+                if status not in (200, 201) and "reached limit" in reason(body).lower():  # waiting cannot help
+                    one = "" if created or a.layout == "single" else ", or collect every source with one configuration (configuration_layout = single)"
+                    raise Stop(f"Abstract did not {'update' if have else 'create'} {name}, because the Abstract account is full: {reason(body)}. "
+                               f"In Abstract, switch off a source that is no longer needed{one}. Then run this again.")
                 if final or time.monotonic() + a.retry_seconds > end:
                     raise Stop(f"{problem} ({status}): {reason(body)}")
                 say(f"Not ready yet, trying again. A new key takes a few minutes to work everywhere. Reason: {reason(body)}")

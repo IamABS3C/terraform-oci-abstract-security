@@ -233,6 +233,13 @@ class Connect(unittest.TestCase):
                 self.go("--name", "N")
                 self.assertEqual(len(self.posts("/v2/configurations/")), 1)
 
+    def test_a_new_pull_never_reads_what_a_stream_brings_already(self):
+        self.have(name="N - streams", streams=[], stream_ocids="s1")
+        self.assertIn("abstract-security-stream", self.go("--name", "N", code=1))
+        self.assertEqual((self.oci("upload"), [f for *_, f in self.seen if f]), ([], []))
+        self.go("--name", "N", "--service-log-groups", "abstract-security")
+        self.assertEqual(len(self.posts("/v2/configurations/")), 1)
+
     def test_a_configuration_that_names_its_groups_gets_a_stream_beside_it(self):
         self.have(service_log_groups="abstract-security")
         self.go("--stream-ocids", "s1", "--service-log-groups", "abstract-security")
@@ -320,6 +327,26 @@ class Connect(unittest.TestCase):
         self.assertIn("OCI rejected the API key", out)
         self.assertIn("Created in Abstract", out)
         self.assertEqual((len(self.posts("/v2/configurations/")), len(self.oci("upload")), len(self.oci("delete"))), (2, 1, 0))
+
+    def test_a_full_account_stops_at_once_and_says_what_to_do(self):
+        """Seen on a real account: the fifth of six was refused, and waiting could not help."""
+        full = (400, {"detail": "User has reached limit of 50 for integrations"})
+        self.create = full
+        out = self.go("--layout", "by_source", code=1)
+        self.assertIn("limit of 50", out)
+        self.assertIn("switch off a source", out)
+        self.assertIn("configuration_layout = single", out)
+        self.assertNotIn("Not ready yet", out)
+        self.assertEqual((len(self.posts("/v2/configurations/")), len(self.oci("delete"))), (1, 1))
+        self.assertNotIn("configuration_layout", self.go(code=1))  # already one configuration
+
+    def test_a_full_account_halfway_keeps_what_was_made(self):
+        self.create = [(201, None), (400, {"detail": "User has reached limit of 50 for integrations"})]
+        out = self.go("--layout", "by_source", code=1)
+        self.assertIn("switch off a source", out)
+        self.assertNotIn("configuration_layout", out)  # one configuration would now collect the first source twice
+        self.assertIn("Run this again for the rest", out)
+        self.assertEqual(self.oci("delete"), [])
 
     def test_a_create_that_keeps_failing_stops_and_removes_the_key(self):
         self.create = (400, {"detail": "OCI rejected the API key"})

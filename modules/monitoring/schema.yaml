@@ -1,7 +1,7 @@
 # OCI Resource Manager form for this Terraform module.
 title: "Abstract Security - collection monitoring"
 description: "Mails you when log collection stops, a connector fails or a stream is not read, and, when chosen, when identities, networks or Cloud Guard problems change. Run it once per region."
-informationalText: "Nothing arrives until each address clicks the link in the confirmation mail from Oracle. Read the plan before you apply. It marks anything it would delete or replace."
+informationalText: "Nothing arrives until each address clicks the link in the confirmation mail from Oracle. On the review page untick Run apply. Read the plan before you apply. It marks anything it would delete or replace."
 instructions: "1. Choose the region and compartment. 2. Enter a team mailbox. 3. Keep the two alarms for pulled logs. 4. Tick the change notices you want, in one region only where the text says so. 5. Plan, Apply, and click the link in the mail. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
 troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs."
 stackDescription: "Mails you when log collection stops, a connector fails or a stream is not read, and, when chosen, when identities, networks or Cloud Guard problems change. Run it once per region."

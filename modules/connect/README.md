@@ -3,7 +3,7 @@
 <!-- deploy-button:begin -->
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-connect-abstract-tenancy.zip)
 
-The button opens OCI Resource Manager's Create stack page with this template's stack selected. Sign in to Oracle Cloud first, in the tenancy you want to connect, as an administrator. Then press the button, fill in the form, and run Plan and Apply.
+The button opens OCI Resource Manager's Create stack page with this template's stack selected. Sign in to Oracle Cloud first, in the tenancy you want to connect, as an administrator. Then press the button, fill in the form, untick **Run apply** on the review page and press **Create**. Run **Plan**, read it, and **Apply** that plan.
 <!-- deploy-button:end -->
 
 ## Before you press the button
@@ -14,7 +14,8 @@ Do these in order. The form cannot do the first two for you.
    expires in a day. Check that Connectors, Available shows **Oracle Cloud Infrastructure Security Logs**, marked **Global**.
 2. **Oracle Cloud.** Sign in to the [OCI Console](https://cloud.oracle.com) as an administrator and check, in the profile menu at the top right, that it is the tenancy
    you want to connect. Run the [tenancy template](../../modules/tenancy/) and keep its outputs.
-3. **Then press Deploy to Oracle Cloud** and paste the API key in step 1 of the form (`typed_here`), or pick a Vault secret that holds it (`vault_secret`).
+3. **Then press Deploy to Oracle Cloud** and paste the API key in step 1 of the form (`typed_here`), or pick a Vault secret that holds it (`vault_secret`). In step 3 of the form
+   untick **Cloud Guard problems and sightings** unless Cloud Guard is enabled in OCI.
 4. Untick **Run apply** on the review page, press **Create**, then run **Plan**, read it, and **Apply** that plan.
 5. In Abstract, open **Pipelines**, find the new configuration and connect it to your destinations.
 6. **Delete the API key in Abstract.** Resource Manager keeps a typed key in the stack and in each of its jobs.
@@ -24,7 +25,9 @@ fills in the form or carries a private key. Run the [tenancy template](../../mod
 
 **Status:** on 2026-12-27 the script created a configuration for all six sources in a test Abstract account, from a lab
 tenancy. OCI took five and a half minutes to accept the new key everywhere. Terraform applied it the same day inside the quick start. On
-2026-12-28 it updated the quick start's configuration (`when_configuration_exists = "update"`): six sources instead of two, a new key, nothing else changed. A Resource Manager plan succeeds, and its runner has Python, OpenSSL and a signed-in OCI CLI;
+2026-12-28 it updated the quick start's configuration (`when_configuration_exists = "update"`): six sources instead of two, a new key, nothing else changed.
+The same day Terraform 1.5 applied this template by itself twice: with a typed key (one configuration, 6.5 minutes), and with `by_source` (six configurations, one
+signing key). A Resource Manager plan succeeds, and its runner has Python, OpenSSL and a signed-in OCI CLI;
 no apply has run there. Nothing set up yet? The [quick start](../../README.md) does both sides.
 
 ![Connect template](../../docs/images/connect-template.png)
@@ -60,13 +63,15 @@ in a day, and delete it when the configuration is running.
 Nothing to install, and Cloud Shell is signed in as you.
 
 ```bash
+git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
+cd terraform-oci-abstract-security/modules/connect
 read -rs ABSTRACT_API_KEY && export ABSTRACT_API_KEY      # paste the key, then Enter; nothing is shown
 python3 abstract_connect.py --vendor-account-id <Abstract account ID> --name "<tenancy name>" \
   --tenancy-ocid <tenancy_ocid> --user-ocid <user_ocid> --home-region <home_region>
 unset ABSTRACT_API_KEY
 ```
 
-The three OCI values are outputs of the tenancy template. `python3 abstract_connect.py --help` lists the rest.
+The three OCI values are outputs of the tenancy template. Cloud Guard not enabled? Add `--sources audit,service_logs`, or the validation fails. `python3 abstract_connect.py --help` lists the rest.
 
 ## Run it with Terraform
 

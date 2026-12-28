@@ -372,7 +372,7 @@ variable "extra_streams" {
 # ---------------------------------------------------------------- Cloud Guard (tenancy-wide, default off)
 
 variable "enable_cloud_guard" {
-  description = "Enable Cloud Guard for the tenancy. A tenancy-wide decision; leave false if it is already enabled."
+  description = "Enable Cloud Guard for the tenancy. A tenancy-wide decision; leave false if it is already enabled. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting."
   type        = bool
   default     = false
 }

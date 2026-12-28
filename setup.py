@@ -14,8 +14,8 @@ use them as they are, or pick other names. A plan that would delete anything nee
 Made for OCI Cloud Shell, where you are signed in and nothing needs installing. Elsewhere it needs python3, openssl,
 Terraform and the OCI CLI, with --profile (and --auth security_token for a browser sign-in).
 
-Looking is read-only. Every question has a suggested answer: press Enter to take it. Nothing is created before you have
-seen the plan and typed yes. The Abstract API key is typed without being shown, is never written to a file, and goes only
+Looking is read-only. Every question has a suggested answer: press Enter to take it. Run here, nothing is created before
+you have seen the plan and typed yes. In Resource Manager the stack and its plan are made, and you apply in the Console. The Abstract API key is typed without being shown, is never written to a file, and goes only
 to Abstract.
 """
 import argparse

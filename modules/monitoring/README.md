@@ -3,10 +3,10 @@
 <!-- deploy-button:begin -->
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-monitor-collection-region.zip)
 
-The button opens OCI Resource Manager's Create stack page with this template's stack selected. Sign in to Oracle Cloud first, in the tenancy you want to connect, as an administrator. Then press the button, fill in the form, and run Plan and Apply.
+The button opens OCI Resource Manager's Create stack page with this template's stack selected. Sign in to Oracle Cloud first, in the tenancy you want to connect, as an administrator. Then press the button, fill in the form, untick **Run apply** on the review page and press **Create**. Run **Plan**, read it, and **Apply** that plan.
 <!-- deploy-button:end -->
 
-Alarms in the customer's own tenancy for the ways OCI log collection stops. A silent source looks like a quiet
+Alarms in your own tenancy for the ways OCI log collection stops. A silent source looks like a quiet
 day; these alarms tell the two apart, without Abstract involved.
 
 **Status:** the topic, the email subscription and the two alarms for pulled logs were applied in Abstract's OCI test tenancy on 2026-12-27, inside
@@ -37,7 +37,7 @@ cp terraform.tfvars.example terraform.tfvars    # fill in; it is git-ignored
 terraform init && terraform plan -out tfplan && terraform apply tfplan
 ```
 
-Or build the stack zip with the [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest) and upload it in Resource Manager.
+Or upload the zip from the [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest) in Resource Manager.
 
 - Run it once per region that Abstract collects from. Set `watch_identity_changes` and `watch_cloud_guard_problems` in **one** run only;
   `watch_network_changes` works per region.

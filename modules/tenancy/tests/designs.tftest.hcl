@@ -271,3 +271,36 @@ run "a_branch_can_be_left_out" {
     error_message = "What was left out and what does not exist are both named."
   }
 }
+
+run "a_log_named_in_json_is_not_made_twice" {
+  command = plan
+  variables {
+    service_logs_json = "{\"mine\":{\"service\":\"objectstorage\",\"resource\":\"finance\",\"category\":\"write\"}}"
+  }
+  assert {
+    condition     = contains(keys(oci_logging_log.service), "mine") && !contains(keys(oci_logging_log.service), "bucket-write-finance")
+    error_message = "OCI allows one log per service, resource and category: the named one must replace the one found in bulk."
+  }
+}
+
+run "json_entries_may_differ_in_shape" {
+  command = plan
+  variables {
+    service_logs_json = "{\"a\":{\"service\":\"flowlogs\",\"resource\":\"r1\",\"category\":\"subnet\",\"parameters\":{\"capture_filter\":\"c\"}},\"b\":{\"service\":\"functions\",\"resource\":\"r2\",\"category\":\"invoke\"}}"
+  }
+  assert {
+    condition     = contains(keys(oci_logging_log.service), "a") && contains(keys(oci_logging_log.service), "b")
+    error_message = "Entries with and without parameters must plan together."
+  }
+}
+
+run "a_group_name_with_a_space_is_quoted" {
+  command = plan
+  variables {
+    group_name = "Security Readers"
+  }
+  assert {
+    condition     = alltrue([for s in local.policy_statements : startswith(s, "Allow group 'Security Readers' to ")])
+    error_message = "A group name with a space must be quoted in every statement."
+  }
+}

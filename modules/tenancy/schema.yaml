@@ -2,7 +2,7 @@
 # Format: https://docs.oracle.com/en-us/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm
 title: "Abstract Security - OCI log collection setup"
 description: "The OCI half of collecting logs with Abstract Security: a read-only group, user and policies, log groups and service logs, and optionally a stream, Cloud Guard and host scanning. The Abstract half is done by the connect stack, or by hand with the outputs of this one."
-informationalText: "For a first run the quick start is shorter: it also creates the configuration in Abstract. Read the plan before you apply. It marks anything it would delete or replace."
+informationalText: "For a first run the quick start is shorter: it also creates the configuration in Abstract. On the review page untick Run apply. Read the plan before you apply. It marks anything it would delete or replace."
 instructions: "1. Choose the region and compartment. 2. Keep the access section as it is for a first run. 3. Enter the compartments whose networks, buckets and other resources to log. 4. Leave Streaming, Cloud Guard and scanning off unless you need them. 5. Plan, read it, Apply. 6. Copy the outputs into the Abstract form. SECOND REGION: one more stack, with Create group, user and root policies unticked. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
 troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs."
 stackDescription: "The OCI half of collecting logs with Abstract Security: a read-only group, user and policies, log groups and service logs, and optionally a stream, Cloud Guard and host scanning. The Abstract half is done by the connect stack, or by hand with the outputs of this one."
@@ -393,7 +393,7 @@ variables:
   enable_cloud_guard:
     type: boolean
     title: "Enable Cloud Guard for the tenancy"
-    description: "Tenancy-wide. Leave unticked if Cloud Guard is already enabled."
+    description: "Tenancy-wide. Leave unticked if Cloud Guard is already enabled. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting."
     default: false
 
   cloud_guard_reporting_region:
