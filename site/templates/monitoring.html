@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monitoring template | Abstract Security for Oracle Cloud Infrastructure</title>
+<meta name="description" content="Monitoring template Sign in to Oracle Cloud first, in the tenancy to connect. On the review page untick Run apply , press Create , run Plan , read it, then"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
+<body><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a href="../index.html"><img src="../img/logo.svg" alt="Abstract Security"></a>
+<nav aria-label="Sections"><a href="../index.html">Overview</a><a href="../guide/plan-the-setup.html">Guide</a><a href="../docs/tutorial.html">Reference</a><a href="../templates/tenancy.html" aria-current=true>Templates</a><a href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search the guide" aria-label="Search the guide"><div class="hits" hidden></div></div></header>
+<div class="shell"><nav class="side" aria-label="Pages"><a href="../index.html">Overview</a><h2>Guide</h2><a href="../guide/plan-the-setup.html">Plan the setup</a><a href="../guide/choose-how-logs-travel.html">Choose how logs travel</a><a href="../guide/regions-compartments-and-tenancies.html">Regions, compartments and tenancies</a><a href="../guide/quick-start.html">Quick start</a><a href="../guide/part-1-connect.html">Part 1: Connect</a><a href="../guide/part-2-turn-on-more.html">Part 2: Turn on more</a><a href="../guide/part-3-stream-busy-logs.html">Part 3: Stream busy logs</a><a href="../guide/group-or-separate-the-policies.html">Group or separate the policies</a><a href="../guide/filter-split-or-combine.html">Filter, split or combine</a><a href="../guide/volume-activity-and-cost.html">Volume, activity and cost</a><a href="../guide/monitor-and-manage.html">Monitor and manage</a><a href="../guide/verify-and-troubleshoot.html">Verify and troubleshoot</a><a href="../guide/security-and-operations.html">Security and operations</a><a href="../guide/what-arrives-in-abstract.html">What arrives in Abstract</a><h2>Reference</h2><a href="../docs/tutorial.html">Tutorial: connect OCI to Abstract</a><a href="../docs/quickstart.html">Connect OCI to Abstract</a><a href="../docs/ways-to-deploy.html">Ways to deploy</a><a href="../docs/configuration.html">Configuration reference</a><a href="../docs/design.html">Design guide</a><a href="../docs/landing-zones.html">Landing zones and existing logging</a><a href="../docs/sources.html">Sources</a><a href="../docs/volume-and-cost.html">Volume, activity and cost</a><a href="../docs/security-and-access.html">Security and access</a><a href="../docs/monitoring-and-operations.html">Monitoring and operations</a><h2>Templates</h2><a href="../templates/tenancy.html">Tenancy template</a><a href="../templates/connect.html">Connect template</a><a href="../templates/monitoring.html" aria-current=page>Monitoring template</a><a href="../templates/shared-stream-hub.html">Shared stream, hub template</a><a href="../templates/shared-stream-spoke.html">Shared stream, spoke template</a></nav>
+<main id="main"><h1>Monitoring template</h1>
+<div class="deploy"><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-monitor-collection-region.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a><span>Sign in to Oracle Cloud first, in the tenancy to connect. On the review page untick <b>Run apply</b>, press <b>Create</b>, run <b>Plan</b>, read it, then <b>Apply</b> that plan.</span></div>
+<p>Alarms in your own tenancy for the ways OCI log collection stops. A silent source looks like a quiet
+day; these alarms tell the two apart, without Abstract involved.</p>
+<p><strong>Status:</strong> the topic, the email subscription and the two alarms for pulled logs were applied in Abstract's OCI test tenancy on 2026-12-27, inside
+the quick start. The streaming alarms and the change notices were planned, not applied. Every query was run against
+live metrics first; <a href="../docs/monitoring-and-operations.html#alarms">Monitoring and operations</a> lists which
+ones returned data.</p>
+<p><a href="../img/monitoring-template.png"><img alt="Monitoring template" class="dia" loading="lazy" src="../img/monitoring-template.png"/></a></p>
+<h2 id="what-it-creates">What it creates</h2>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Name</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Notifications topic, one email subscription per address</td>
+<td><code>abstract-security-alerts-&lt;region&gt;</code></td>
+<td>always</td>
+</tr>
+<tr>
+<td>Alarm, critical: nobody has searched Audit for an hour</td>
+<td><code>abstract-security-audit-not-read</code></td>
+<td><code>alarm_audit_not_read</code> (default on)</td>
+</tr>
+<tr>
+<td>Alarm, warning: no service log has written for six hours</td>
+<td><code>abstract-security-service-logs-silent</code></td>
+<td><code>alarm_service_logs_silent</code> (default on)</td>
+</tr>
+<tr>
+<td>Five alarms: connector cannot write, cannot read, is behind; stream full; stream not read</td>
+<td><code>abstract-security-connector-*</code>, <code>abstract-security-stream-*</code></td>
+<td><code>watch_streaming</code> (default off)</td>
+</tr>
+<tr>
+<td>Topic and Events rule for changes to users, API keys, groups, policies and identity providers, home region</td>
+<td><code>abstract-security-alerts-identity</code>, <code>abstract-security-identity-changes</code></td>
+<td><code>watch_identity_changes</code> (default off)</td>
+</tr>
+<tr>
+<td>Events rule for changes to networks, route tables, security lists, security groups and gateways, this region</td>
+<td><code>abstract-security-network-changes-&lt;region&gt;</code></td>
+<td><code>watch_network_changes</code> (default off)</td>
+</tr>
+<tr>
+<td>Topic and Events rule for Cloud Guard problems, home region</td>
+<td><code>abstract-security-alerts-cloud-guard</code>, <code>abstract-security-cloud-guard-problems</code></td>
+<td><code>watch_cloud_guard_problems</code> (default off)</td>
+</tr>
+</tbody>
+</table></div>
+<p>It only watches. It never changes a log, stream, connector, user or policy.</p>
+<h2 id="run-it">Run it</h2>
+<div class="code"><pre tabindex="0"><code class="language-bash">cp terraform.tfvars.example terraform.tfvars    # fill in; it is git-ignored
+terraform init &amp;&amp; terraform plan -out tfplan &amp;&amp; terraform apply tfplan
+</code></pre></div>
+<p>Or upload the zip from the <a href="https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest" rel="noopener">latest release</a> in Resource Manager.</p>
+<ul>
+<li>Run it once per region that Abstract collects from. Set <code>watch_identity_changes</code> and <code>watch_cloud_guard_problems</code> in <strong>one</strong> run only;
+<code>watch_network_changes</code> works per region.</li>
+<li>Set <code>watch_streaming = true</code> only where the tenancy template ran with <code>enable_streaming</code>.</li>
+<li>Each address gets a confirmation mail and receives nothing until the link in it is opened.</li>
+<li>For Slack, PagerDuty or HTTPS, add a subscription to the topic (<code>topic_ocid</code> output).</li>
+</ul>
+<h2 id="limits-to-know">Limits to know</h2>
+<ul>
+<li><code>absent()</code> alarms compare against recent history. A log that never wrote, or a stream that was never read, does
+not raise them. Prove the first collection by searching in Abstract.</li>
+<li>A person who searches Audit in the Console also counts as a search, so <code>audit-not-read</code> can fire late.</li>
+<li>In a region with little traffic, raise <code>service_logs_silent_hours</code> (up to 12) or turn that alarm off.</li>
+<li>An administrator who cannot read metrics in the root compartment sets <code>metric_compartment_ocid</code> and turns
+<code>alarm_audit_not_read</code> off, because Audit searches are recorded at the root.</li>
+</ul>
+<p>Every option: <a href="../docs/configuration.html#oci-monitor-collection-region">Configuration reference</a>.</p>
+<div class="next"><a href="../templates/connect.html"><small>Previous</small>Connect template</a><a href="../templates/shared-stream-hub.html"><small>Next</small>Shared stream, hub template</a></div></main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#what-it-creates">What it creates</a><a href="#run-it">Run it</a><a href="#limits-to-know">Limits to know</a></nav></div>
+<footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
+<script src="../site.js"></script></body></html>

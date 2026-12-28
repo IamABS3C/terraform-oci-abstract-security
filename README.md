@@ -12,6 +12,8 @@
 Terraform and OCI Resource Manager templates that connect an OCI tenancy to Abstract Security. One run creates read-only access, switches on the
 service logs it finds missing, and creates the configuration in Abstract.
 
+**Website with the whole deployment guide: https://iamabs3c.github.io/terraform-oci-abstract-security/**
+
 ## Quick start
 
 **First time? Follow the [tutorial](docs/TUTORIAL.md):** nine steps, from the two values you need to the first search and the clean-up.

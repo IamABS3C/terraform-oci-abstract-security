@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connect OCI to Abstract | Abstract Security for Oracle Cloud Infrastructure</title>
+<meta name="description" content="Connect OCI to Abstract New to this? Follow the tutorial : one path from start to finish. This page has every way and every detail. Every way ends the same"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
+<body><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a href="../index.html"><img src="../img/logo.svg" alt="Abstract Security"></a>
+<nav aria-label="Sections"><a href="../index.html">Overview</a><a href="../guide/plan-the-setup.html">Guide</a><a href="../docs/tutorial.html" aria-current=true>Reference</a><a href="../templates/tenancy.html">Templates</a><a href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search the guide" aria-label="Search the guide"><div class="hits" hidden></div></div></header>
+<div class="shell"><nav class="side" aria-label="Pages"><a href="../index.html">Overview</a><h2>Guide</h2><a href="../guide/plan-the-setup.html">Plan the setup</a><a href="../guide/choose-how-logs-travel.html">Choose how logs travel</a><a href="../guide/regions-compartments-and-tenancies.html">Regions, compartments and tenancies</a><a href="../guide/quick-start.html">Quick start</a><a href="../guide/part-1-connect.html">Part 1: Connect</a><a href="../guide/part-2-turn-on-more.html">Part 2: Turn on more</a><a href="../guide/part-3-stream-busy-logs.html">Part 3: Stream busy logs</a><a href="../guide/group-or-separate-the-policies.html">Group or separate the policies</a><a href="../guide/filter-split-or-combine.html">Filter, split or combine</a><a href="../guide/volume-activity-and-cost.html">Volume, activity and cost</a><a href="../guide/monitor-and-manage.html">Monitor and manage</a><a href="../guide/verify-and-troubleshoot.html">Verify and troubleshoot</a><a href="../guide/security-and-operations.html">Security and operations</a><a href="../guide/what-arrives-in-abstract.html">What arrives in Abstract</a><h2>Reference</h2><a href="../docs/tutorial.html">Tutorial: connect OCI to Abstract</a><a href="../docs/quickstart.html" aria-current=page>Connect OCI to Abstract</a><a href="../docs/ways-to-deploy.html">Ways to deploy</a><a href="../docs/configuration.html">Configuration reference</a><a href="../docs/design.html">Design guide</a><a href="../docs/landing-zones.html">Landing zones and existing logging</a><a href="../docs/sources.html">Sources</a><a href="../docs/volume-and-cost.html">Volume, activity and cost</a><a href="../docs/security-and-access.html">Security and access</a><a href="../docs/monitoring-and-operations.html">Monitoring and operations</a><h2>Templates</h2><a href="../templates/tenancy.html">Tenancy template</a><a href="../templates/connect.html">Connect template</a><a href="../templates/monitoring.html">Monitoring template</a><a href="../templates/shared-stream-hub.html">Shared stream, hub template</a><a href="../templates/shared-stream-spoke.html">Shared stream, spoke template</a></nav>
+<main id="main"><h1>Connect OCI to Abstract</h1>
+<p>New to this? Follow the <a href="../docs/tutorial.html">tutorial</a>: one path from start to finish. This page has every way and every detail.</p>
+<p>Every way ends the same: a read-only user in OCI, a configuration in Abstract, and Audit and sign-ins arriving from every region
+and compartment. Service logs, Cloud Guard and the other sources follow from what you choose.</p>
+<p><a href="../img/quickstart.png"><img alt="Quick start" class="dia" loading="lazy" src="../img/quickstart.png"/></a></p>
+<h2 id="choose-a-way">Choose a way</h2>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>A. Guided setup</th>
+<th>B. Resource Manager form</th>
+<th>C. Terraform</th>
+<th>D. By hand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Recommended for</strong></td>
+<td>Most tenancies</td>
+<td>People who work in the Console</td>
+<td>Infrastructure kept in Git</td>
+<td>A tenancy where nobody may run a stack</td>
+</tr>
+<tr>
+<td>Where you work</td>
+<td>OCI Cloud Shell</td>
+<td>OCI Console, one form</td>
+<td>Cloud Shell, a workstation or a pipeline</td>
+<td>OCI Console and the Abstract form</td>
+</tr>
+<tr>
+<td>What it finds for you</td>
+<td>Counts networks, buckets, vaults and so on, by compartment, before you choose</td>
+<td>Finds them during the plan</td>
+<td>The same</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td>Who handles the OCI private key</td>
+<td>Nobody. Made during the run, sent only to Abstract</td>
+<td>Nobody</td>
+<td>Nobody</td>
+<td>You download it and upload it</td>
+</tr>
+<tr>
+<td>Abstract API key</td>
+<td>Typed, not shown, not stored. <a href="#without-an-abstract-api-key">Not needed</a> if you create the configuration yourself</td>
+<td>Pasted into the form, or a secret in OCI Vault, or not needed</td>
+<td>An environment variable, or not needed</td>
+<td>Not needed</td>
+</tr>
+<tr>
+<td>Terraform state</td>
+<td>A file in Cloud Shell, or Resource Manager if you choose it at the end</td>
+<td>Kept by Oracle</td>
+<td>Yours to keep</td>
+<td>None</td>
+</tr>
+</tbody>
+</table></div>
+<p>A, B and C run the same <a href="../index.html">quick start stack</a>. More ways, with commands:
+<a href="../docs/ways-to-deploy.html">Ways to deploy</a>.</p>
+<p><strong>What has been run.</strong> The stack was applied with Terraform in a test tenancy on 2026-12-27: group, user, policies, log group, signing key, one
+configuration, one bucket's service log, and two alarms with an email subscription. Streaming, mail on network or Cloud Guard
+changes, Cloud Guard and host scanning were planned there and not applied. In Resource Manager it was applied on 2026-12-28
+with the Abstract side set to <code>manual</code>: group, user, policies, log group and one bucket's service log. That copy differed from the
+1.1.0 zip only in its policy names, because the tenancy had policies with the fixed names already.
+Updating a configuration was run on 2026-12-28 with the guided setup: from two sources to six, with a new signing key, and nothing else about it changed. It collects with the new key.
+A key given as <code>typed_here</code> created a real configuration on 2026-12-28 with the connect template and Terraform 1.5, in an Abstract test account: it took 6.5 minutes,
+and Audit events and service logs arrived. The same day <code>by_source</code> created six configurations, one per source, with one signing key, and each one
+collected. It took 12 minutes, almost four of them waiting because the test account had reached its limit of 50 active sources. Creating the configuration has run from Terraform and from the script, and not yet inside Resource Manager.
+The form was gone through in the Console and not submitted; compartments to leave out, the stream filter and
+a group picked from the list were planned in the test tenancy, not applied.
+Read the plan before you apply.</p>
+<h2 id="does-it-create-the-integration-in-abstract">Does it create the integration in Abstract?</h2>
+<p>Yes, with <code>automatic</code> (the default) and an Abstract API key. The run adds a configuration of the integration <strong>Oracle Cloud Infrastructure Security Logs</strong> to your
+account, switched on, with the user, signing key, sources and log groups filled in. The integration itself must be available in your account. With <code>manual</code> you create the
+configuration from the <a href="#the-handover-sheet">handover sheet</a>.</p>
+<p>This step has created a real configuration from Terraform and from the script. It has not run inside Resource Manager yet, but a job there
+reached <code>api.abstractsecurity.app</code> (2026-12-28, Phoenix, one request without a key). If a run cannot reach Abstract, the OCI side stays and you finish with the handover sheet: see <a href="#when-something-stops">When something stops</a>.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>In this order: first Abstract, then Oracle Cloud, then the button or the setup.</p>
+<ol>
+<li><strong>Abstract:</strong> check the integration, copy the account ID, make the API key.</li>
+<li><strong>Oracle Cloud:</strong> sign in as an administrator, and check in the profile menu that it is the tenancy you want to connect. Have the mailbox ready.</li>
+<li><strong>Run it:</strong> the guided setup in Cloud Shell, or <strong>Deploy to Oracle Cloud</strong>.</li>
+</ol>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Need</th>
+<th>For</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The integration <strong>Oracle Cloud Infrastructure Security Logs</strong> in your Abstract account</td>
+<td>All</td>
+<td>Connectors, Available, search Oracle: a card marked <strong>Global</strong>. The guided setup checks it</td>
+</tr>
+<tr>
+<td>An OCI administrator who can create groups, users and policies in the root compartment</td>
+<td>All</td>
+<td></td>
+</tr>
+<tr>
+<td>An Abstract API key of a user who can create configurations, expiring in a day</td>
+<td>A, B, C, unless you choose <code>manual</code></td>
+<td>In Abstract: Settings, Organization, API Keys, <strong>New API Key</strong>. It is shown only once</td>
+</tr>
+<tr>
+<td>Your Abstract account ID</td>
+<td>A, B, C, unless you choose <code>manual</code></td>
+<td>In Abstract: Settings, Instances, <strong>Vendor Account ID</strong>. It is not the Organization ID</td>
+</tr>
+<tr>
+<td>An OCI vault with a symmetric key</td>
+<td>B, only with <code>vault_secret</code></td>
+<td><a href="https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingvaults_topic-To_create_a_new_vault.htm" rel="noopener">Create a vault</a>, then <a href="https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingkeys_topic-To_create_a_new_key.htm" rel="noopener">a key</a> in it</td>
+</tr>
+<tr>
+<td>The API key as a secret in OCI Vault</td>
+<td>B, only with <code>vault_secret</code></td>
+<td><a href="#put-the-abstract-api-key-in-oci-vault">Below</a></td>
+</tr>
+<tr>
+<td>A shared mailbox that is not on another OCI user</td>
+<td>All</td>
+<td>OCI sends key notices to it</td>
+</tr>
+</tbody>
+</table></div>
+<p>If the group <code>AbstractSecurity</code> or the user <code>abstract-security</code> already exist, choose other names, or use the existing ones (step 7 of the
+form). Policy names are fixed: see <a href="#when-something-stops">already exists</a>.</p>
+<h2 id="a-guided-setup">A. Guided setup</h2>
+<p>In the OCI Console, open <strong>Cloud Shell</strong>, get the templates (<a href="../docs/ways-to-deploy.html#cloud-shell-and-code-editor">how</a>), and run:</p>
+<div class="code"><pre tabindex="0"><code class="language-bash">python3 setup.py
+</code></pre></div>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>It shows or checks</th>
+<th>It asks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Look</td>
+<td>Regions, compartments, Cloud Guard, and how many resources of each kind can be logged. Read-only</td>
+<td>The region, if you have several</td>
+</tr>
+<tr>
+<td>An earlier run</td>
+<td>Your earlier answers, and what this stack made</td>
+<td>Change it, start over, or leave it</td>
+</tr>
+<tr>
+<td>1. Abstract</td>
+<td>The key works, the account, the integration is available. When the name exists: what that configuration collects</td>
+<td>Who creates the configuration, API key, account ID, name, one configuration or several. For a name that exists: leave it, update it, or another name</td>
+</tr>
+<tr>
+<td>2. Service logs</td>
+<td>Resources by compartment, and about how many logs a choice makes</td>
+<td>Where, which compartments to leave out, which kinds, one log group or one per kind, stream or pull, and a condition for the stream</td>
+</tr>
+<tr>
+<td>3. More sources</td>
+<td>Whether Cloud Guard is on; scan targets, databases and bastions found</td>
+<td>Which to collect, how far back to read</td>
+</tr>
+<tr>
+<td>4. Access</td>
+<td>Groups, users and policies already there, and which of them this stack made</td>
+<td>New ones, existing ones as they are, or take the existing ones over; names, one policy or one per source</td>
+</tr>
+<tr>
+<td>5. Alarms</td>
+<td></td>
+<td>Mail when collection stops, or when access, networks or Cloud Guard problems change</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>The full plan, what we recommend for this tenancy, and by name anything it would delete or replace</td>
+<td>Here or in Resource Manager. Here, nothing is created until you type <code>yes</code>; deleting needs the word <code>delete</code> first</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>The <a href="#the-handover-sheet">handover sheet</a></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Run here, nothing is created until you type <code>yes</code>. If you choose Resource Manager at the end, the key must be <a href="#put-the-abstract-api-key-in-oci-vault">in OCI Vault first</a>; <code>y</code> or Enter
+then makes the stack and its plan, removals are only listed, and you apply in the Console.</p>
+<p>Press Enter to take a suggested answer. The answers are saved in <code>terraform.tfvars</code>, without the key. <code>python3 setup.py --help</code> lists
+the options: <code>--plan-only</code>, <code>--answers-only</code>, <code>--stack</code>, <code>--handover</code>.</p>
+<p>Terraform's state stays in that folder in Cloud Shell. Copy it somewhere you keep, or let Resource Manager run the stack.</p>
+<p>Then <a href="#4-route-it">route it</a> and <a href="#verify">verify</a>.</p>
+<h2 id="b-resource-manager-form">B. Resource Manager form</h2>
+<h3 id="1-decide-how-to-give-the-abstract-api-key">1. Decide how to give the Abstract API key</h3>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>typed_here</code></th>
+<th><code>vault_secret</code> (default)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You do</td>
+<td>Paste the key into the form</td>
+<td>Store it as a secret first, then pick it from a list</td>
+</tr>
+<tr>
+<td>You need</td>
+<td>Nothing more</td>
+<td>A vault and an encryption key</td>
+</tr>
+<tr>
+<td>OCI keeps the key</td>
+<td>In the stack and in each of its jobs, readable by whoever may read those</td>
+<td>Only in Vault. The stack holds the secret's OCID</td>
+</tr>
+<tr>
+<td>Choose it when</td>
+<td>It is a first run or a test, with a key that expires in a day</td>
+<td>Others may read your stacks, or your rules ask for it</td>
+</tr>
+</tbody>
+</table></div>
+<p>Either way, delete the key in Abstract after the run. For a later change that touches only OCI choose <code>none</code>. If Abstract has to change too, the apply stops and asks
+for a key.</p>
+<h4 id="put-the-abstract-api-key-in-oci-vault">Put the Abstract API key in OCI Vault</h4>
+<p>Only with <code>vault_secret</code>.</p>
+<p>In the OCI Console, open Identity &amp; Security, Secret Management, <strong>Create secret</strong>. Pick the compartment, vault and encryption key, choose <strong>Manual
+secret generation</strong>, leave the content as plain text and paste the API key
+(<a href="https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm" rel="noopener">Oracle</a>).</p>
+<p>The person who runs the stack must be able to read it. An administrator already can. For anyone else:
+<code>Allow group &lt;group&gt; to read secret-bundles in compartment id &lt;compartment-ocid&gt;</code>.</p>
+<h3 id="2-create-the-stack">2. Create the stack</h3>
+<p>The form looks up your compartments, regions, groups, identity domains and Vault secrets, so you pick them from lists. Only steps 1, 2 and 7 need an
+answer from you. <strong>Next</strong> stays on the page and marks any needed field that is empty.</p>
+<p>Press <strong>Deploy to Oracle Cloud</strong> in the <a href="../index.html">quick start's page</a>, or download the zip and
+use Developer Services, Resource Manager, Stacks, <strong>Create stack</strong>, My configuration, .Zip file.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What you choose</th>
+<th>Suggested</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Abstract</td>
+<td>Who creates the configuration, <strong>Abstract account ID (Vendor Account ID)</strong>, <strong>How you give the Abstract API key</strong> and the key or its secret, name, what to do when the name exists, one configuration or several, backfill</td>
+<td><code>automatic</code>, <code>OCI - Pull</code>, <code>keep</code>, one, 24 hours</td>
+</tr>
+<tr>
+<td>2. Region and compartment</td>
+<td>Region, and the compartment that holds the log groups. The list shows every OCI region: the plan stops at one your tenancy is not subscribed to, and lists yours</td>
+<td>A security compartment, or the root</td>
+</tr>
+<tr>
+<td>3. Service logs</td>
+<td>One compartment, everything below it, or the whole tenancy; more compartments; compartments to leave out; recommended kinds, everything, or your own choice; a capture filter for flow logs; one log group or one per kind</td>
+<td>The form starts at everything below the compartment of step 2. Choose <code>tenancy</code> once that looks right. Recommended kinds</td>
+</tr>
+<tr>
+<td>4. More sources</td>
+<td>Cloud Guard and Data Safe (<code>auto</code> collects them when they are enabled), Vulnerability Scanning, Bastion, a daily host scan</td>
+<td><code>auto</code>; Vulnerability Scanning and Bastion on; the daily host scan off, unless nothing scans your hosts yet</td>
+</tr>
+<tr>
+<td>5. Streaming</td>
+<td>A stream for flow logs and firewall traffic, and a condition that keeps only some records. OCI bills for it</td>
+<td>Off</td>
+</tr>
+<tr>
+<td>6. Alarms</td>
+<td>Mail when collection stops, or when access, networks or Cloud Guard problems change</td>
+<td>On, with your team's address</td>
+</tr>
+<tr>
+<td>7. The read-only user</td>
+<td>New, or an existing group and user (the group and its domain are picked from lists); names, one policy or one per source</td>
+<td>New, one policy</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fields appear only when a choice needs them, and each one says what it does, when to choose it, and what changing it later does.</p>
+<h3 id="3-plan-then-apply">3. Plan, then apply</h3>
+<p>On the review page untick <strong>Run apply</strong> if it is ticked (OCI ticks it when you come from the button), then press <strong>Create</strong>. On the stack's page choose <strong>Actions</strong>, <strong>Plan</strong>, and read the job's log. With <code>automatic</code> and one policy the plan adds 8 resources, plus one for each service log. Alarms add four more, plus one for each further address. It changes and destroys nothing. The end of the
+log lists <code>recommendations</code> for this tenancy, and <code>compartments_covered</code> by full path: check that none is missing. The output
+<code>service_logs_skipped</code> lists resources that already have their log: OCI allows one per resource and category, so those stay where they
+are, and Abstract reads them there. Then choose <strong>Actions</strong>, <strong>Apply</strong>, and set
+<strong>Apply job plan resolution</strong> to that plan instead of <strong>Automatically approved</strong>.</p>
+<p>The last resource waits until OCI accepts the new key everywhere. One configuration took between two and a half and seven
+minutes in our tests. The run tries for up to 15 minutes for each configuration. "Not ready yet, trying again" in the log is normal.</p>
+<h3 id="4-route-it">4. Route it</h3>
+<p>In Abstract, open <strong>Pipelines</strong>, find the new configuration in the Source column, and drag its arrow to each destination. Nothing
+reaches a destination without a route.</p>
+<h3 id="5-verify-and-clean-up">5. Verify and clean up</h3>
+<p>Continue at <a href="#verify">Verify</a>. Then delete the Abstract API key in Abstract, and schedule the Vault secret for deletion if you made one.</p>
+<h2 id="c-terraform">C. Terraform</h2>
+<div class="code"><pre tabindex="0"><code class="language-bash">git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
+cd terraform-oci-abstract-security
+cp terraform.tfvars.example terraform.tfvars              # fill in; remove config_file_profile in Cloud Shell
+read -rs ABSTRACT_API_KEY &amp;&amp; export ABSTRACT_API_KEY      # paste the key, then Enter; nothing is shown
+terraform init
+terraform plan -out=plan.bin
+terraform apply plan.bin
+unset ABSTRACT_API_KEY
+</code></pre></div>
+<p>It needs <code>python3</code>, <code>openssl</code> and the OCI CLI beside Terraform or OpenTofu; Cloud Shell has them. Then steps 4 and 5 above. To keep the
+two sides in separate states, run the <a href="../templates/tenancy.html">tenancy template</a> and then the
+<a href="../templates/connect.html">connect template</a>.</p>
+<h2 id="without-an-abstract-api-key">Without an Abstract API key</h2>
+<p>Choose <code>manual</code> in step 1 (<code>abstract_setup = "manual"</code>). The stack does the OCI side and sends nothing to Abstract. Its output
+<strong>Handover sheet</strong> then holds every value to copy, under the labels of the Abstract form, one block for each configuration to create.</p>
+<p>To have the key's fingerprint on the sheet as well, make the signing key first and give the stack the <strong>public</strong> file:</p>
+<div class="code"><pre tabindex="0"><code class="language-bash">cd ~
+openssl genrsa -out abstract-oci-key.pem 2048
+openssl rsa -in abstract-oci-key.pem -pubout -out abstract-oci-public.pem
+</code></pre></div>
+<p>The guided setup asks for its path: <code>~/abstract-oci-public.pem</code>. In the form, paste the file's contents into <strong>PUBLIC signing key</strong>, step 7. With Terraform, before every
+plan and apply: <code>export TF_VAR_api_public_key_pem="$(cat ~/abstract-oci-public.pem)"</code>.</p>
+<p>Without it, add an API key to the user in the OCI Console after the apply, and download the private file there. Then continue at
+<a href="#abstract">Abstract</a> and delete the private file when the configuration works.</p>
+<h2 id="the-handover-sheet">The handover sheet</h2>
+<p>Every run ends with one sheet of plain text, without any key. The guided setup prints it and saves it as <code>abstract-handover.txt</code>;
+<code>python3 setup.py --handover</code> prints it again. In Resource Manager, open the stack's Application Information tab and press
+<strong>Copy</strong> beside Handover sheet: the page shows only its first words.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. In Abstract</td>
+<td>Each configuration, field by field: name, tenancy, user, fingerprint, region, sources to tick and untick, log groups, streams, backfill</td>
+</tr>
+<tr>
+<td>2. Access in OCI</td>
+<td>Group, user, and every policy statement word for word</td>
+</tr>
+<tr>
+<td>3. Made in OCI</td>
+<td>Log groups, each service log switched on, the ones that existed already, stream, alarms and mail rules</td>
+</tr>
+<tr>
+<td>4. Every source</td>
+<td>Collected or not, and how to turn it on</td>
+</tr>
+<tr>
+<td>5. Recommended for this tenancy</td>
+<td>Advice from what the run found: for example Cloud Guard is off, or flow logs to measure</td>
+</tr>
+<tr>
+<td>6. To do</td>
+<td>What is left, in order</td>
+</tr>
+</tbody>
+</table></div>
+<p>It names accounts and compartments: share it like any internal record.</p>
+<h2 id="change-it-add-to-it-or-use-it-again">Change it, add to it, or use it again</h2>
+<p>Work on the <strong>same</strong> stack or folder. A second stack with the same names does not know what the first one made.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>You want</th>
+<th>Guided setup</th>
+<th>Resource Manager</th>
+<th>Terraform</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Log new networks, buckets and so on</td>
+<td>Run it again, press Enter through your answers</td>
+<td>Plan, Apply</td>
+<td>Plan, apply</td>
+</tr>
+<tr>
+<td>Another compartment, source kind or alarm</td>
+<td>Run it again and change that answer</td>
+<td><strong>Edit</strong> on the stack's page, change it, Plan, Apply</td>
+<td>Change the variable</td>
+</tr>
+<tr>
+<td>Another source in the configuration, or other log groups</td>
+<td>Answer <strong>Overwrite</strong> when it finds the name</td>
+<td>Set "If that name is in Abstract already" to <code>update</code></td>
+<td><code>when_configuration_exists = "update"</code></td>
+</tr>
+<tr>
+<td>The newest version of the templates</td>
+<td><code>git pull</code>, then run it again</td>
+<td><strong>Edit</strong> on the stack's page, upload the new zip</td>
+<td><code>git pull</code>, or raise <code>ref</code> in a module block, then <code>terraform init -upgrade</code>, plan, apply</td>
+</tr>
+<tr>
+<td>Another region</td>
+<td>Run it in a second folder, and choose that the tenancy is in Abstract already</td>
+<td>A new stack, <code>connected</code> in step 1 and <code>existing</code> in step 7, <strong>Create the read-only policies</strong> off</td>
+<td><code>abstract_setup = "connected"</code>, <code>identity = "existing"</code>, <code>create_policies = false</code></td>
+</tr>
+<tr>
+<td>Another tenancy</td>
+<td>Run it there, with its own configuration name</td>
+<td>The same</td>
+<td>The same</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Another region with streaming or a host scan.</strong> When it uses the same compartments as the first region, also turn off
+<strong>Create the policies for streaming and the host scan</strong> (<code>create_compartment_policies</code>): the first stack made those policies. The handover sheet gives the new stream's OCID, to add in Abstract by hand.</p>
+<p><strong>Streaming beside a configuration that exists.</strong> Choose <code>update</code> as well. Left as it is, that configuration would pull the streamed logs a
+second time, so the run stops and says so.</p>
+<p><strong>What an update does.</strong> It needs an Abstract API key again. It overwrites the sources, log groups, streams and user of that configuration. Its name, route, tags, parsers
+and paused or running state stay. Abstract never gives a stored key back, so an update makes a new signing key: the user needs a free
+slot, and the log names the old key for you to delete once events arrive. A configuration that reads another tenancy is never touched.</p>
+<p><strong>One line always reads as destroyed after such a change:</strong> <code>module.connect.terraform_data.connect</code> "must be replaced". It is the stack's own
+note that the Abstract step ran. Nothing in OCI is deleted by it. Treat every other "destroyed" or "must be replaced" as real.</p>
+<p><strong>When the objects exist but the state is gone.</strong> The guided setup compares the plan with the tenancy. For a group, user, policy, log
+group, log, topic or alarm that exists already it offers to take it over: it writes Terraform <code>import</code> blocks to <code>adopt.tf</code> and plans
+again. The file lasts for that run only. In Resource Manager, run <code>python3 setup.py --stack</code> once more after the apply to take it out. Things that no Abstract template made are marked, and taking those over is never the suggested answer. In a test tenancy, a
+plan without the state recovered all 16 objects this way, with nothing to change or delete.</p>
+<p><strong>What a plan may remove.</strong> With one log group, logging fewer compartments or kinds stops the plan with "Discovery did not return the resources
+behind": delete those logs in the Console (Logging, Log groups), then plan again. With one log group per kind, a kind you drop is deleted with
+its group. Switching <code>log_group_layout</code> moves logs. Changing the group name or stream size replaces what they name. The plan lists each one. <strong>Never change the region of an applied stack:</strong> the plan may
+show only new objects, while the old ones stay behind, still running and no longer managed. Use one stack or folder per region.</p>
+<p><strong>Release 1.1.0 and earlier: upload 1.1.1 before you apply again.</strong> When a logged resource was in another compartment than the log group, a
+second apply deleted its log and made a new one, which can lose the records it held in OCI. From 1.1.1 the same plan shows no changes.</p>
+<h2 id="d-by-hand">D. By hand</h2>
+<h3 id="oci-console">OCI Console</h3>
+<ol>
+<li>
+<p><strong>Group.</strong> Identity &amp; Security, Domains, Default, User management, Groups, Create group: <code>AbstractSecurity</code>.</p>
+</li>
+<li>
+<p><strong>User.</strong> Same domain, Users, Create user: <code>abstract-security</code>, the shared mailbox, and <strong>Use the email address as the
+username</strong> off. Assign it to <code>AbstractSecurity</code> only.</p>
+</li>
+<li>
+<p><strong>Policy.</strong> Identity &amp; Security, Policies, the <strong>root</strong> compartment, Create policy, Show manual editor:
+<code>AbstractSecurityPolicy</code>.</p>
+<div class="code"><pre tabindex="0"><code>Allow group AbstractSecurity to read audit-events in tenancy
+Allow group AbstractSecurity to read log-content in tenancy
+Allow group AbstractSecurity to read cloud-guard-family in tenancy
+Allow group AbstractSecurity to read compartments in tenancy
+Allow group AbstractSecurity to inspect tenancies in tenancy
+Allow group AbstractSecurity to read log-groups in tenancy
+Allow group AbstractSecurity to read vss-family in tenancy
+Allow group AbstractSecurity to read data-safe-family in tenancy
+Allow group AbstractSecurity to read bastion-family in tenancy
+</code></pre></div>
+<p>In a domain other than Default, write the group as <code>'&lt;domain&gt;'/'AbstractSecurity'</code>.</p>
+</li>
+<li>
+<p><strong>API key.</strong> The user, API keys, Add API key, Generate API key pair, <strong>Download private key</strong>, Add. Copy the user,
+fingerprint and tenancy lines of the configuration file preview.</p>
+</li>
+<li>
+<p><strong>Service logs, if wanted.</strong> Observability &amp; Management, Logging, Log Groups, Create log group: <code>abstract-security</code>. Then
+Logs, Enable service log, once per resource. The list is in <a href="../docs/sources.html">Sources</a>.</p>
+</li>
+</ol>
+<h3 id="abstract">Abstract</h3>
+<ol start="6">
+<li>
+<p><strong>Open the integration.</strong> Connectors, Available, search Oracle, the card marked <strong>Global</strong>. Connector name <code>OCI - Pull</code>.</p>
+</li>
+<li>
+<p><strong>Connect.</strong></p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Enter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tenancy OCID</td>
+<td><code>tenancy</code> from the preview</td>
+</tr>
+<tr>
+<td>User OCID</td>
+<td><code>user</code></td>
+</tr>
+<tr>
+<td>Key fingerprint</td>
+<td><code>fingerprint</code></td>
+</tr>
+<tr>
+<td>API signing private key (PEM)</td>
+<td>The <code>.pem</code> as downloaded</td>
+</tr>
+<tr>
+<td>Home region</td>
+<td>The region marked Home in the OCI region menu, for example <code>us-ashburn-1</code></td>
+</tr>
+</tbody>
+</table></div>
+</li>
+<li>
+<p><strong>Collect.</strong></p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Enter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sources</td>
+<td>Audit and Service logs. <strong>Untick Cloud Guard</strong>, which is ticked by default, unless it is already enabled. Tick the others when they are set up</td>
+</tr>
+<tr>
+<td>Service log groups</td>
+<td>Empty: every group the user can see</td>
+</tr>
+<tr>
+<td>Stream OCIDs</td>
+<td>Empty. Streams go in a second configuration (<a href="../docs/design.html">Design guide</a>)</td>
+</tr>
+<tr>
+<td>Backfill (hours)</td>
+<td>24</td>
+</tr>
+</tbody>
+</table></div>
+<p>Then <strong>Validation</strong>. The message starts <code>Connected to OCI.</code> A failure names the source, the region and usually the policy
+statement it needs. A new key can be refused for some minutes: wait and validate again. Then <strong>Finish</strong>.</p>
+</li>
+<li>
+<p><strong>Route it</strong>, as in step 4 of the quick start.</p>
+</li>
+</ol>
+<h2 id="verify">Verify</h2>
+<p>Allow 15 minutes after the configuration exists. The first run reads the last 24 hours, oldest first. Sign in to the OCI
+Console yourself so a fresh sign-in exists.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Search in Abstract</th>
+<th>Expect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>events | where vendor == "Oracle"</code></td>
+<td>Events, within 15 to 30 minutes</td>
+</tr>
+<tr>
+<td><code>events | where vendor == "Oracle" and ['event.category'] == "authentication"</code></td>
+<td>Your own sign-in</td>
+</tr>
+<tr>
+<td><code>events | where vendor == "Oracle" and ['event.category'] == "network"</code></td>
+<td>Flow logs, if switched on. They start when the log is enabled, with no history</td>
+</tr>
+</tbody>
+</table></div>
+<p>In OCI, Logging, Audit, filter on the user <code>abstract-security</code>: its regular calls show the collector at work.</p>
+<h2 id="when-something-stops">When something stops</h2>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>You see</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Apply stops at the group or user: already exists</td>
+<td>Choose other names, or the existing ones, in step 7. Did an earlier run make them? <a href="#change-it-add-to-it-or-use-it-again">Take them over</a></td>
+</tr>
+<tr>
+<td>Apply stops at a policy: already exists</td>
+<td>Policy names are fixed and live in the root compartment, so only one stack in a tenancy can make each set. If an earlier run made it, <a href="#change-it-add-to-it-or-use-it-again">take it over</a>. Otherwise choose the other policy layout, or use the existing group and user and untick <strong>Create the read-only policies</strong></td>
+</tr>
+<tr>
+<td>Apply stops at the log group: already exists</td>
+<td>The compartment has an <code>abstract-security</code> log group already. Choose another compartment for the stack, or <a href="#change-it-add-to-it-or-use-it-again">take it over</a></td>
+</tr>
+<tr>
+<td>Apply stops at a log: already exists</td>
+<td>It was made after the plan. Plan again: the stack then leaves it out</td>
+</tr>
+<tr>
+<td>Plan stops: streaming is on, but there is no busy log to stream</td>
+<td>Every flow log is already on in another log group, or no network was found. Turn streaming off: Abstract reads those logs where they are. To stream them, use their owner's stream (<a href="../docs/landing-zones.html">landing zones</a>)</td>
+</tr>
+<tr>
+<td>Plan stops while listing log groups</td>
+<td>Whoever runs it cannot list them in the whole tenancy. Ask a tenancy administrator, or use the tenancy template with <code>bulk_skip_logged_resources = false</code></td>
+</tr>
+<tr>
+<td>Plan stops at Cloud Guard or Data Safe</td>
+<td>The look-up was refused. Data Safe: <code>on</code> if you know it is there, otherwise <code>off</code>. Cloud Guard: <code>off</code>, then tick it in the Abstract configuration. Never <code>enable</code> when it is on already</td>
+</tr>
+<tr>
+<td>The form does not go on after <strong>Next</strong></td>
+<td>A needed field is empty and marked in red. The secret list says <strong>No items</strong>: choose the compartment that holds the secret</td>
+</tr>
+<tr>
+<td>Plan stops: the region is not subscribed</td>
+<td>The form lists every OCI region. Choose one of those the message names</td>
+</tr>
+<tr>
+<td>Apply stops: another configuration reads this tenancy already</td>
+<td>Two would collect everything twice. The message names it: give its name as the configuration name with <code>update</code>, or switch it off in Abstract</td>
+</tr>
+<tr>
+<td>Apply stops: "these would arrive twice"</td>
+<td>A configuration that is left as it is collects them already. Choose <code>update</code> for a configuration that exists, and apply again</td>
+</tr>
+<tr>
+<td>A log is marked <code>(switched off)</code> in <code>service_logs_skipped</code></td>
+<td>Somebody disabled it. Enable it in OCI Logging</td>
+</tr>
+<tr>
+<td><code>No Abstract API key</code>, or the Vault secret cannot be read</td>
+<td>With <code>none</code>: choose <code>typed_here</code> or <code>vault_secret</code> and give a key. With a secret: check its OCID and the <code>read secret-bundles</code> right</td>
+</tr>
+<tr>
+<td><code>Abstract did not accept the API key</code></td>
+<td>It was not copied whole, expired, or belongs to another account. No signing key was made. Make a new key, give it in step 1 (<strong>Edit</strong> the stack), and apply again</td>
+</tr>
+<tr>
+<td><code>No answer from Abstract</code>, or 403 although the key is right</td>
+<td>The run cannot reach Abstract. Run the <a href="#a-guided-setup">guided setup</a> from a computer that can, or choose <code>manual</code>, apply again, and fill in the Abstract form from the <a href="#the-handover-sheet">handover sheet</a>. What was made in OCI stays</td>
+</tr>
+<tr>
+<td>Validation names Cloud Guard</td>
+<td>Untick it, or enable Cloud Guard first</td>
+</tr>
+<tr>
+<td><code>the Abstract account is full: … reached limit</code></td>
+<td>An Abstract account has a limit on active sources. In Abstract, switch off one that is no longer needed, then apply again: what was created stays, and the run makes the rest. Each configuration counts as one, so <code>single</code> needs the least room</td>
+</tr>
+<tr>
+<td>Still <code>Not ready yet</code> after 15 minutes</td>
+<td>Read the reason in the log. The unused key was removed, so apply again</td>
+</tr>
+<tr>
+<td><code>The OCI user already has three API keys</code></td>
+<td>Delete one that is not in use</td>
+</tr>
+<tr>
+<td>Configuration is active, no events</td>
+<td>Check the route in Pipelines, then the configuration's execution log</td>
+</tr>
+<tr>
+<td>No service logs, Audit is fine</td>
+<td><code>read log-groups</code> is missing, or no log is enabled in that region</td>
+</tr>
+</tbody>
+</table></div>
+<p>More: <a href="../docs/monitoring-and-operations.html">Monitoring and operations</a>.</p>
+<h2 id="next">Next</h2>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Then</th>
+<th>With</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Another region</td>
+<td>The quick start with <code>connected</code>, or the tenancy template with <code>create_iam = false</code></td>
+</tr>
+<tr>
+<td>Another tenancy</td>
+<td>The quick start there, with its own configuration name</td>
+</tr>
+<tr>
+<td>Alarms added later, or in another region</td>
+<td><a href="../templates/monitoring.html">Monitoring template</a></td>
+</tr>
+<tr>
+<td>Several streams, or a stream another tenancy writes to</td>
+<td>The tenancy template, or the <a href="../templates/shared-stream-hub.html">shared stream hub</a></td>
+</tr>
+<tr>
+<td>A landing zone, or an existing logging hub</td>
+<td><a href="../docs/landing-zones.html">Landing zones and existing logging</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="next"><a href="../docs/tutorial.html"><small>Previous</small>Tutorial: connect OCI to Abstract</a><a href="../docs/ways-to-deploy.html"><small>Next</small>Ways to deploy</a></div></main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#choose-a-way">Choose a way</a><a href="#does-it-create-the-integration-in-abstract">Does it create the integration in Abstract?</a><a href="#before-you-start">Before you start</a><a href="#a-guided-setup">A. Guided setup</a><a href="#b-resource-manager-form">B. Resource Manager form</a><a href="#c-terraform">C. Terraform</a><a href="#without-an-abstract-api-key">Without an Abstract API key</a><a href="#the-handover-sheet">The handover sheet</a><a href="#change-it-add-to-it-or-use-it-again">Change it, add to it, or use it again</a><a href="#d-by-hand">D. By hand</a><a href="#verify">Verify</a><a href="#when-something-stops">When something stops</a><a href="#next">Next</a></nav></div>
+<footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
+<script src="../site.js"></script></body></html>

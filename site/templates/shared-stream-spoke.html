@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shared stream, spoke template | Abstract Security for Oracle Cloud Infrastructure</title>
+<meta name="description" content="Shared stream, spoke template Sign in to Oracle Cloud first, in the tenancy to connect. On the review page untick Run apply , press Create , run Plan , rea"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
+<body><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a href="../index.html"><img src="../img/logo.svg" alt="Abstract Security"></a>
+<nav aria-label="Sections"><a href="../index.html">Overview</a><a href="../guide/plan-the-setup.html">Guide</a><a href="../docs/tutorial.html">Reference</a><a href="../templates/tenancy.html" aria-current=true>Templates</a><a href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search the guide" aria-label="Search the guide"><div class="hits" hidden></div></div></header>
+<div class="shell"><nav class="side" aria-label="Pages"><a href="../index.html">Overview</a><h2>Guide</h2><a href="../guide/plan-the-setup.html">Plan the setup</a><a href="../guide/choose-how-logs-travel.html">Choose how logs travel</a><a href="../guide/regions-compartments-and-tenancies.html">Regions, compartments and tenancies</a><a href="../guide/quick-start.html">Quick start</a><a href="../guide/part-1-connect.html">Part 1: Connect</a><a href="../guide/part-2-turn-on-more.html">Part 2: Turn on more</a><a href="../guide/part-3-stream-busy-logs.html">Part 3: Stream busy logs</a><a href="../guide/group-or-separate-the-policies.html">Group or separate the policies</a><a href="../guide/filter-split-or-combine.html">Filter, split or combine</a><a href="../guide/volume-activity-and-cost.html">Volume, activity and cost</a><a href="../guide/monitor-and-manage.html">Monitor and manage</a><a href="../guide/verify-and-troubleshoot.html">Verify and troubleshoot</a><a href="../guide/security-and-operations.html">Security and operations</a><a href="../guide/what-arrives-in-abstract.html">What arrives in Abstract</a><h2>Reference</h2><a href="../docs/tutorial.html">Tutorial: connect OCI to Abstract</a><a href="../docs/quickstart.html">Connect OCI to Abstract</a><a href="../docs/ways-to-deploy.html">Ways to deploy</a><a href="../docs/configuration.html">Configuration reference</a><a href="../docs/design.html">Design guide</a><a href="../docs/landing-zones.html">Landing zones and existing logging</a><a href="../docs/sources.html">Sources</a><a href="../docs/volume-and-cost.html">Volume, activity and cost</a><a href="../docs/security-and-access.html">Security and access</a><a href="../docs/monitoring-and-operations.html">Monitoring and operations</a><h2>Templates</h2><a href="../templates/tenancy.html">Tenancy template</a><a href="../templates/connect.html">Connect template</a><a href="../templates/monitoring.html">Monitoring template</a><a href="../templates/shared-stream-hub.html">Shared stream, hub template</a><a href="../templates/shared-stream-spoke.html" aria-current=page>Shared stream, spoke template</a></nav>
+<main id="main"><h1>Shared stream, spoke template</h1>
+<div class="deploy"><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-source-shared-stream-spoke.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a><span>Sign in to Oracle Cloud first, in the tenancy to connect. On the review page untick <b>Run apply</b>, press <b>Create</b>, run <b>Plan</b>, read it, then <b>Apply</b> that plan.</span></div>
+<p>Enables named busy service logs in one tenancy and sends them through Connector Hub to the stream in the hub
+tenancy. Run <a href="../templates/shared-stream-hub.html">the hub template</a> first.</p>
+<p><strong>Status: planned against Abstract's OCI test tenancy on 2026-12-26, never applied, and never run between two
+tenancies.</strong></p>
+<h2 id="what-it-creates">What it creates</h2>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Log group for the busy logs, and the logs named in <code>service_logs</code></td>
+<td><code>abstract-security-shared-stream</code></td>
+</tr>
+<tr>
+<td>Connector to the hub's stream, with an optional filter</td>
+<td><code>abstract-security-shared</code></td>
+</tr>
+<tr>
+<td>Endorse policy, root compartment, home region</td>
+<td><code>AbstractSecuritySharedStreamEndorse-&lt;region&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The Console cannot choose a stream in another tenancy, so this connector can only be made through the API, the CLI
+or Terraform.</p>
+<div class="code"><pre tabindex="0"><code class="language-bash">cp terraform.tfvars.example terraform.tfvars
+terraform init &amp;&amp; terraform plan -out tfplan &amp;&amp; terraform apply tfplan
+</code></pre></div>
+<ul>
+<li><code>region</code> must be the hub stream's region.</li>
+<li>Name at least one log: Connector Hub refuses an empty log group.</li>
+<li>The apply waits 8 minutes before it creates the connector, because a new log is not searchable at once.</li>
+<li>This tenancy still needs its own Abstract configuration for Audit and every pulled source. In that configuration,
+fill in Service log groups <strong>without</strong> <code>abstract-security-shared-stream</code>, or the streamed logs arrive twice.</li>
+<li><code>connector_filter</code> drops records before they reach the hub, for example <code>data.action = 'REJECT'</code>.</li>
+</ul>
+<p>Every option: <a href="../docs/configuration.html#oci-source-shared-stream-spoke">Configuration reference</a>.</p>
+<div class="next"><a href="../templates/shared-stream-hub.html"><small>Previous</small>Shared stream, hub template</a></div></main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#what-it-creates">What it creates</a></nav></div>
+<footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
+<script src="../site.js"></script></body></html>
