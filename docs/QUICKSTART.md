@@ -39,8 +39,8 @@ Yes, with `automatic` (the default) and an Abstract API key. The run adds a conf
 account, switched on, with the user, signing key, sources and log groups filled in. The integration itself must be available in your account. With `manual` you create the
 configuration from the [handover sheet](#the-handover-sheet).
 
-This step has created a real configuration from Terraform and from the script. It has not run inside Resource Manager yet. If the run cannot reach Abstract from there, the
-OCI side stays and you finish with the handover sheet: see [When something stops](#when-something-stops).
+This step has created a real configuration from Terraform and from the script. It has not run inside Resource Manager yet, but a job there
+reached `api.abstractsecurity.app` (2026-12-28, Phoenix, one request without a key). If a run cannot reach Abstract, the OCI side stays and you finish with the handover sheet: see [When something stops](#when-something-stops).
 
 ## Before you start
 
