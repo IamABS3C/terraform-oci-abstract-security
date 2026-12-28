@@ -47,8 +47,8 @@ OCI answers 404 both for "not authorized" and for "not found".
   runner. The key stays in memory: it is never a file, nobody sees it, and it is not kept in Terraform. Choose this when a person should not carry the file.
 - **By hand:** you create the key in the Console and give the private half to Abstract only through the form or an agreed
   secure transfer. No template accepts a private key.
-- **Rotate:** add the second key, update the file and fingerprint in Abstract, run Validation, confirm new events,
-  delete the old key.
+- **Rotate:** add the second key, update the file and fingerprint in every configuration that uses the user, run Validation, choose
+  Update connector, confirm new events from each, delete the old key. If a stack holds it as **PUBLIC signing key**, empty that field.
 - **Revoke at once:** delete the API key. Collection stops at the next run.
 
 ## Data that leaves the tenancy

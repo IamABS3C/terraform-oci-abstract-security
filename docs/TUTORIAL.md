@@ -77,12 +77,13 @@ stops** (Enter means no).
    day and delete it in step 9. Or store it first as a [secret in OCI Vault](#store-the-api-key-in-oci-vault) (`vault_secret`): the stack never holds the key.
 2. **Open the form.** Use the **Deploy to Oracle Cloud** button on the
    [quick start's page](../README.md). Accept Oracle's terms, then **Next**.
-3. **Fill in three of the seven steps.** The others start at the setting we recommend, and every field says what it does.
+3. **Fill in four of the seven steps.** The others start at the setting we recommend, and every field says what it does.
 
    | Step in the form | Enter |
    |---|---|
    | Step 1 of 7 | **Abstract account ID (Vendor Account ID)**. Then **How you give the Abstract API key**: `typed_here` and paste the key, or `vault_secret` and pick the secret's compartment and the secret |
    | Step 2 of 7 | The region and the compartment. The list shows every OCI region: pick one your tenancy is subscribed to |
+   | Step 3 of 7 | **Where to look for resources**: `tenancy` covers every compartment. It starts at `compartment_tree`, only the compartment of step 2 and those below it |
    | Step 7 of 7 | The shared mailbox |
 
    For production also tick **Mail me when collection stops** in step 6 and enter the address.

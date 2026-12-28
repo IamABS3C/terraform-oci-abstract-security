@@ -97,7 +97,7 @@ variables stay.
 
 ```hcl
 module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.1"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.2"
 
   abstract_account_id = "<Abstract account ID>"
   tenancy_ocid        = var.tenancy_ocid
@@ -110,7 +110,7 @@ module "abstract" {
 
 Terraform must run where `python3`, `openssl` and a signed-in OCI CLI are available. Set `ABSTRACT_API_KEY` in the environment of the run. To see the handover sheet, add `output "handover" { value = module.abstract.handover }` and run
 `terraform output -raw handover`. One template alone: add its folder, for example
-`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.1`.
+`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.2`.
 
 | Module | Folder | For |
 |---|---|---|

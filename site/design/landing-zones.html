@@ -134,7 +134,7 @@ have not been tested with the Abstract integration. Pull both instead.</p>
 all IAM in one stack, create the group and user there and set <code>create_group = false</code> and <code>create_user = false</code>.</p>
 <h2 id="example-core-landing-zone-defaults">Example: Core Landing Zone, defaults</h2>
 <div class="code"><pre tabindex="0"><code class="language-hcl">module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.1"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.2"
 
   tenancy_ocid     = var.tenancy_ocid
   region           = var.region

@@ -123,8 +123,8 @@ The person who runs the stack must be able to read it. An administrator already 
 
 ### 2. Create the stack
 
-The form looks up your compartments, regions, groups, identity domains and Vault secrets, so you pick them from lists. Only steps 1, 2 and 7 need an
-answer from you. **Next** stays on the page and marks any needed field that is empty.
+The form looks up your compartments, regions, groups, identity domains and Vault secrets, so you pick them from lists. Answer steps 1, 2, 3 and 7: step 3
+decides which service logs you get. **Next** stays on the page and marks any needed field that is empty.
 
 Press **Deploy to Oracle Cloud** in the [quick start's page](../README.md), or download the zip and
 use Developer Services, Resource Manager, Stacks, **Create stack**, My configuration, .Zip file.
@@ -220,29 +220,31 @@ Work on the **same** stack or folder. A second stack with the same names does no
 
 | You want | Guided setup | Resource Manager | Terraform |
 |---|---|---|---|
-| Log new networks, buckets and so on | Run it again, press Enter through your answers | Plan, Apply | Plan, apply |
-| Another compartment, source kind or alarm | Run it again and change that answer | **Edit** on the stack's page, change it, Plan, Apply | Change the variable |
+| Log new networks, buckets and so on | Run it again. To "Who does the Abstract side" answer **Nobody**, so no API key is needed. Press Enter through the rest | Plan, Apply | Plan, apply |
+| Another compartment, source kind or alarm | The same, and change that answer | **Edit** on the stack's page, change it, Plan, Apply | Change the variable |
 | Another source in the configuration, or other log groups | Answer **Overwrite** when it finds the name | Set "If that name is in Abstract already" to `update` | `when_configuration_exists = "update"` |
 | The newest version of the templates | `git pull`, then run it again | **Edit** on the stack's page, upload the new zip | `git pull`, or raise `ref` in a module block, then `terraform init -upgrade`, plan, apply |
 | Another region | Run it in a second folder, and choose that the tenancy is in Abstract already | A new stack, `connected` in step 1 and `existing` in step 7, **Create the read-only policies** off | `abstract_setup = "connected"`, `identity = "existing"`, `create_policies = false` |
 | Another tenancy | Run it there, with its own configuration name | The same | The same |
 
 **Another region with streaming or a host scan.** When it uses the same compartments as the first region, also turn off
-**Create the policies for streaming and the host scan** (`create_compartment_policies`): the first stack made those policies. The handover sheet gives the new stream's OCID, to add in Abstract by hand.
+**Create the policies for streaming and the host scan** (`create_compartment_policies`), but only if the first stack made those policies already. The handover sheet gives the new stream's OCID. Add it by hand to the configuration that reads streams, not to the one that pulls.
 
 **Streaming beside a configuration that exists.** Choose `update` as well. Left as it is, that configuration would pull the streamed logs a
-second time, so the run stops and says so.
+second time, so the run stops and says so. With `manual` nothing stops: set **Service log groups** in Abstract yourself. After the run, connect the new source `OCI - Pull - streams` to your destinations in Pipelines.
+
+**Stopping a stream.** First switch off `OCI - Pull - streams` in Abstract, then turn streaming off here with `update` and an API key. Records still in the stream are lost.
 
 **What an update does.** It needs an Abstract API key again. It overwrites the sources, log groups, streams and user of that configuration. Its name, route, tags, parsers
 and paused or running state stay. Abstract never gives a stored key back, so an update makes a new signing key: the user needs a free
-slot, and the log names the old key for you to delete once events arrive. A configuration that reads another tenancy is never touched.
+slot, and the log names the old key. Other configurations may still use it: delete it only when none shows its fingerprint and events arrive. A configuration that reads another tenancy is never touched.
 
 **One line always reads as destroyed after such a change:** `module.connect.terraform_data.connect` "must be replaced". It is the stack's own
 note that the Abstract step ran. Nothing in OCI is deleted by it. Treat every other "destroyed" or "must be replaced" as real.
 
 **When the objects exist but the state is gone.** The guided setup compares the plan with the tenancy. For a group, user, policy, log
 group, log, topic or alarm that exists already it offers to take it over: it writes Terraform `import` blocks to `adopt.tf` and plans
-again. The file lasts for that run only. In Resource Manager, run `python3 setup.py --stack` once more after the apply to take it out. Things that no Abstract template made are marked, and taking those over is never the suggested answer. In a test tenancy, a
+again. The file lasts for that run only. For your own Terraform folder run it without `--stack`; it writes `terraform.tfvars` and keeps yours as `terraform.tfvars.before`. In Resource Manager, run `python3 setup.py --stack`, and once more after the apply to take the file out. Things that no Abstract template made are marked, and taking those over is never the suggested answer. In a test tenancy, a
 plan without the state recovered all 16 objects this way, with nothing to change or delete.
 
 **What a plan may remove.** With one log group, logging fewer compartments or kinds stops the plan with "Discovery did not return the resources

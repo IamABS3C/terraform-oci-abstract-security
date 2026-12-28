@@ -10,7 +10,7 @@
 <div class="shell"><nav class="side" aria-label="Reference"><div class="only-small"><a href="../start/prepare.html">Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html" aria-current=true>Reference</a></div><h2>Reference</h2><a href="../reference/settings.html">Every setting</a><a href="../reference/templates.html">Templates</a><a href="../reference/ways-to-deploy.html" aria-current=page>Terraform and other ways</a><a href="../reference/fields.html">Fields in Abstract</a><a href="../reference/test-record.html">Test record</a><h3>Templates</h3><a href="../templates/tenancy.html">Tenancy template</a><a href="../templates/connect.html">Connect template</a><a href="../templates/monitoring.html">Monitoring template</a><a href="../templates/shared-stream.html">Shared stream templates</a></nav>
 <main id="main"><p class="crumb"><a href="../index.html">Overview</a> / Reference</p><h1>Terraform and other ways to deploy</h1><p class="lede">The same templates from your own code, a pipeline, a Git repository or a private template. For a first run, take the setup.</p><h2 id="terraform-or-opentofu-module">Terraform or OpenTofu module</h2>
 <div class="code"><pre tabindex="0"><code class="language-hcl">module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.1"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.2"
 
   abstract_account_id = "&lt;Abstract account ID&gt;"
   tenancy_ocid        = var.tenancy_ocid
@@ -22,7 +22,7 @@
 </code></pre></div>
 <p>Terraform must run where <code>python3</code>, <code>openssl</code> and a signed-in OCI CLI are available. Set <code>ABSTRACT_API_KEY</code> in the environment of the run. To see the handover sheet, add <code>output "handover" { value = module.abstract.handover }</code> and run
 <code>terraform output -raw handover</code>. One template alone: add its folder, for example
-<code>…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.1</code>.</p>
+<code>…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.2</code>.</p>
 <div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
 <thead>
 <tr>

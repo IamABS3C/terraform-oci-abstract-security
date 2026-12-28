@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.2
+
+Texts only. A stack made with 1.1.1 or later needs only the new zip: no field, default or resource changed since 1.3.1.
+
+- **The quick start form asks for an answer in step 3.** It recommended `compartment_tree` for a first run, which leaves the service logs of every other compartment off.
+  It now recommends `tenancy` and says what the starting value leaves out. The starting value itself is still `compartment_tree`.
+- **Second region.** The form says when to leave **Create the policies for streaming and the host scan** on: without them Abstract cannot read the stream.
+- **Key rotation by hand.** The form says to empty **PUBLIC signing key** after the old key is deleted, or the next apply adds it again.
+- The guide and pages say the same, and add: which configurations may still use an old key, routing a stream that is added later, stopping a stream, and changes in OCI that need no API key.
+
 ## 1.3.1
 
 Fixes only. A stack made with 1.1.1 or later needs only the new zip: nothing changes in it, unless its group has a space or another special character in
