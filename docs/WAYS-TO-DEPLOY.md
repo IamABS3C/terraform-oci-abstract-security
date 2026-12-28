@@ -49,13 +49,15 @@ page with that template loaded. OCI ticks **Run apply** on the review page: unti
 The quick start and connect forms ask for the Abstract API key as a **secret in OCI Vault**, never as text: Resource Manager keeps
 stack variables.
 
-**Fill in values for a colleague.** Add `&zipUrlVariables=` and the values as JSON to the button's address, for example the account ID, the mailbox and what to log:
+**Fill in values for a colleague.** Add `&zipUrlVariables=` and the values as JSON to the button's address, for example who does the Abstract
+side, the configuration's name and what to log:
 
 ```
-https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip&zipUrlVariables={"abstract_account_id":"<account ID>","user_email":"security-logs@example.com","log_coverage":"tenancy"}
+https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip&zipUrlVariables={"abstract_setup":"manual","configuration_name":"OCI - Production","log_coverage":"tenancy"}
 ```
 
-The names are in [CONFIGURATION.md](CONFIGURATION.md). Never put a key in an address.
+The Console fills in only fields that start with a value. The account ID and the mailbox start empty and stay empty: your colleague types them. The names
+are in [CONFIGURATION.md](CONFIGURATION.md). Never put a key in an address.
 
 Without the button: download the zip from the
 [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest), then Resource Manager, Stacks, Create stack,
