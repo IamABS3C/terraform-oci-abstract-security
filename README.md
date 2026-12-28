@@ -81,7 +81,8 @@ Abstract, and never kept in Terraform. [Every permission, and why](docs/SECURITY
 | Tenancy: its other options | No | Yes | Yes |
 | Monitoring: alarms for pulled logs | Yes | Yes | Yes |
 | Monitoring: streaming alarms and change notices; shared stream hub and spoke | No | Yes | Yes |
-| Any template, applied in Resource Manager | No | Yes | |
+| Quick start in Resource Manager, Abstract side `manual` | Yes | Yes | |
+| Quick start in Resource Manager, automatic Abstract side; the other templates there | No | Yes | |
 
 Read the plan before you apply it.
 

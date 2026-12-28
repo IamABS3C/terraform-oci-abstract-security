@@ -21,7 +21,8 @@ A, B and C run the same [quick start stack](../README.md). More ways, with comma
 
 **What has been run.** The stack was applied with Terraform in a test tenancy on 2026-12-27: group, user, policies, log group, signing key, one
 configuration, one bucket's service log, and two alarms with an email subscription. Several configurations, streaming, mail on network or Cloud Guard
-changes, Cloud Guard and host scanning were planned there and not applied. In Resource Manager the stack has been planned, not applied.
+changes, Cloud Guard and host scanning were planned there and not applied. In Resource Manager it was applied on 2026-12-28
+with the Abstract side set to `manual`: group, user, policies, log group and one bucket's service log.
 Updating a configuration was run on 2026-12-28 with the guided setup: from two sources to six, with a new signing key, and nothing else about it changed.
 Read the plan before you apply.
 
@@ -35,8 +36,8 @@ Read the plan before you apply.
 | That key as a secret in OCI Vault | B | [Below](#1-put-the-abstract-api-key-in-oci-vault) |
 | A shared mailbox that is not on another OCI user | All | OCI sends key notices to it |
 
-If `AbstractSecurity`, `abstract-security` or `AbstractSecurityPolicy` already exist, choose other names, or use the existing user
-(section 7 of the form).
+If the group `AbstractSecurity` or the user `abstract-security` already exist, choose other names, or use the existing ones (section 7 of the
+form). Policy names are fixed: see [already exists](#when-something-stops).
 
 ## A. Guided setup
 
@@ -185,6 +186,9 @@ plan without the state recovered all 16 objects this way, with nothing to change
 the group name or stream size replaces what they name. The plan lists each one. **Never change the region of an applied stack:** the plan may
 show only new objects, while the old ones stay behind, still running and no longer managed. Use one stack or folder per region.
 
+**Release 1.1.0 and earlier: upload 1.1.1 before you apply again.** When a logged resource was in another compartment than the log group, a
+second apply deleted its log and made a new one, which can lose the records it held in OCI. From 1.1.1 the same plan shows no changes.
+
 ## D. By hand
 
 ### OCI Console
@@ -256,7 +260,9 @@ In OCI, Logging, Audit, filter on the user `abstract-security`: its regular call
 
 | You see | Do |
 |---|---|
-| Apply stops at the group, user or policy: already exists | Choose other names and one policy per source, or the existing user, in section 7. Did an earlier run make them? [Take them over](#change-it-add-to-it-or-use-it-again) |
+| Apply stops at the group or user: already exists | Choose other names, or the existing ones, in section 7. Did an earlier run make them? [Take them over](#change-it-add-to-it-or-use-it-again) |
+| Apply stops at a policy: already exists | Policy names are fixed and live in the root compartment, so only one stack in a tenancy can make each set. If an earlier run made it, [take it over](#change-it-add-to-it-or-use-it-again). Otherwise choose the other policy layout, or use the existing group and user and untick **Create the read-only policies** |
+| Apply stops at the log group: already exists | The compartment has an `abstract-security` log group already. Choose another compartment for the stack, or [take it over](#change-it-add-to-it-or-use-it-again) |
 | Apply stops at a log: already exists | It was made after the plan. Plan again: the stack then leaves it out |
 | Plan stops: streaming is on, but there is no busy log to stream | Every flow log is already on in another log group, or no network was found. Turn streaming off: Abstract reads those logs where they are. To stream them, use their owner's stream ([landing zones](LANDING-ZONES.md)) |
 | Plan stops while listing log groups | Whoever runs it cannot list them in the whole tenancy. Ask a tenancy administrator, or use the tenancy template with `bulk_skip_logged_resources = false` |

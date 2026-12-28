@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1
+
+**Upload this version before you apply an earlier one again.** When a logged resource was in another compartment than the stack's log group,
+the next apply deleted its log and made a new one, which can lose the records it held in OCI. The plan showed it as "must be replaced". This
+version leaves such a log alone; a stack made with 1.0.0 or 1.1.0 needs only the new zip. Affects the quick start, tenancy and spoke templates.
+
+- What to do when a policy or log group exists already is described correctly: policy names cannot be chosen.
+
 ## 1.1.0
 
 **Run `setup.py` again only with this version.** In 1.0.0 a second run took the group and user it had made for somebody else's, suggested

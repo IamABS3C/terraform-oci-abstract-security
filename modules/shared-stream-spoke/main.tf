@@ -44,6 +44,12 @@ resource "oci_logging_log" "service" {
       parameters  = each.value.parameters
     }
   }
+
+  # OCI answers with the log group's compartment, whatever was sent (measured 2026-12-28). Without this, a log whose
+  # resource is in another compartment would be deleted and made again by every later apply.
+  lifecycle {
+    ignore_changes = [configuration[0].compartment_id]
+  }
 }
 
 # The other half of the pair in the hub. Root compartment only.

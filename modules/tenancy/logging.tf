@@ -188,6 +188,10 @@ resource "oci_logging_log" "service" {
   }
 
   lifecycle {
+    # OCI answers with the log group's compartment, whatever was sent (measured 2026-12-28). Without this, a log whose
+    # resource is in another compartment would be deleted and made again by every later apply.
+    ignore_changes = [configuration[0].compartment_id]
+
     precondition {
       condition     = contains(concat(["pull", "stream"], keys(var.extra_streams)), each.value.log_group)
       error_message = "service_logs[\"${each.key}\"].log_group must be \"pull\", \"stream\" or a key of extra_streams."
