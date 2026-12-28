@@ -27,8 +27,8 @@ changes, Cloud Guard and host scanning were planned there and not applied. In Re
 with the Abstract side set to `manual`: group, user, policies, log group and one bucket's service log. That copy differed from the
 released zip only in its policy names, because the tenancy had policies with the fixed names already.
 Updating a configuration was run on 2026-12-28 with the guided setup: from two sources to six, with a new signing key, and nothing else about it changed.
-A key typed into the form was tested with a stand-in for the Abstract step, on the Terraform version Resource Manager runs. Creating the configuration in Abstract
-has run from Terraform and from the script, and not yet inside Resource Manager.
+A key given as `typed_here` created a real configuration on 2026-12-28 with the connect template and Terraform 1.5, in an Abstract test account: it took 6.5 minutes,
+and Audit events and service logs arrived. Creating the configuration has run from Terraform and from the script, and not yet inside Resource Manager.
 The form was gone through in the Console and not submitted; compartments to leave out, the stream filter and
 a group picked from the list were planned in the test tenancy, not applied.
 Read the plan before you apply.

@@ -86,6 +86,7 @@ Abstract, and never kept in Terraform or in a file. [Every permission, and why](
 | Quick start: access, log group, key, one configuration, one service log, two alarms | Yes, with Terraform | Yes | Yes |
 | Quick start: several configurations, streaming, change notices, Cloud Guard, host scan | No | Yes | Yes |
 | Updating a configuration that is already in Abstract | Yes: sources and key replaced. A collection run after it has not been seen yet | Yes | Yes |
+| Connect, with the API key given as `typed_here` | Yes, with Terraform 1.5: configuration created, events arrived | Yes | Yes |
 | Guided setup, `setup.py` | Yes, from a workstation. Inside OCI Cloud Shell up to the plan (`--plan-only`) | Yes | Yes |
 | Tenancy: access, service logs by name, a flow-log stream | Yes | Yes | Yes |
 | Tenancy: its other options | No | Yes | Yes |
