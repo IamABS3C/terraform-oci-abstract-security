@@ -3,8 +3,10 @@
 Follow this once from top to bottom, in one sitting. After the answers, allow up to 15 minutes while OCI accepts a new key.
 
 You end with a read-only user in OCI, your service logs switched on, and the integration **Oracle Cloud Infrastructure Security Logs** collecting in
-Abstract. The guided setup creates nothing before step 5. The form needs a Vault secret and the stack itself in step 4; the stack's resources come in
-step 5.
+Abstract. The setup creates that integration's configuration for you, switched on: you do not fill in the Abstract form. Nothing is created in OCI before
+step 5, except the stack itself when you use the form.
+
+**The order matters.** First Abstract (step 1), then sign in to Oracle Cloud (step 2), and only then the setup or the **Deploy to Oracle Cloud** button (step 5).
 
 Did you open this page in the OCI Code Editor? The files are already here: open a terminal (Terminal, New Terminal) and start at step 1.
 
@@ -13,7 +15,7 @@ Did you open this page in the OCI Code Editor? The files are already here: open 
 | Value | Where | Looks like |
 |---|---|---|
 | **Vendor Account ID** | Settings, Instances. Not the Organization ID | A short code of letters and digits |
-| **API key** | Settings, Organization, API Keys, **New API Key**. Let it expire in a day | A long text, shown only once. Keep the page open until step 4 |
+| **API key** | Settings, Organization, API Keys, **New API Key**. Let it expire in a day | A long text, shown only once. Keep the page open until step 5 |
 
 Make the key as a user who can create configurations. While you are there, open Connectors, Available, and search Oracle: the card **Oracle Cloud
 Infrastructure Security Logs** marked **Global** must be there. If it is not, ask your Abstract team first.
@@ -21,7 +23,15 @@ Infrastructure Security Logs** marked **Global** must be there. If it is not, as
 **No API key?** You can still do everything here. Choose `manual` where you are asked who does the Abstract side. You then get a sheet with every
 value for the Abstract form, field by field.
 
-## Step 2. Decide four things
+## Step 2. Sign in to Oracle Cloud
+
+1. Open the [OCI Console](https://cloud.oracle.com) and sign in as an administrator: somebody who may create groups, users and policies in the root compartment.
+2. Open the profile menu at the top right and check the **tenancy** name. The setup connects the tenancy you are signed in to.
+3. Have a shared mailbox ready for the new OCI user. It must not belong to another OCI user.
+
+Stay signed in. The button in step 5 opens in this tenancy.
+
+## Step 3. Decide four things
 
 The suggested answer suits most tenancies. The first two are hard to change later, so settle them now. The others you change by running the same thing
 again. Covering fewer compartments later stops the plan until you delete the logs it made there.
@@ -33,19 +43,17 @@ again. Covering fewer compartments later stops the plan until you delete the log
 | **Which compartments to log** | Everything, in the guided setup. In the form: one compartment and all below it, then the whole tenancy once that looks right | A sandbox should stay out: name it under compartments to leave out. Audit still covers it |
 | **Who gets the alarms** | A team mailbox | |
 
-You also need a shared mailbox for the new OCI user. It must not belong to another OCI user.
-
-## Step 3. Choose how to run it
+## Step 4. Choose how to run it
 
 | | Guided setup | Form |
 |---|---|---|
 | Where | OCI Cloud Shell | OCI Console, Resource Manager |
 | It looks things up for you | Counts your networks, buckets, vaults and databases, and lists your compartments by path, before you choose | Lists your compartments, regions, groups, identity domains and Vault secrets. Counts resources in the plan |
-| The API key | You type it. It is not shown and not saved | You pick a secret from OCI Vault |
+| The API key | You type it. It is not shown and not saved | You paste it, and OCI keeps it in the stack and its jobs. Or you pick a secret from OCI Vault |
 
 Take the guided setup if you have no preference.
 
-## Step 4. Answer the questions
+## Step 5. Answer the questions
 
 ### Guided setup
 
@@ -62,18 +70,15 @@ without the key, so you can stop with Ctrl+C and start again.
 
 ### Form
 
-1. **Store the API key.** OCI Console, Identity & Security, Secret Management, **Create secret**. Pick a vault and its encryption key, choose
-   **Manual secret generation**, leave the content as plain text, and paste the key. No vault yet?
-   [Create a vault](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingvaults_topic-To_create_a_new_vault.htm), then
-   [a key](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingkeys_topic-To_create_a_new_key.htm) in it, or use the guided setup, which
-   needs neither. Whoever runs the stack needs the right to read the secret (`read secret-bundles`); tenancy administrators have it.
+1. **Choose how to give the API key.** Paste it into the form (`typed_here`): fewest steps. OCI then keeps it in the stack and its jobs, so let it expire in a
+   day and delete it in step 9. Or store it first as a [secret in OCI Vault](#store-the-api-key-in-oci-vault) (`vault_secret`): the stack never holds the key.
 2. **Open the form.** Use the **Deploy to Oracle Cloud** button on the
    [quick start's page](../README.md). Accept Oracle's terms, then **Next**.
 3. **Fill in three of the seven steps.** The others start at the setting we recommend, and every field says what it does.
 
    | Step in the form | Enter |
    |---|---|
-   | Step 1 of 7 | **Abstract account ID (Vendor Account ID)**. Then the compartment that holds the secret, and the secret itself |
+   | Step 1 of 7 | **Abstract account ID (Vendor Account ID)**. Then **How you give the Abstract API key**: `typed_here` and paste the key, or `vault_secret` and pick the secret's compartment and the secret |
    | Step 2 of 7 | The region and the compartment. The list shows every OCI region: pick one your tenancy is subscribed to |
    | Step 7 of 7 | The shared mailbox |
 
@@ -82,7 +87,15 @@ without the key, so you can stop with Ctrl+C and start again.
 
 Does the secret list say **No items**? Choose the compartment where you stored the secret, in the field above it.
 
-## Step 5. Read the plan, then apply
+#### Store the API key in OCI Vault
+
+Only for `vault_secret`. OCI Console, Identity & Security, Secret Management, **Create secret**. Pick a vault and its encryption key, choose **Manual secret
+generation**, leave the content as plain text, and paste the key. No vault yet?
+[Create a vault](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingvaults_topic-To_create_a_new_vault.htm), then
+[a key](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingkeys_topic-To_create_a_new_key.htm) in it. Whoever runs the stack needs the right to
+read the secret (`read secret-bundles`); tenancy administrators have it.
+
+## Step 6. Read the plan, then apply
 
 | | Guided setup | Form |
 |---|---|---|
@@ -99,15 +112,18 @@ Read these in the plan:
 | `service_logs_skipped` | Resources somebody logs already. They stay as they are, and Abstract reads those logs too |
 | `already exists`, or something is destroyed | Stop, and read [When something stops](QUICKSTART.md#when-something-stops) |
 
-The last part of the apply prints `Not ready yet, trying again` for some minutes. That is normal: OCI takes time to accept a new key everywhere.
+The last part of the apply creates the configuration in Abstract, and its log ends with `Created in Abstract: OCI - Pull`. Before that it prints `Not ready yet, trying again` for some minutes. That is normal: OCI takes time to accept a new key everywhere.
 
-## Step 6. Send the events somewhere
+If only this last part fails, the OCI side stays. Read the reason in the log, fix it and apply again. If the run cannot reach Abstract, choose `manual`, apply
+again, and create the configuration from the handover sheet.
+
+## Step 7. Send the events somewhere
 
 In Abstract, open **Pipelines**, find `OCI - Pull` in the Source column, and drag its arrow to each destination. Without this step nothing arrives.
 
 If you chose `manual`, first create the configuration: the handover sheet lists each field of the form with its value.
 
-## Step 7. Check that it works
+## Step 8. Check that it works
 
 Wait 15 to 30 minutes, then search in Abstract:
 
@@ -118,9 +134,10 @@ Wait 15 to 30 minutes, then search in Abstract:
 
 Nothing there? [When something stops](QUICKSTART.md#when-something-stops) goes through the causes.
 
-## Step 8. Tidy up and keep the sheet
+## Step 9. Tidy up and keep the sheet
 
-1. Delete the Abstract API key, and schedule the Vault secret for deletion. Collection uses neither.
+1. Delete the Abstract API key in Abstract, and schedule the Vault secret for deletion if you made one. Collection uses neither. Deleting the key also makes a copy
+   that OCI kept worthless.
 2. Click the confirmation link in the alarm mail. Until then no alarm is delivered.
 3. Keep the **handover sheet**. Guided setup: `abstract-handover.txt`. Form: the stack's **Application Information** tab, **Copy** beside Handover
    sheet. It lists what was made, every permission, every source with its state, what we recommend next, and what is left to do.

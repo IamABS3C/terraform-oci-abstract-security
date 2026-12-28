@@ -201,7 +201,7 @@ def api_key(a):
         b = oci(["secrets", "secret-bundle", "get", "--secret-id", secret], a, "Reading the Vault secret", region)
         key = base64.b64decode(b["data"]["secret-bundle-content"]["content"]).decode().strip()
     if not key:
-        raise Stop("No Abstract API key. Set ABSTRACT_API_KEY or ABSTRACT_API_KEY_SECRET_OCID.")
+        raise Stop("No Abstract API key. In the form, choose typed_here or vault_secret in step 1 and give the key. On the command line, set ABSTRACT_API_KEY or ABSTRACT_API_KEY_SECRET_OCID.")
     if not re.fullmatch(r"[\x21-\x7e]+", key):
         raise Stop("The Abstract API key holds a space or a line break. Copy it again.")
     SECRETS.append(key)
@@ -237,7 +237,9 @@ def connect(a):
     api = Abstract(a.api_url, a.vendor_account_id, api_key(a))
     status, who = api.call("GET", "/v2/auth/", timeout=60)
     if status != 200:
-        raise Stop(f"Abstract did not accept the API key ({status}): {reason(who)}")
+        todo = ("Check that it was copied whole, has not expired and belongs to this account ID, or make a new one. In the form: Edit the stack, "
+                "give the key in step 1, and apply again.") if status in (401, 403) else "Try again later."
+        raise Stop(f"Abstract did not accept the API key ({status}): {reason(who)}. Nothing was changed in Abstract and no signing key was made. {todo}")
     todo, kept, replaced = [], [], set()
     for name, params in plan:
         have = api.find(name)

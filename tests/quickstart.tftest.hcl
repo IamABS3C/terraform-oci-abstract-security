@@ -61,6 +61,18 @@ run "a_new_user_without_an_address_is_warned_about" {
   expect_failures = [check.user_email]
 }
 
+run "a_typed_key_reaches_the_connect_module" {
+  command = plan
+  variables {
+    abstract_api_key_source = "typed_here"
+    abstract_api_key        = "dummy-key"
+  }
+  assert {
+    condition     = join(",", output.configurations) == "OCI - Pull"
+    error_message = "A typed key must plan."
+  }
+}
+
 run "defaults_need_nothing_enabled_in_oci" {
   command = plan
   assert {

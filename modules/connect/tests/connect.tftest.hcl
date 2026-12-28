@@ -86,6 +86,42 @@ run "off_runs_nothing_and_still_names_the_configuration" {
   }
 }
 
+run "a_typed_key_plans_and_stays_out_of_state" {
+  command = plan
+  variables {
+    abstract_api_key_source = "typed_here"
+    abstract_api_key        = "dummy-key"
+  }
+  assert {
+    condition     = join(",", sort(keys(terraform_data.connect[0].triggers_replace))) == "account,api,name,tenancy,user"
+    error_message = "Neither the key nor where it comes from may be kept in state."
+  }
+}
+
+run "typed_here_needs_a_key" {
+  command = plan
+  variables { abstract_api_key_source = "typed_here" }
+  expect_failures = [terraform_data.connect]
+}
+
+run "a_secret_ocid_in_the_key_field_is_refused" {
+  command = plan
+  variables {
+    abstract_api_key_source = "typed_here"
+    abstract_api_key        = "ocid1.vaultsecret.oc1.iad.example"
+  }
+  expect_failures = [var.abstract_api_key]
+}
+
+run "a_key_with_a_space_is_refused" {
+  command = plan
+  variables {
+    abstract_api_key_source = "typed_here"
+    abstract_api_key        = "two words"
+  }
+  expect_failures = [var.abstract_api_key]
+}
+
 run "an_account_is_needed" {
   command = plan
   variables { abstract_account_id = "" }

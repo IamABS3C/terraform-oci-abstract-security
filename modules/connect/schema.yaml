@@ -1,14 +1,14 @@
 # OCI Resource Manager form for this Terraform module.
 # Format: https://docs.oracle.com/en-us/iaas/Content/ResourceManager/Concepts/terraformconfigresourcemanager_topic-schema.htm
 title: "Abstract Security - connect this tenancy"
-description: "Creates or updates the Oracle Cloud Infrastructure Security Logs configuration in Abstract: makes a signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The key is not kept in this stack."
-informationalText: "Run the OCI log collection stack first, or use the quick start, which does both. <strong>Have ready:</strong> your Abstract Vendor Account ID, an Abstract API key stored as a secret in OCI Vault, and the outputs of the OCI log collection stack. <strong>On the review page leave Run apply unticked</strong>, then run Plan, read it, and Apply that plan. To change something later, edit this stack: do not create a second one."
-instructions: "1. Run the OCI log collection stack and copy its outputs user_ocid, home_region and, with streaming, stream_ocids. 2. Store an Abstract API key as a secret in OCI Vault. 3. Fill in the form and untick Run apply on the review page. Then Actions, Plan, and Actions, Apply with that plan. The apply waits up to 15 minutes for OCI to accept the new key. 4. Delete the API key and the secret. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
+description: "Creates or updates the Oracle Cloud Infrastructure Security Logs configuration in Abstract: makes a signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The signing key is not kept in this stack."
+informationalText: "<strong>1. In Abstract:</strong> copy your Vendor Account ID (Settings, Instances) and make an API key (Settings, Organization, API Keys) that expires in a day. <strong>2. In Oracle Cloud:</strong> check at the top right that you are in the right tenancy, signed in as an administrator. Run the OCI log collection stack first and copy its outputs, or use the quick start, which does both. <strong>3. Here:</strong> press Next and fill in the form. Paste the API key, or pick a Vault secret that holds it. <strong>On the review page leave Run apply unticked</strong>, then run Plan, read it, and Apply that plan. The apply creates the configuration in Abstract. To change something later, edit this stack: do not create a second one."
+instructions: "1. In Abstract, copy the Vendor Account ID and make an API key. 2. In Oracle Cloud, run the OCI log collection stack and copy its outputs user_ocid, home_region and, with streaming, stream_ocids. 3. Fill in the form. Paste the API key, or pick the Vault secret that holds it. Untick Run apply on the review page. 4. Actions, Plan, read its log, then Actions, Apply with that plan. The apply creates the configuration in Abstract and waits up to 15 minutes for OCI to accept the new signing key. 5. Delete the API key in Abstract, and the secret if you made one. TO CHANGE SOMETHING LATER: edit this stack, change the answers, Plan and Apply. Do not create a second stack with the same names."
 troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else made an object with that name; use another name. NOT AUTHORIZED: the person who applies lacks a permission listed in the README. Fix it and apply again: only what is missing runs. KEY REFUSED: apply again after some minutes."
-stackDescription: "Creates or updates the Oracle Cloud Infrastructure Security Logs configuration in Abstract. It makes a signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The key is not kept in this stack."
+stackDescription: "Creates or updates the Oracle Cloud Infrastructure Security Logs configuration in Abstract. It makes a signing key, adds its public half to the read-only OCI user and gives the private half to Abstract. The signing key is not kept in this stack."
 logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261228.1"
+version: "20261228.2"
 locale: "en"
 
 variableGroups:
@@ -24,6 +24,8 @@ variableGroups:
   - title: "Step 1 of 4. Abstract: your account, your API key and the configuration name"
     variables:
       - abstract_account_id
+      - abstract_api_key_source
+      - abstract_api_key
       - secret_compartment_ocid
       - abstract_api_key_secret_ocid
       - configuration_name
@@ -57,19 +59,36 @@ variables:
     title: "Abstract account ID (Vendor Account ID)"
     description: "In Abstract open Settings, Instances, and copy the <strong>Vendor Account ID</strong>. It is not the Organization ID. The configurations are created in this account, so check it when you have more than one."
     required: true
+  abstract_api_key_source:
+    type: enum
+    title: "How you give the Abstract API key"
+    description: "<strong>vault_secret</strong>, recommended when you have an OCI vault: the stack reads the key from a secret and never keeps it. <strong>typed_here</strong>, fewer steps: you paste the key below. OCI keeps it in this stack and in each of its jobs, readable by whoever may read them, so use a key that expires in a day and delete it in Abstract after the run. <strong>none</strong>: only for a later change to the OCI side, when the configuration exists. If Abstract has to change too, the apply stops and asks for a key."
+    enum: ["vault_secret", "typed_here", "none"]
+    default: "vault_secret"
+    required: true
+  abstract_api_key:
+    type: password
+    title: "Abstract API key"
+    description: "In Abstract open Settings, Organization, API Keys, <strong>New API Key</strong>, and let it expire in a day. Paste it here: it is shown as dots. It is sent only to Abstract. After the run, delete the key in Abstract: that also makes the copies in this stack and its jobs worthless."
+    required: true
+    visible:
+      eq: ["${abstract_api_key_source}", "typed_here"]
   secret_compartment_ocid:
     type: oci:identity:compartment:id
     title: "Compartment that holds the API key secret"
     description: "Where you stored the secret. It only filters the list in the next field: nothing is created here."
     default: ${tenancy_ocid}
     required: false
+    visible: &vault
+      eq: ["${abstract_api_key_source}", "vault_secret"]
   abstract_api_key_secret_ocid:
     type: oci:kms:secret:id
     title: "Abstract API key (pick its Vault secret)"
-    description: "<strong>1.</strong> In Abstract open Settings, Organization, API Keys, New API Key. Let it expire in a day. <strong>2.</strong> In OCI open Identity & Security, Secret Management, Create secret, and paste the key as plain text. <strong>3.</strong> Pick that secret here. The key itself is never typed in this form or kept in this stack. Delete the key and the secret after the run. <a href='https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm'>How to create a secret</a>"
+    description: "<strong>1.</strong> In Abstract open Settings, Organization, API Keys, New API Key. Let it expire in a day. <strong>2.</strong> In OCI open Identity & Security, Secret Management, Create secret, and paste the key as plain text. <strong>3.</strong> Pick that secret here. This stack then keeps only the secret's OCID, not the key. Delete the key and the secret after the run. <a href='https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm'>How to create a secret</a>"
     dependsOn:
       compartmentId: ${secret_compartment_ocid}
     required: true
+    visible: *vault
   configuration_name:
     type: string
     title: "Configuration name"

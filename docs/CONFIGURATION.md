@@ -18,7 +18,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-connect-abstract-tenancy
 
-[Template page](../modules/connect/README.md). 23 options.
+[Template page](../modules/connect/README.md). 25 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
@@ -29,7 +29,9 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `oci_cli_auth` | `""` | CLI only, or filled in for you | Sign-in method for the OCI CLI, when it is not an API key profile. Leave empty in Cloud Shell. |
 | `abstract_account_id` | `""` | Step 1 of 4. Abstract: your account, your API key and the configuration name | Abstract account ID the configuration is created in. |
 | `secret_compartment_ocid` | `""` | Step 1 of 4. Abstract: your account, your API key and the configuration name | Resource Manager form only: the compartment whose secrets the next field lists. |
-| `abstract_api_key_secret_ocid` | `""` | Step 1 of 4. Abstract: your account, your API key and the configuration name | OCID of an OCI Vault secret that holds the Abstract API key. Required in Resource Manager. On the command line you can set the ABSTRACT_API_KEY environment variable instead. The key itself is never a Terraform variable. |
+| `abstract_api_key_source` | `"vault_secret"` | Step 1 of 4. Abstract: your account, your API key and the configuration name | Where the Abstract API key comes from. vault_secret = the OCI Vault secret in abstract_api_key_secret_ocid or, on the command line, the ABSTRACT_API_KEY environment variable. typed_here = the value of abstract_api_key. none = no key, for a later change that touches only OCI. |
+| `abstract_api_key` | `""` | Step 1 of 4. Abstract: your account, your API key and the configuration name | The Abstract API key itself, used only with abstract_api_key_source = typed_here. It is not in Terraform's state or outputs, but it is in the plan file, and Resource Manager keeps it in the stack and in each of its jobs, where whoever may read them can read it. Use a key that expires in a day and delete it in Abstract after the run. On the command line, use the ABSTRACT_API_KEY environment variable instead. |
+| `abstract_api_key_secret_ocid` | `""` | Step 1 of 4. Abstract: your account, your API key and the configuration name | OCID of an OCI Vault secret that holds the Abstract API key. Used with abstract_api_key_source = vault_secret. On the command line you can set the ABSTRACT_API_KEY environment variable instead. |
 | `abstract_api_url` | `"https://api.abstractsecurity.app"` | Step 1 of 4. Abstract: your account, your API key and the configuration name | Abstract API address. |
 | `integration_id` | `"default.oci_security_logs.0_0_1"` | CLI only, or filled in for you | Integration and version to configure. Used only when a configuration is created: an update never changes the version. |
 | `configuration_name` | `"Oracle Cloud Infrastructure"` | Step 1 of 4. Abstract: your account, your API key and the configuration name | Name of the configuration in Abstract. With several tenancies, use the tenancy's name. See when_configuration_exists for a name that is already used. |
@@ -91,13 +93,15 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-quickstart-security-logs-tenancy
 
-[Template page](../README.md). 65 options.
+[Template page](../README.md). 67 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
 | `abstract_setup` | `"automatic"` | Step 1 of 7. Abstract: your account, your API key and the configuration name | Who does the Abstract side. automatic = this run makes the signing key and creates the configurations through the Abstract API; needs an Abstract API key. manual = nothing is sent to Abstract and no API key is needed: the output handover lists every value to copy into the Abstract form, field by field. connected = the tenancy is already in Abstract and this run only adds to OCI, for example another region or more service logs. |
 | `abstract_account_id` | `""` | Step 1 of 7. Abstract: your account, your API key and the configuration name | Abstract account ID the configurations are created in. Needed with abstract_setup = automatic. |
-| `abstract_api_key_secret_ocid` | `""` | Step 1 of 7. Abstract: your account, your API key and the configuration name | OCID of an OCI Vault secret that holds the Abstract API key. Required in Resource Manager. On the command line you can set the ABSTRACT_API_KEY environment variable instead. |
+| `abstract_api_key_source` | `"vault_secret"` | Step 1 of 7. Abstract: your account, your API key and the configuration name | Where the Abstract API key comes from. vault_secret = the OCI Vault secret in abstract_api_key_secret_ocid or, on the command line, the ABSTRACT_API_KEY environment variable. typed_here = the value of abstract_api_key. none = no key, for a later change that touches only OCI. |
+| `abstract_api_key` | `""` | Step 1 of 7. Abstract: your account, your API key and the configuration name | The Abstract API key itself, used only with abstract_api_key_source = typed_here. It is not in Terraform's state or outputs, but it is in the plan file, and Resource Manager keeps it in the stack and in each of its jobs, where whoever may read them can read it. Use a key that expires in a day and delete it in Abstract after the run. On the command line, use the ABSTRACT_API_KEY environment variable instead. |
+| `abstract_api_key_secret_ocid` | `""` | Step 1 of 7. Abstract: your account, your API key and the configuration name | OCID of an OCI Vault secret that holds the Abstract API key. Used with abstract_api_key_source = vault_secret. On the command line you can set the ABSTRACT_API_KEY environment variable instead. |
 | `secret_compartment_ocid` | `""` | Step 1 of 7. Abstract: your account, your API key and the configuration name | Resource Manager form only: the compartment whose secrets are listed. Not used by the stack. |
 | `configuration_name` | `"OCI - Pull"` | Step 1 of 7. Abstract: your account, your API key and the configuration name | Name of the configuration in Abstract. With several tenancies, add the tenancy's name. See when_configuration_exists for a name that is already used. |
 | `when_configuration_exists` | `"keep"` | Step 1 of 7. Abstract: your account, your API key and the configuration name | When a configuration with this name is already in Abstract. keep = leave it as it is and print what differs. update = overwrite its sources, log groups, stream OCIDs and user with the choices here, with a new signing key; its name, route, tags, parsers and paused or running state stay. The user needs a free API key slot. A configuration of another tenancy is never touched. |

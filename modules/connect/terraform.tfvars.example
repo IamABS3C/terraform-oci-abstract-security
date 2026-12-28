@@ -1,4 +1,4 @@
-# Copy to terraform.tfvars (git-ignored). Set the Abstract API key in the ABSTRACT_API_KEY environment variable, not here.
+# Copy to terraform.tfvars (git-ignored). Set the Abstract API key in the ABSTRACT_API_KEY environment variable, not here: a value here would also be in the plan file.
 tenancy_ocid        = "<tenancy-ocid>"
 user_ocid           = "ocid1.user.<read-only user>" # output user_ocid of the tenancy template
 home_region         = "us-ashburn-1"

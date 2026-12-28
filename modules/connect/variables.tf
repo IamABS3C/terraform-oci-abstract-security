@@ -49,8 +49,29 @@ variable "secret_compartment_ocid" {
   default     = ""
 }
 
+variable "abstract_api_key_source" {
+  description = "Where the Abstract API key comes from. vault_secret = the OCI Vault secret in abstract_api_key_secret_ocid or, on the command line, the ABSTRACT_API_KEY environment variable. typed_here = the value of abstract_api_key. none = no key, for a later change that touches only OCI."
+  type        = string
+  default     = "vault_secret"
+  validation {
+    condition     = contains(["vault_secret", "typed_here", "none"], var.abstract_api_key_source)
+    error_message = "abstract_api_key_source must be vault_secret, typed_here or none."
+  }
+}
+
+variable "abstract_api_key" {
+  description = "The Abstract API key itself, used only with abstract_api_key_source = typed_here. It is not in Terraform's state or outputs, but it is in the plan file, and Resource Manager keeps it in the stack and in each of its jobs, where whoever may read them can read it. Use a key that expires in a day and delete it in Abstract after the run. On the command line, use the ABSTRACT_API_KEY environment variable instead."
+  type        = string
+  default     = ""
+  sensitive   = true
+  validation {
+    condition     = can(regex("^[!-~]*$", var.abstract_api_key)) && !startswith(var.abstract_api_key, "ocid1.")
+    error_message = "abstract_api_key must be the API key itself, without spaces or line breaks. For a Vault secret, use abstract_api_key_secret_ocid."
+  }
+}
+
 variable "abstract_api_key_secret_ocid" {
-  description = "OCID of an OCI Vault secret that holds the Abstract API key. Required in Resource Manager. On the command line you can set the ABSTRACT_API_KEY environment variable instead. The key itself is never a Terraform variable."
+  description = "OCID of an OCI Vault secret that holds the Abstract API key. Used with abstract_api_key_source = vault_secret. On the command line you can set the ABSTRACT_API_KEY environment variable instead."
   type        = string
   default     = ""
   validation {

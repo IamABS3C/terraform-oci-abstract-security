@@ -15,7 +15,7 @@ and compartment. Service logs, Cloud Guard and the other sources follow from wha
 | Where you work | OCI Cloud Shell | OCI Console, one form | Cloud Shell, a workstation or a pipeline | OCI Console and the Abstract form |
 | What it finds for you | Counts networks, buckets, vaults and so on, by compartment, before you choose | Finds them during the plan | The same | Nothing |
 | Who handles the OCI private key | Nobody. Made during the run, sent only to Abstract | Nobody | Nobody | You download it and upload it |
-| Abstract API key | Typed, not shown, not stored. [Not needed](#without-an-abstract-api-key) if you create the configuration yourself | A secret in OCI Vault, or not needed | An environment variable, or not needed | Not needed |
+| Abstract API key | Typed, not shown, not stored. [Not needed](#without-an-abstract-api-key) if you create the configuration yourself | Pasted into the form, or a secret in OCI Vault, or not needed | An environment variable, or not needed | Not needed |
 | Terraform state | A file in Cloud Shell, or Resource Manager if you choose it at the end | Kept by Oracle | Yours to keep | None |
 
 A, B and C run the same [quick start stack](../README.md). More ways, with commands:
@@ -27,11 +27,29 @@ changes, Cloud Guard and host scanning were planned there and not applied. In Re
 with the Abstract side set to `manual`: group, user, policies, log group and one bucket's service log. That copy differed from the
 released zip only in its policy names, because the tenancy had policies with the fixed names already.
 Updating a configuration was run on 2026-12-28 with the guided setup: from two sources to six, with a new signing key, and nothing else about it changed.
-The form of release 1.2.0 was gone through in the Console and not submitted; compartments to leave out, the stream filter and
+A key typed into the form was tested with a stand-in for the Abstract step, on the Terraform version Resource Manager runs. Creating the configuration in Abstract
+has run from Terraform and from the script, and not yet inside Resource Manager.
+The form was gone through in the Console and not submitted; compartments to leave out, the stream filter and
 a group picked from the list were planned in the test tenancy, not applied.
 Read the plan before you apply.
 
+## Does it create the integration in Abstract?
+
+Yes, with `automatic` (the default) and an Abstract API key. The run adds a configuration of the integration **Oracle Cloud Infrastructure Security Logs** to your
+account, switched on, with the user, signing key, sources and log groups filled in. The integration itself must be available in your account. With `manual` you create the
+configuration from the [handover sheet](#the-handover-sheet).
+
+This step has created a real configuration from Terraform and from the script. It has not run inside Resource Manager yet. If the run cannot reach Abstract from there, the
+OCI side stays and you finish with the handover sheet: see [When something stops](#when-something-stops).
+
 ## Before you start
+
+In this order: first Abstract, then Oracle Cloud, then the button or the setup.
+
+1. **Abstract:** check the integration, copy the account ID, make the API key.
+2. **Oracle Cloud:** sign in as an administrator, and check in the profile menu that it is the tenancy you want to connect. Have the mailbox ready.
+3. **Run it:** the guided setup in Cloud Shell, or **Deploy to Oracle Cloud**.
+
 
 | Need | For | Check |
 |---|---|---|
@@ -39,8 +57,8 @@ Read the plan before you apply.
 | An OCI administrator who can create groups, users and policies in the root compartment | All | |
 | An Abstract API key of a user who can create configurations, expiring in a day | A, B, C, unless you choose `manual` | In Abstract: Settings, Organization, API Keys, **New API Key**. It is shown only once |
 | Your Abstract account ID | A, B, C, unless you choose `manual` | In Abstract: Settings, Instances, **Vendor Account ID**. It is not the Organization ID |
-| An OCI vault with a symmetric key | B, unless you choose `manual` | [Create a vault](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingvaults_topic-To_create_a_new_vault.htm), then [a key](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingkeys_topic-To_create_a_new_key.htm) in it |
-| That key as a secret in OCI Vault | B | [Below](#1-put-the-abstract-api-key-in-oci-vault) |
+| An OCI vault with a symmetric key | B, only with `vault_secret` | [Create a vault](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingvaults_topic-To_create_a_new_vault.htm), then [a key](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingkeys_topic-To_create_a_new_key.htm) in it |
+| The API key as a secret in OCI Vault | B, only with `vault_secret` | [Below](#put-the-abstract-api-key-in-oci-vault) |
 | A shared mailbox that is not on another OCI user | All | OCI sends key notices to it |
 
 If the group `AbstractSecurity` or the user `abstract-security` already exist, choose other names, or use the existing ones (step 7 of the
@@ -66,7 +84,7 @@ python3 setup.py
 | Run | The full plan, what we recommend for this tenancy, and by name anything it would delete or replace | Here or in Resource Manager. Nothing is created until you type `yes`; deleting needs the word `delete` first |
 | Result | The [handover sheet](#the-handover-sheet) | |
 
-Nothing is created until you type `yes`. If you choose Resource Manager at the end, the key must be [in OCI Vault first](#1-put-the-abstract-api-key-in-oci-vault); a yes
+Nothing is created until you type `yes`. If you choose Resource Manager at the end, the key must be [in OCI Vault first](#put-the-abstract-api-key-in-oci-vault); a yes
 then makes the stack and its plan, removals are only listed, and you apply in the Console.
 
 Press Enter to take a suggested answer. The answers are saved in `terraform.tfvars`, without the key. `python3 setup.py --help` lists
@@ -78,7 +96,22 @@ Then [route it](#4-route-it) and [verify](#verify).
 
 ## B. Resource Manager form
 
-### 1. Put the Abstract API key in OCI Vault
+### 1. Decide how to give the Abstract API key
+
+| | `typed_here` | `vault_secret` (default) |
+|---|---|---|
+| You do | Paste the key into the form | Store it as a secret first, then pick it from a list |
+| You need | Nothing more | A vault and an encryption key |
+| OCI keeps the key | In the stack and in each of its jobs, readable by whoever may read those | Only in Vault. The stack holds the secret's OCID |
+| Choose it when | It is a first run or a test, with a key that expires in a day | Others may read your stacks, or your rules ask for it |
+
+Either way, delete the key in Abstract after the run. For a later change that touches only OCI choose `none`. If Abstract has to change too, the apply stops and asks
+for a key.
+
+#### Put the Abstract API key in OCI Vault
+
+Only with `vault_secret`.
+
 
 In the OCI Console, open Identity & Security, Secret Management, **Create secret**. Pick the compartment, vault and encryption key, choose **Manual
 secret generation**, leave the content as plain text and paste the API key
@@ -97,7 +130,7 @@ use Developer Services, Resource Manager, Stacks, **Create stack**, My configura
 
 | Step | What you choose | Suggested |
 |---|---|---|
-| 1. Abstract | Who creates the configuration, **Abstract account ID (Vendor Account ID)**, the **Abstract API key** as its Vault secret (choose the secret's compartment, then the secret), name, what to do when the name exists, one configuration or several, backfill | `automatic`, `OCI - Pull`, `keep`, one, 24 hours |
+| 1. Abstract | Who creates the configuration, **Abstract account ID (Vendor Account ID)**, **How you give the Abstract API key** and the key or its secret, name, what to do when the name exists, one configuration or several, backfill | `automatic`, `OCI - Pull`, `keep`, one, 24 hours |
 | 2. Region and compartment | Region, and the compartment that holds the log groups. The list shows every OCI region: the plan stops at one your tenancy is not subscribed to, and lists yours | A security compartment, or the root |
 | 3. Service logs | One compartment, everything below it, or the whole tenancy; more compartments; compartments to leave out; recommended kinds, everything, or your own choice; a capture filter for flow logs; one log group or one per kind | The form starts at everything below the compartment of step 2. Choose `tenancy` once that looks right. Recommended kinds |
 | 4. More sources | Cloud Guard and Data Safe (`auto` collects them when they are enabled), Vulnerability Scanning, Bastion, a daily host scan | `auto`; Vulnerability Scanning and Bastion on; the daily host scan off, unless nothing scans your hosts yet |
@@ -125,7 +158,7 @@ reaches a destination without a route.
 
 ### 5. Verify and clean up
 
-Continue at [Verify](#verify). Then delete the Abstract API key and schedule the Vault secret for deletion.
+Continue at [Verify](#verify). Then delete the Abstract API key in Abstract, and schedule the Vault secret for deletion if you made one.
 
 ## C. Terraform
 
@@ -296,8 +329,9 @@ In OCI, Logging, Audit, filter on the user `abstract-security`: its regular call
 | Apply stops: another configuration reads this tenancy already | Two would collect everything twice. The message names it: give its name as the configuration name with `update`, or switch it off in Abstract |
 | Apply stops: "these would arrive twice" | A configuration that is left as it is collects them already. Choose `update` for a configuration that exists, and apply again |
 | A log is marked `(switched off)` in `service_logs_skipped` | Somebody disabled it. Enable it in OCI Logging |
-| `No Abstract API key`, or the Vault secret cannot be read | Check the secret's OCID and the `read secret-bundles` right |
-| `Abstract did not accept the API key` | It expired, or belongs to another account |
+| `No Abstract API key`, or the Vault secret cannot be read | With `none`: choose `typed_here` or `vault_secret` and give a key. With a secret: check its OCID and the `read secret-bundles` right |
+| `Abstract did not accept the API key` | It was not copied whole, expired, or belongs to another account. No signing key was made. Make a new key, give it in step 1 (**Edit** the stack), and apply again |
+| `No answer from Abstract`, or 403 although the key is right | The run cannot reach Abstract. Run the [guided setup](#a-guided-setup) from a computer that can, or choose `manual`, apply again, and fill in the Abstract form from the [handover sheet](#the-handover-sheet). What was made in OCI stays |
 | Validation names Cloud Guard | Untick it, or enable Cloud Guard first |
 | Still `Not ready yet` after 15 minutes | Read the reason in the log. The unused key was removed, so apply again |
 | `The OCI user already has three API keys` | Delete one that is not in use |

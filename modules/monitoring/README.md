@@ -3,7 +3,7 @@
 <!-- deploy-button:begin -->
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-monitor-collection-region.zip)
 
-The button opens OCI Resource Manager's Create stack page with this template's stack selected. Sign in, review the variables, then Plan and Apply.
+The button opens OCI Resource Manager's Create stack page with this template's stack selected. Sign in to Oracle Cloud first, in the tenancy you want to connect, as an administrator. Then press the button, fill in the form, and run Plan and Apply.
 <!-- deploy-button:end -->
 
 Alarms in the customer's own tenancy for the ways OCI log collection stops. A silent source looks like a quiet

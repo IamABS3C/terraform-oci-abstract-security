@@ -68,6 +68,8 @@ module "connect" {
   oci_cli_auth        = var.oci_cli_auth
 
   abstract_account_id          = var.abstract_account_id
+  abstract_api_key_source      = var.abstract_api_key_source
+  abstract_api_key             = var.abstract_api_key
   abstract_api_key_secret_ocid = var.abstract_api_key_secret_ocid
   abstract_api_url             = var.abstract_api_url
   integration_id               = var.integration_id

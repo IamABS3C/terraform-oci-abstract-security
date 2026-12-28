@@ -59,6 +59,7 @@ NAMES = {"vault": "Vault operations", "waf": "WAF decisions", "network_firewall"
 LOGS_EACH = {"network_firewall": 2, "load_balancer": 2, "api_gateway": 2}
 GONE = {"DELETED", "DELETING", "TERMINATED", "TERMINATING", "PENDING_DELETION", "SCHEDULING_DELETION"}
 STACK_NAME = "Abstract Security quick start"
+KEY_ANSWERS = ("abstract_api_key", "abstract_api_key_source", "abstract_api_key_secret_ocid")  # never carried over: a stack may hold a typed key
 STACK_NOTE = ".abstract-stack"  # OCID and region of the stack this folder made
 WAS = {}      # answers of the earlier run, by variable
 KEPT = {}     # settings in Abstract of the configuration that is left as it is
@@ -271,6 +272,7 @@ def earlier(oci, out, want_stack):
                 got, state = from_stack(next(x[2] for x in there if x[0] == stack)), stack_state(oci, stack)
     if not stack and out.exists():
         got, odd = read_answers(out)
+    got = {k: x for k, x in got.items() if k not in KEY_ANSWERS[:2]}  # the secret's OCID is still a useful suggestion
     how = "again"
     if got or odd:
         title("Your earlier answers were found")
@@ -829,6 +831,7 @@ def resource_manager(oci, v, tenancy, seen, stack):
         secrets = [r for r in quiet(search, oci, "query VaultSecret resources") or [] if (r.get("lifecycle-state") or "").upper() not in GONE]
         secret = pick("Secret with the Abstract API key", [(r["identifier"], f"{r['display-name']}  {DIM}{where.get(r['compartment-id'], '')}{OFF}") for r in secrets]
                       + [("", "Another one: type its OCID")], key="abstract_api_key_secret_ocid") if secrets else ""
+        send["abstract_api_key_source"] = "vault_secret"  # an earlier stack may hold a typed key: this leaves it out
         send["abstract_api_key_secret_ocid"] = secret or ask("OCID of the secret", "", lambda x: None if x.startswith("ocid1.vaultsecret.") else "It starts with ocid1.vaultsecret.")
     inside = "" if stack else pick("Compartment to keep the stack in", list(where.items()))
     if not yes("Change the stack and plan it? What it made is not touched yet" if stack else "Create the stack and plan it? Nothing it describes is created yet"):
@@ -908,7 +911,7 @@ def main():
             if chosen != region:
                 region = oci.region = chosen
                 seen = look(oci, tenancy, region)
-        v = {k: x for k, x in WAS.items() if k not in ("config_file_profile", "oci_cli_auth", "abstract_api_key_secret_ocid")}  # also what is never asked
+        v = {k: x for k, x in WAS.items() if k not in ("config_file_profile", "oci_cli_auth", *KEY_ANSWERS)}  # also what is never asked
         v.update(tenancy_ocid=tenancy, region=region, integration_id=WAS.get("integration_id", "default.oci_security_logs.0_0_1"))
         if a.profile:
             v["config_file_profile"] = a.profile

@@ -1,10 +1,11 @@
 # Runs abstract_connect.py once. The script makes an API signing key, adds the public half to the OCI user, creates the
 # configuration in Abstract with the private half, and keeps no copy.
 #
-# Nothing secret is a Terraform value here:
-#   - the Abstract API key comes from the ABSTRACT_API_KEY environment variable on the command line, or from a Vault
-#     secret in Resource Manager. Only the secret's OCID is a variable.
-#   - the private key exists only in the script's memory.
+# Where the two keys are:
+#   - the Abstract API key comes from the ABSTRACT_API_KEY environment variable, from a Vault secret, or from the variable
+#     abstract_api_key. It is never in state, outputs or triggers. A typed key is in the plan file and, in Resource
+#     Manager, in the stack's and its jobs' variables.
+#   - the private signing key exists only in the script's memory. It is never a Terraform value.
 #
 # terraform_data keeps only the values in triggers_replace in state. Destroying it changes nothing in Abstract or OCI:
 # see "Remove it" in the README.
@@ -46,13 +47,22 @@ resource "terraform_data" "connect" {
       BACKFILL_HOURS          = tostring(var.backfill_hours)
       OCI_PROFILE_NAME        = var.config_file_profile == null ? "" : var.config_file_profile
       OCI_AUTH_TYPE           = var.oci_cli_auth
-    }, var.abstract_api_key_secret_ocid == "" ? {} : { ABSTRACT_API_KEY_SECRET_OCID = var.abstract_api_key_secret_ocid })
+      },
+      # Each only for its own source. Left out when empty, so that ABSTRACT_API_KEY set in the shell still counts.
+      local.secret_ocid == "" ? {} : { ABSTRACT_API_KEY_SECRET_OCID = local.secret_ocid },
+      # nonsensitive, or Terraform hides everything the script prints. The script masks the key in its own output.
+      local.key_typed ? { ABSTRACT_API_KEY = nonsensitive(var.abstract_api_key) } : {},
+    )
   }
 
   lifecycle {
     precondition {
       condition     = var.abstract_account_id != ""
       error_message = "abstract_account_id is empty. Enter the Abstract account ID."
+    }
+    precondition {
+      condition     = var.abstract_api_key_source != "typed_here" || local.key_typed
+      error_message = "abstract_api_key is empty. Enter the Abstract API key, or choose another abstract_api_key_source."
     }
     precondition {
       condition     = length(local.sources) > 0 || var.stream_ocids != ""
@@ -66,6 +76,8 @@ resource "terraform_data" "connect" {
 }
 
 locals {
+  secret_ocid = var.abstract_api_key_source == "vault_secret" ? var.abstract_api_key_secret_ocid : ""
+  key_typed   = var.abstract_api_key_source == "typed_here" && nonsensitive(var.abstract_api_key != "")
   sources = compact([
     var.collect_audit ? "audit" : "",
     var.collect_cloud_guard ? "cloud_guard" : "",

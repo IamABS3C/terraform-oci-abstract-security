@@ -339,9 +339,11 @@ class Connect(unittest.TestCase):
                 self.assertEqual(self.oci("delete"), [])
 
     def test_a_bad_abstract_key_stops_before_oci_is_touched(self):
-        self.auth = (401, {"detail": "Unauthorized"})
-        self.go(code=1)
+        self.auth = (401, {"detail": "Unauthorized: " + KEY})  # a server that repeats the key
+        said = self.go(code=1)
         self.assertFalse((self.dir / "oci.log").exists())
+        self.assertIn("give the key in step 1, and apply again", said)
+        self.assertNotIn(KEY, said)
 
     def test_a_redirect_is_not_followed(self):
         self.auth = (302, {})

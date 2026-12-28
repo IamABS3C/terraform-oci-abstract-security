@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0
+
+You can type the Abstract API key into the form. A stack made with 1.1.1 or later needs only the new zip: nothing changes until you choose something new.
+
+- **How you give the Abstract API key** is a new choice in the quick start and connect forms. `vault_secret` is the default and works as before. `typed_here` shows a
+  field for the key, so no Vault is needed. `none` is for a later change that touches only OCI.
+- **What a typed key means.** It is never in the state, the outputs or the log. It is in the plan file, and Resource Manager keeps it in the stack and in each of its
+  jobs, where whoever may read them can read it. Use a key that expires in a day and delete it in Abstract after the run.
+- **The steps are in order**, in the form, beside the buttons and in the tutorial: first Abstract, then sign in to Oracle Cloud, then the button.
+- `setup.py` never carries over a key typed into an earlier stack, and takes it out of the stack's variables when it changes that stack. Finished jobs keep theirs.
+- When Abstract does not accept the key, the message says what to check and how to try again. Nothing has been changed in Abstract by then, and no signing key made.
+
 ## 1.2.0
 
 A clearer form, and advice for your own tenancy. A stack made with 1.1.1 or later needs only the new zip: a plan shows new outputs and nothing else.

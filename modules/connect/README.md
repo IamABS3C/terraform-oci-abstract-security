@@ -3,8 +3,21 @@
 <!-- deploy-button:begin -->
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-connect-abstract-tenancy.zip)
 
-The button opens OCI Resource Manager's Create stack page with this template's stack selected. Sign in, review the variables, then Plan and Apply.
+The button opens OCI Resource Manager's Create stack page with this template's stack selected. Sign in to Oracle Cloud first, in the tenancy you want to connect, as an administrator. Then press the button, fill in the form, and run Plan and Apply.
 <!-- deploy-button:end -->
+
+## Before you press the button
+
+Do these in order. The form cannot do the first two for you.
+
+1. **Abstract.** Copy your **Vendor Account ID** (Settings, Instances). Make an API key (Settings, Organization, API Keys, **New API Key**) that
+   expires in a day. Check that Connectors, Available shows **Oracle Cloud Infrastructure Security Logs**, marked **Global**.
+2. **Oracle Cloud.** Sign in to the [OCI Console](https://cloud.oracle.com) as an administrator and check, in the profile menu at the top right, that it is the tenancy
+   you want to connect. Run the [tenancy template](../../modules/tenancy/) and keep its outputs.
+3. **Then press Deploy to Oracle Cloud** and paste the API key in step 1 of the form (`typed_here`), or pick a Vault secret that holds it (`vault_secret`).
+4. Untick **Run apply** on the review page, press **Create**, then run **Plan**, read it, and **Apply** that plan.
+5. In Abstract, open **Pipelines**, find the new configuration and connect it to your destinations.
+6. **Delete the API key in Abstract.** Resource Manager keeps a typed key in the stack and in each of its jobs.
 
 Creates the **Oracle Cloud Infrastructure Security Logs** configuration in Abstract with an Abstract API key, so nobody
 fills in the form or carries a private key. Run the [tenancy template](../../modules/tenancy/) first.
@@ -33,7 +46,11 @@ no apply has run there. Nothing set up yet? The [quick start](../../README.md) d
 | Key | Where it is | Where it never is |
 |---|---|---|
 | OCI private key | In memory while the script runs, then only in Abstract | Files, Terraform state, variables, outputs, logs |
-| Abstract API key | The `ABSTRACT_API_KEY` environment variable, or an OCI Vault secret | Terraform state, variables, outputs, logs |
+| Abstract API key | The `ABSTRACT_API_KEY` environment variable, an OCI Vault secret, or typed into the form | Terraform state, outputs, logs |
+
+**A typed key** (`abstract_api_key_source = "typed_here"`) is in the Terraform plan file, and Resource Manager keeps it in the stack and in every plan and
+apply job. Whoever may read those can read the key. Editing the stack later does not change the finished jobs, so delete the key in Abstract after the run.
+With a Vault secret, only the secret's OCID is kept.
 
 An Abstract API key has a name and an expiry date and acts as the user who made it. Make one for this job, let it expire
 in a day, and delete it when the configuration is running.
@@ -61,10 +78,13 @@ terraform init && terraform apply
 
 ## Run it in Resource Manager
 
-1. Store the Abstract API key as a secret in OCI Vault, and let the person who runs the stack read it.
-2. Upload the zip from the [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest), enter your Vendor Account ID, pick the secret from the list, and apply.
+1. Use the button above, or upload the zip from the [latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest).
+2. Enter your Vendor Account ID. Choose `typed_here` and paste the API key, or `vault_secret` and pick the secret; the person who runs the stack must be able
+   to read it.
+3. Plan, read it, and apply that plan.
+4. Delete the API key in Abstract, and the secret if you made one.
 
-The form has no box for the key itself: Resource Manager keeps stack variables.
+To change only something in OCI later, choose `none`: no key is needed when the script has nothing to do.
 
 ## Choose what to collect
 

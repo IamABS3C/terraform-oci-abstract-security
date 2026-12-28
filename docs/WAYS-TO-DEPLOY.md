@@ -42,12 +42,13 @@ Resource Manager, a yes makes the stack and its plan, and you apply in the Conso
 
 ## Deploy to Oracle Cloud button
 
-The buttons are in the [quick start's README](../README.md) and on each template's page. A button opens Resource Manager's Create stack
-page with that template loaded. OCI ticks **Run apply** on the review page: untick it and create the stack. Then **Actions**,
+The buttons are in the [quick start's README](../README.md) and on each template's page. First get your Vendor Account ID and an API key in Abstract, and sign in to Oracle Cloud in
+the right tenancy. A button then opens Resource Manager's Create stack page with that template loaded. OCI ticks **Run apply** on the review page: untick it and create the stack. Then **Actions**,
 **Plan**, read it, and **Actions**, **Apply** with that plan under **Apply job plan resolution**.
 
-The quick start and connect forms ask for the Abstract API key as a **secret in OCI Vault**, never as text: Resource Manager keeps
-stack variables.
+The quick start and connect forms take the Abstract API key in two ways. **`vault_secret`**, the default, reads it from OCI Vault, and the stack keeps only the
+secret's OCID. **`typed_here`** lets you paste it and needs no Vault. Resource Manager then keeps it in the stack and in each of its jobs, so use a key that
+expires in a day and delete it in Abstract after the run. Never put a key in `zipUrlVariables`: an address is stored in browser history and logs.
 
 **Fill in values for a colleague.** Add `&zipUrlVariables=` and the values as JSON to the button's address, for example who does the Abstract
 side, the configuration's name and what to log:
@@ -95,7 +96,7 @@ variables stay.
 
 ```hcl
 module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.2.0"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.0"
 
   abstract_account_id = "<Abstract account ID>"
   tenancy_ocid        = var.tenancy_ocid
@@ -107,7 +108,7 @@ module "abstract" {
 ```
 
 Set `ABSTRACT_API_KEY` in the environment of the run. One template alone: add its folder, for example
-`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.2.0`.
+`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.0`.
 
 | Module | Folder | For |
 |---|---|---|

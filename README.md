@@ -27,8 +27,13 @@ python3 setup.py
 
 [![Open in Code Editor](https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png)](https://cloud.oracle.com/?region=home&cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&cs_branch=main&cs_readme_path=docs/TUTORIAL.md&cs_open_ce=true)
 
-**One form, in the OCI Console.** It asks for your Abstract account ID and your Abstract API key, which you store as a secret in OCI Vault first. Compartments,
-regions, groups and secrets are picked from lists, and every field says what we recommend.
+**One form, in the OCI Console.** Compartments, regions, groups and secrets are picked from lists, and every field says what we recommend. In this order:
+
+1. In **Abstract**, copy your Vendor Account ID and make an API key that expires in a day.
+2. Sign in to **Oracle Cloud** as an administrator of the tenancy you want to connect, and have a shared mailbox ready.
+3. Press **Deploy to Oracle Cloud**. Paste the API key, or pick a Vault secret that holds it.
+4. Run **Plan**, read it, then **Apply**. The apply builds the OCI side and creates the integration's configuration in Abstract, switched on.
+5. In Abstract, connect the new source to your destinations, and delete the API key.
 
 [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip)
 

@@ -44,7 +44,8 @@ if a.startswith("resource-manager stack get-stack-tf-state"):
     print(os.environ["STATE"]); sys.exit(0)
 if a.startswith("resource-manager stack get "):
     if os.environ.get("NOSTACK"): sys.exit(1)
-    out({"variables": {"log_coverage": "tenancy", "group_name": "AbstractSecurity", "create_alarms": "true", "alert_emails_csv": "soc@example.com", "backfill_hours": "12", "region": "us-ashburn-1", "compartment_ocid": "c2"}})
+    out({"variables": {"log_coverage": "tenancy", "group_name": "AbstractSecurity", "create_alarms": "true", "alert_emails_csv": "soc@example.com", "backfill_hours": "12", "region": "us-ashburn-1", "compartment_ocid": "c2",
+         **({"abstract_api_key_source": "typed_here", "abstract_api_key": os.environ["TYPED"]} if os.environ.get("TYPED") else {})}})
 if a.startswith("resource-manager job get-job-tf-plan"): print(os.environ.get("PLAN", "{}")); sys.exit(0)
 if a.startswith("iam group list"): out([{"id": "ocid1.group.oc1..g", "name": "AbstractSecurity", "lifecycle-state": "ACTIVE", "freeform-tags": {}}])
 if "VaultSecret" in a: out({"items": [res("VaultSecret", "c1", "abstract-key", "ocid1.vaultsecret.oc1..k")]})
@@ -519,6 +520,17 @@ esac
         self.assertIn("create-plan-job", calls)
         self.assertNotIn("apply", calls)
         self.assertNotIn(KEY, calls + json.dumps(sent))
+
+    def test_a_key_typed_into_an_earlier_stack_is_never_carried_over(self):
+        self.modules()
+        # run_it also looks for the key in the answer file and on the screen
+        p = self.run_it([""] * 40, args=("--stack",), OLDSTACK="1", TYPED=KEY, TAKEN="1", STATE=self.STATE, SETUP_POLL_SECONDS="0")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn("alert_emails_csv", self.read())  # the stack's other answers did come over
+        self.assertNotIn("abstract_api_key_source", self.read())
+        sent = json.loads((self.dir / "calls.json").read_text())
+        self.assertEqual((sent["abstract_api_key_source"], "abstract_api_key" in sent), ("vault_secret", False))
+        self.assertNotIn(KEY, json.dumps(sent))
 
     def test_an_earlier_answer_file_is_kept(self):
         self.vars.write_text("mine = [\n  1\n]\n")
