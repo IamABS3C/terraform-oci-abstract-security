@@ -42,7 +42,7 @@ Resource Manager, `y` or Enter makes the stack and its plan, and you apply in th
 
 ## Deploy to Oracle Cloud button
 
-The buttons are in the [quick start's README](../README.md) and on each template's page. First get your Vendor Account ID and an API key in Abstract, and sign in to Oracle Cloud in
+The button for the setup is in [Create the stack](QUICKSTART.md#2-create-the-stack); every other template has one on its own page. First get your Vendor Account ID and an API key in Abstract, and sign in to Oracle Cloud in
 the right tenancy. A button then opens Resource Manager's Create stack page with that template loaded. OCI ticks **Run apply** on the review page: untick it and create the stack. Then **Actions**,
 **Plan**, read it, and **Actions**, **Apply** with that plan under **Apply job plan resolution**.
 

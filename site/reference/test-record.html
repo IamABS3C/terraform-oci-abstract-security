@@ -123,7 +123,7 @@ tenancy. OCI took five and a half minutes to accept the new key everywhere. Terr
 2026-12-28 it updated the quick start's configuration (<code>when_configuration_exists = "update"</code>): six sources instead of two, a new key, nothing else changed.
 The same day Terraform 1.5 applied this template by itself twice: with a typed key (one configuration, 6.5 minutes), and with <code>by_source</code> (six configurations, one
 signing key). A Resource Manager plan succeeds, and its runner has Python, OpenSSL and a signed-in OCI CLI;
-no apply has run there. Nothing set up yet? The <a href="../index.html">quick start</a> does both sides.</p><h3>Collection monitoring: one region</h3><p><strong>Status:</strong> the topic, the email subscription and the two alarms for pulled logs were applied in Abstract's OCI test tenancy on 2026-12-27, inside
+no apply has run there. Nothing set up yet? The <a href="../start/prepare.html">quick start</a> does both sides.</p><h3>Collection monitoring: one region</h3><p><strong>Status:</strong> the topic, the email subscription and the two alarms for pulled logs were applied in Abstract's OCI test tenancy on 2026-12-27, inside
 the quick start. The streaming alarms and the change notices were planned, not applied. Every query was run against
 live metrics first; <a href="#alarms">Test record</a> lists which
 ones returned data.</p><h3>Shared stream across tenancies: hub</h3><p><strong>Status: planned against Abstract's OCI test tenancy on 2026-12-26, never applied, and never run between two

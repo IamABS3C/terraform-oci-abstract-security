@@ -53,7 +53,7 @@ each is simpler. Audit is never sent here: each tenancy is pulled by its own Abs
 <ol>
 <li>Run the tenancy template in the hub, so group <code>AbstractSecurity</code> exists.</li>
 <li>Run this template with each source tenancy's OCID. Note the outputs <code>stream_ocid</code>, <code>hub_tenancy_ocid</code>, <code>region</code>.</li>
-<li>Run <a href="#">the spoke template</a> in each source tenancy, <strong>in the same region</strong>.</li>
+<li>Run <a href="#spoke">the spoke template</a> in each source tenancy, <strong>in the same region</strong>.</li>
 <li>Put each spoke's <code>connector_compartment_ocid</code> output into <code>source_tenancies.&lt;name&gt;.connector_compartment_ocid</code>
 and apply again. The Admit policy then accepts connectors from that compartment only.</li>
 <li>In Abstract, enter <code>stream_ocid</code> under Stream OCIDs in a configuration that uses the hub's user and key.</li>
@@ -68,7 +68,7 @@ together. Size it for the sum of their peaks (<a href="../design/volume-and-cost
 <h2 id="spoke">Spoke</h2>
 <div class="deploy"><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-source-shared-stream-spoke.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a><span>Sign in to Oracle Cloud first, in the tenancy to connect. On the review page untick <b>Run apply</b>, press <b>Create</b>, run <b>Plan</b>, read it, then <b>Apply</b> that plan.</span></div>
 <p>Enables named busy service logs in one tenancy and sends them through Connector Hub to the stream in the hub
-tenancy. Run <a href="#">the hub template</a> first.</p>
+tenancy. Run <a href="#hub">the hub template</a> first.</p>
 <h3 id="what-it-creates-1">What it creates</h3>
 <div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
 <thead>
