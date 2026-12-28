@@ -364,9 +364,9 @@ so in 1 of 4 plans Terraform proposed to <strong>destroy</strong> a bucket's wri
 stops instead: before it plans, it lists the <code>flow-</code>, <code>bucket-write-</code>, <code>bucket-read-</code> and <code>bulk-</code> logs that
 already exist in its log groups, and if discovery did not return the VCN or bucket behind one of
 them, the plan fails with "Discovery did not return the resources behind these existing logs in
-<log group="">". Run the plan again. There is one guard per log group, because on the run that first
+&lt;log group&gt;". Run the plan again. There is one guard per log group, because on the run that first
 creates <code>abstract-security-stream</code> that group's listing is not known until apply. After the guard went in, 10 plans in a row showed no changes, and a deliberate
-empty discovery stopped the plan as designed.</log></p>
+empty discovery stopped the plan as designed.</p>
 <p>The cost: switching a bulk toggle off, or deleting a VCN or bucket, needs its log deleted in the
 Console first. The error message says so. With <code>log_group_layout = "by_service"</code>, a kind that is switched off altogether is not
 guarded: its log group goes, and the logs in it.</p>

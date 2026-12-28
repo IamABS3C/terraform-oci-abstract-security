@@ -36,6 +36,7 @@
   box.onkeydown = e => {
     const links = [...out.querySelectorAll("a")];
     if (e.key === "Escape") { out.hidden = true; return; }
+    if (out.hidden) return;
     if (e.key === "Enter" && links.length) { links[Math.max(on, 0)].click(); return; }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp" || !links.length) return;
     e.preventDefault();

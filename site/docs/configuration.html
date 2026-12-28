@@ -183,7 +183,7 @@
 <td><code>configuration_layout</code></td>
 <td><code>"single"</code></td>
 <td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
-<td>How the sources are split over configurations: single (one), service_logs_apart (service logs in a second one) or by_source (one each, named '<name> - <source/>'). All of them share one signing key. Each can have its own route, status and pause switch in Abstract. Changing it later adds configurations and removes none.</name></td>
+<td>How the sources are split over configurations: single (one), service_logs_apart (service logs in a second one) or by_source (one each, named '&lt;name&gt; - <source/>'). All of them share one signing key. Each can have its own route, status and pause switch in Abstract. Changing it later adds configurations and removes none.</td>
 </tr>
 <tr>
 <td><code>collect_audit</code></td>
@@ -659,7 +659,7 @@
 <td><code>more_service_logs_json</code></td>
 <td><code>""</code></td>
 <td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
-<td>Service logs of other kinds, as a JSON object: {"name": {"service": "filestorage", "resource": "<ocid>", "category": "nfslogs"}}.</ocid></td>
+<td>Service logs of other kinds, as a JSON object: {"name": {"service": "filestorage", "resource": "&lt;OCID&gt;", "category": "nfslogs"}}.</td>
 </tr>
 <tr>
 <td><code>cloud_guard</code></td>
@@ -1017,7 +1017,7 @@
 <td><code>identity_domain_name</code></td>
 <td><code>""</code></td>
 <td>Access (group, user, policies)</td>
-<td>Identity domain of the group when it is not Default; policies then name it '<domain>'/'<group>'. Needs create_group = false and create_user = false.</group></domain></td>
+<td>Identity domain of the group when it is not Default; policies then name it '&lt;domain&gt;'/'&lt;group&gt;'. Needs create_group = false and create_user = false.</td>
 </tr>
 <tr>
 <td><code>create_user</code></td>
@@ -1095,7 +1095,7 @@
 <td><code>service_logs</code></td>
 <td><code>{}</code></td>
 <td>CLI only, or filled in for you</td>
-<td>Service logs to enable, keyed by log name. Each entry:<br/>service        Logging service id, e.g. objectstorage, keymanagementservice, flowlogs, waf, loadbalancer, ocinetworkfirewall, apigateway, functions<br/>resource       the resource: bucket NAME for objectstorage, otherwise the resource OCID<br/>category       e.g. write / read, cryptooperations, all / subnet / vcn / vnic, access / error, threatlog / trafficlog / url_log / tunnellog, access / execution, invoke<br/>log_group      "pull" (default), "stream", or a key of extra_streams<br/>compartment_id the resource's compartment (default: compartment_ocid)<br/>parameters     optional source parameters, e.g. { capture_filter = "<capture filter="" ocid="">" } for VCN flow logs<br/>retention_days optional override of log_retention_days</capture></td>
+<td>Service logs to enable, keyed by log name. Each entry:<br/>service        Logging service id, e.g. objectstorage, keymanagementservice, flowlogs, waf, loadbalancer, ocinetworkfirewall, apigateway, functions<br/>resource       the resource: bucket NAME for objectstorage, otherwise the resource OCID<br/>category       e.g. write / read, cryptooperations, all / subnet / vcn / vnic, access / error, threatlog / trafficlog / url_log / tunnellog, access / execution, invoke<br/>log_group      "pull" (default), "stream", or a key of extra_streams<br/>compartment_id the resource's compartment (default: compartment_ocid)<br/>parameters     optional source parameters, e.g. { capture_filter = "&lt;capture filter OCID&gt;" } for VCN flow logs<br/>retention_days optional override of log_retention_days</td>
 </tr>
 <tr>
 <td><code>service_logs_json</code></td>
@@ -1251,7 +1251,7 @@
 <td><code>extra_streams</code></td>
 <td><code>{}</code></td>
 <td>CLI only, or filled in for you</td>
-<td>More streams, each with its own log group, connector and Connector Hub policy, keyed by a short name (lower case, digits, hyphens).<br/>Point a service log at one with log_group = "<key>". Each entry:<br/>partitions      1 by default; cannot change after creation<br/>retention_hours 24 to 168, 24 by default; cannot change after creation<br/>filter          optional Connector Hub log filter for this stream only<br/>Needs enable_streaming.</key></td>
+<td>More streams, each with its own log group, connector and Connector Hub policy, keyed by a short name (lower case, digits, hyphens).<br/>Point a service log at one with log_group = "&lt;key&gt;". Each entry:<br/>partitions      1 by default; cannot change after creation<br/>retention_hours 24 to 168, 24 by default; cannot change after creation<br/>filter          optional Connector Hub log filter for this stream only<br/>Needs enable_streaming.</td>
 </tr>
 <tr>
 <td><code>enable_cloud_guard</code></td>
@@ -1615,7 +1615,7 @@
 </tr>
 <tr>
 <td><code>connector_compartment_ocid</code></td>
-<td>Give this to the hub (source_tenancies.<name>.connector_compartment_ocid) to limit the Admit policy to it.</name></td>
+<td>Give this to the hub (source_tenancies.&lt;name&gt;.connector_compartment_ocid) to limit the Admit policy to it.</td>
 </tr>
 <tr>
 <td><code>service_logs_enabled</code></td>
