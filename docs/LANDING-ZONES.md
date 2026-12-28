@@ -71,6 +71,8 @@ module "abstract" {
 }
 ```
 
+Then run the [connect template](../modules/connect/), which creates the configuration in Abstract.
+
 The template brings its own provider settings, so call it without `count`, `for_each` or `depends_on`. A separate stack or
 state file, owned by the security team, is simpler to hand over and is what we recommend.
 

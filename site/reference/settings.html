@@ -1,0 +1,1629 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Every setting | Abstract Security for Oracle Cloud Infrastructure</title>
+<meta name="description" content="Every field of the Abstract form and every variable of the templates. The form, the guided setup&#x27;s answers file and Terraform use the same names."><link rel="canonical" href="https://iamabs3c.github.io/terraform-oci-abstract-security/reference/settings.html"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
+<body class=""><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a class="logo" href="../index.html"><img src="../img/logo.svg" alt="Abstract Security, overview"></a>
+<nav class="tabs" aria-label="Sections"><a href="../start/prepare.html">Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html" aria-current=true>Reference</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search" aria-label="Search this site"><div class="hits" hidden></div></div><a class="gh" href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></header>
+<div class="shell"><nav class="side" aria-label="Reference"><div class="only-small"><a href="../start/prepare.html">Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html" aria-current=true>Reference</a></div><h2>Reference</h2><a href="../reference/settings.html" aria-current=page>Every setting</a><a href="../reference/templates.html">Templates</a><a href="../reference/ways-to-deploy.html">Terraform and other ways</a><a href="../reference/fields.html">Fields in Abstract</a><a href="../reference/test-record.html">Test record</a><h3>Templates</h3><a href="../templates/tenancy.html">Tenancy template</a><a href="../templates/connect.html">Connect template</a><a href="../templates/monitoring.html">Monitoring template</a><a href="../templates/shared-stream.html">Shared stream templates</a></nav>
+<main id="main"><p class="crumb"><a href="../index.html">Overview</a> / Reference</p><h1>Every setting</h1><p class="lede">Every field of the Abstract form and every variable of the templates. The form, the guided setup&#x27;s answers file and Terraform use the same names.</p>
+<h2 id="the-abstract-security-form">The Abstract Security form</h2>
+<p>Oracle Cloud Infrastructure Security Logs, the released Global integration.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Required</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connect: Tenancy OCID</td>
+<td>yes</td>
+<td></td>
+<td>ocid1.tenancy.oc1...</td>
+</tr>
+<tr>
+<td>Connect: User OCID</td>
+<td>yes</td>
+<td></td>
+<td>The read-only user that owns the API key (ocid1.user.oc1...).</td>
+</tr>
+<tr>
+<td>Connect: Key fingerprint</td>
+<td>yes</td>
+<td></td>
+<td>aa:bb:...:ff as shown next to the API key. Checked against the uploaded key.</td>
+</tr>
+<tr>
+<td>Connect: API signing private key (PEM)</td>
+<td>yes</td>
+<td></td>
+<td>The private key downloaded with the API key, as-is.</td>
+</tr>
+<tr>
+<td>Connect: Home region</td>
+<td>yes</td>
+<td></td>
+<td>From the configuration file preview, for example us-ashburn-1.</td>
+</tr>
+<tr>
+<td>Collect: Sources</td>
+<td>no</td>
+<td>Audit and identity sign-ins; Cloud Guard problems and sightings; Service logs (Object Storage, Vault, WAF, firewall, load balancer...)</td>
+<td>Each source needs its policy statement; validation names any that is missing. Choices: Audit and identity sign-ins; Cloud Guard problems and sightings; Service logs (Object Storage, Vault, WAF, firewall, load balancer...); Vulnerability Scanning; Data Safe; Bastion sessions.</td>
+</tr>
+<tr>
+<td>Collect: Service log groups</td>
+<td>no</td>
+<td></td>
+<td>Optional. Log group names to collect, comma-separated. Empty collects every group that holds logs.</td>
+</tr>
+<tr>
+<td>Collect: Stream OCIDs</td>
+<td>no</td>
+<td></td>
+<td>Optional. OCI Streaming stream OCIDs, comma-separated, for VCN flow logs and other high-volume logs. Filled in, the streams are read.</td>
+</tr>
+<tr>
+<td>Collect: Backfill (hours)</td>
+<td>no</td>
+<td>24</td>
+<td>First run reads this far back (1-48).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="oci-connect-abstract-tenancy">oci-connect-abstract-tenancy</h2>
+<p><a href="../templates/connect.html#">Template page</a>. 25 options.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Form section</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tenancy_ocid</code></td>
+<td>required</td>
+<td>CLI only, or filled in for you</td>
+<td>Tenancy OCID. Resource Manager fills it in.</td>
+</tr>
+<tr>
+<td><code>user_ocid</code></td>
+<td>required</td>
+<td>Step 2 of 4. The read-only OCI user</td>
+<td>OCID of the read-only user abstract-security (output user_ocid of the tenancy template). It needs a free API key slot: OCI allows three.</td>
+</tr>
+<tr>
+<td><code>home_region</code></td>
+<td>required</td>
+<td>Step 2 of 4. The read-only OCI user</td>
+<td>The tenancy's home region, for example us-ashburn-1 (output home_region of the tenancy template).</td>
+</tr>
+<tr>
+<td><code>config_file_profile</code></td>
+<td><code>null</code></td>
+<td>CLI only, or filled in for you</td>
+<td>CLI only: profile in ~/.oci/config of an administrator who can add an API key to the user. Leave null in Resource Manager and Cloud Shell.</td>
+</tr>
+<tr>
+<td><code>oci_cli_auth</code></td>
+<td><code>""</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Sign-in method for the OCI CLI, when it is not an API key profile. Leave empty in Cloud Shell.</td>
+</tr>
+<tr>
+<td><code>abstract_account_id</code></td>
+<td><code>""</code></td>
+<td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
+<td>Abstract account ID the configuration is created in.</td>
+</tr>
+<tr>
+<td><code>secret_compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
+<td>Resource Manager form only: the compartment whose secrets the next field lists.</td>
+</tr>
+<tr>
+<td><code>abstract_api_key_source</code></td>
+<td><code>"vault_secret"</code></td>
+<td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
+<td>Where the Abstract API key comes from. vault_secret = the OCI Vault secret in abstract_api_key_secret_ocid or, on the command line, the ABSTRACT_API_KEY environment variable. typed_here = the value of abstract_api_key. none = no key, for a later change that touches only OCI.</td>
+</tr>
+<tr>
+<td><code>abstract_api_key</code></td>
+<td><code>""</code></td>
+<td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
+<td>The Abstract API key itself, used only with abstract_api_key_source = typed_here. It is not in Terraform's state or outputs, but it is in the plan file, and Resource Manager keeps it in the stack and in each of its jobs, where whoever may read them can read it. Use a key that expires in a day and delete it in Abstract after the run. On the command line, use the ABSTRACT_API_KEY environment variable instead.</td>
+</tr>
+<tr>
+<td><code>abstract_api_key_secret_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
+<td>OCID of an OCI Vault secret that holds the Abstract API key. Used with abstract_api_key_source = vault_secret. On the command line you can set the ABSTRACT_API_KEY environment variable instead.</td>
+</tr>
+<tr>
+<td><code>abstract_api_url</code></td>
+<td><code>"https://api.abstractsecurity.app"</code></td>
+<td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
+<td>Abstract API address.</td>
+</tr>
+<tr>
+<td><code>integration_id</code></td>
+<td><code>"default.oci_security_logs.0_0_1"</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Integration and version to configure. Used only when a configuration is created: an update never changes the version.</td>
+</tr>
+<tr>
+<td><code>configuration_name</code></td>
+<td><code>"Oracle Cloud Infrastructure"</code></td>
+<td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
+<td>Name of the configuration in Abstract. With several tenancies, use the tenancy's name. See when_configuration_exists for a name that is already used.</td>
+</tr>
+<tr>
+<td><code>when_configuration_exists</code></td>
+<td><code>"keep"</code></td>
+<td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
+<td>What to do when a configuration with this name is already in Abstract. keep = leave it exactly as it is and print what differs. update = overwrite its sources, log groups, stream OCIDs and user with the values here; its name, route, tags, parsers and paused or running state stay. An update needs a new signing key, because Abstract never gives a stored key back, so the user needs a free API key slot. A configuration of another tenancy is never touched.</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td><code>true</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Run the script. The quick start sets it false when the Abstract side is done by hand.</td>
+</tr>
+<tr>
+<td><code>configuration_layout</code></td>
+<td><code>"single"</code></td>
+<td>Step 1 of 4. Abstract: your account, your API key and the configuration name</td>
+<td>How the sources are split over configurations: single (one), service_logs_apart (service logs in a second one) or by_source (one each, named '&lt;name&gt; - <source/>'). All of them share one signing key. Each can have its own route, status and pause switch in Abstract. Changing it later adds configurations and removes none.</td>
+</tr>
+<tr>
+<td><code>collect_audit</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 4. What to collect (used when a configuration is created, or updated with update)</td>
+<td>Audit, with identity sign-ins. Used when the configuration is created, or updated with when_configuration_exists = update.</td>
+</tr>
+<tr>
+<td><code>collect_cloud_guard</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 4. What to collect (used when a configuration is created, or updated with update)</td>
+<td>Cloud Guard problems and sightings. Turn it off while Cloud Guard is not enabled: validation fails. Used when the configuration is created, or updated with when_configuration_exists = update.</td>
+</tr>
+<tr>
+<td><code>collect_service_logs</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 4. What to collect (used when a configuration is created, or updated with update)</td>
+<td>Service logs through Logging Search. Used when the configuration is created, or updated with when_configuration_exists = update.</td>
+</tr>
+<tr>
+<td><code>collect_vulnerability_scanning</code></td>
+<td><code>false</code></td>
+<td>Step 3 of 4. What to collect (used when a configuration is created, or updated with update)</td>
+<td>Vulnerability Scanning results. Used when the configuration is created, or updated with when_configuration_exists = update.</td>
+</tr>
+<tr>
+<td><code>collect_data_safe</code></td>
+<td><code>false</code></td>
+<td>Step 3 of 4. What to collect (used when a configuration is created, or updated with update)</td>
+<td>Data Safe audit events and alerts. Used when the configuration is created, or updated with when_configuration_exists = update.</td>
+</tr>
+<tr>
+<td><code>collect_bastion</code></td>
+<td><code>false</code></td>
+<td>Step 3 of 4. What to collect (used when a configuration is created, or updated with update)</td>
+<td>Bastion sessions. Used when the configuration is created, or updated with when_configuration_exists = update.</td>
+</tr>
+<tr>
+<td><code>service_log_groups</code></td>
+<td><code>""</code></td>
+<td>Step 3 of 4. What to collect (used when a configuration is created, or updated with update)</td>
+<td>Log group names to pull, comma-separated. Empty reads every log group. Required with stream_ocids, without the group that is streamed. Used when the configuration is created, or updated with when_configuration_exists = update.</td>
+</tr>
+<tr>
+<td><code>stream_ocids</code></td>
+<td><code>""</code></td>
+<td>Step 4 of 4. Streams (only for logs too busy to pull)</td>
+<td>Stream OCIDs, comma-separated (output stream_ocids of the tenancy template). Creates a second configuration that reads only the streams. Used when the configuration is created, or updated with when_configuration_exists = update.</td>
+</tr>
+<tr>
+<td><code>backfill_hours</code></td>
+<td><code>24</code></td>
+<td>Step 3 of 4. What to collect (used when a configuration is created, or updated with update)</td>
+<td>How far back the first run reads, 1 to 48 hours. Later runs continue where the last one stopped.</td>
+</tr>
+</tbody>
+</table></div>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>configurations</code></td>
+<td>Names of the configurations in Abstract. Their status and the key fingerprint are in the apply log and in Abstract.</td>
+</tr>
+<tr>
+<td><code>sources</code></td>
+<td>Sources this stack asks for. A configuration that was already there keeps its own unless when_configuration_exists = update.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="oci-monitor-collection-region">oci-monitor-collection-region</h2>
+<p><a href="../templates/monitoring.html#">Template page</a>. 22 options.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Form section</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tenancy_ocid</code></td>
+<td>required</td>
+<td>CLI only, or filled in for you</td>
+<td>Tenancy OCID.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>required</td>
+<td>Where</td>
+<td>Region to watch. Run once per region that Abstract collects from.</td>
+</tr>
+<tr>
+<td><code>config_file_profile</code></td>
+<td><code>null</code></td>
+<td>CLI only, or filled in for you</td>
+<td>CLI only: profile in ~/.oci/config. Leave null in Resource Manager.</td>
+</tr>
+<tr>
+<td><code>compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Where</td>
+<td>Compartment for the topics and alarms. Empty = the root compartment.</td>
+</tr>
+<tr>
+<td><code>metric_compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Where</td>
+<td>Compartment whose metrics are watched. Empty = the whole tenancy. Set it only when you cannot read metrics in the root compartment; Audit searches are then not visible, so set alarm_audit_not_read = false.</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td><code>true</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Create the topics and alarms. The quick start sets it false when no alarms are wanted.</td>
+</tr>
+<tr>
+<td><code>alert_emails</code></td>
+<td><code>[]</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Addresses that get the alerts. Each must confirm its subscription.</td>
+</tr>
+<tr>
+<td><code>alert_emails_csv</code></td>
+<td><code>""</code></td>
+<td>Who is told</td>
+<td>Same as alert_emails, comma-separated (used by the Resource Manager form).</td>
+</tr>
+<tr>
+<td><code>topic_name</code></td>
+<td><code>"abstract-security-alerts"</code></td>
+<td>Who is told</td>
+<td>Prefix of the Notifications topics. Topic names are unique in a tenancy, so the region is appended.</td>
+</tr>
+<tr>
+<td><code>alarm_audit_not_read</code></td>
+<td><code>true</code></td>
+<td>Pulled sources</td>
+<td>Alarm when nobody has searched Audit in this region for an hour: the sign that pulling has stopped.</td>
+</tr>
+<tr>
+<td><code>alarm_service_logs_silent</code></td>
+<td><code>true</code></td>
+<td>Pulled sources</td>
+<td>Alarm when no service log writes to the pulled log group. Turn off in a region with little traffic.</td>
+</tr>
+<tr>
+<td><code>service_logs_silent_hours</code></td>
+<td><code>6</code></td>
+<td>Pulled sources</td>
+<td>Hours of silence before the service log alarm fires, 1 to 12.</td>
+</tr>
+<tr>
+<td><code>log_group_name</code></td>
+<td><code>"abstract-security"</code></td>
+<td>Pulled sources</td>
+<td>Name of the pulled log group. abstract-security* matches several.</td>
+</tr>
+<tr>
+<td><code>watch_streaming</code></td>
+<td><code>false</code></td>
+<td>Streaming</td>
+<td>Add the Connector Hub and Streaming alarms. Tick it only in a region where the tenancy template ran with enable_streaming.</td>
+</tr>
+<tr>
+<td><code>connector_name_pattern</code></td>
+<td><code>"abstract-security*"</code></td>
+<td>Streaming</td>
+<td>Connectors to watch, by name; * matches anything.</td>
+</tr>
+<tr>
+<td><code>connector_lag_minutes</code></td>
+<td><code>30</code></td>
+<td>Streaming</td>
+<td>Age in minutes of the newest delivered record before the connector counts as behind.</td>
+</tr>
+<tr>
+<td><code>stream_retention_hours</code></td>
+<td><code>24</code></td>
+<td>Streaming</td>
+<td>Retention of the stream, quoted in the alert text.</td>
+</tr>
+<tr>
+<td><code>watch_identity_changes</code></td>
+<td><code>false</code></td>
+<td>Change notices</td>
+<td>Mail changes to users, API keys, groups, policies and identity providers in the tenancy. Turn on in one region's run only.</td>
+</tr>
+<tr>
+<td><code>watch_network_changes</code></td>
+<td><code>false</code></td>
+<td>Change notices</td>
+<td>Mail changes to networks, route tables, security lists, security groups and gateways in this region. Covers what CIS OCI Foundations asks to be told about. Can be frequent where networks are built by automation.</td>
+</tr>
+<tr>
+<td><code>watch_cloud_guard_problems</code></td>
+<td><code>false</code></td>
+<td>Change notices</td>
+<td>Mail every Cloud Guard problem that is detected, dismissed or remediated. Needs Cloud Guard, reporting to the home region. Turn on in one region's run only.</td>
+</tr>
+<tr>
+<td><code>repeat_notification</code></td>
+<td><code>"PT4H"</code></td>
+<td>CLI only, or filled in for you</td>
+<td>How often a firing alarm repeats its message, ISO 8601.</td>
+</tr>
+<tr>
+<td><code>freeform_tags</code></td>
+<td><code>{}</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Extra freeform tags for every resource.</td>
+</tr>
+</tbody>
+</table></div>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alarms</code></td>
+<td>Alarms created, by name.</td>
+</tr>
+<tr>
+<td><code>topic_ocid</code></td>
+<td>Notifications topic for the alarms. Add a Slack, PagerDuty or HTTPS subscription to it if email is not enough.</td>
+</tr>
+<tr>
+<td><code>identity_topic_ocid</code></td>
+<td>Notifications topic for identity changes, in the home region.</td>
+</tr>
+<tr>
+<td><code>cloud_guard_topic_ocid</code></td>
+<td>Notifications topic for Cloud Guard problems, in the home region.</td>
+</tr>
+<tr>
+<td><code>rules</code></td>
+<td>Event rules created, by name.</td>
+</tr>
+<tr>
+<td><code>next_steps</code></td>
+<td>What is left to do by hand.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="oci-quickstart-security-logs-tenancy">oci-quickstart-security-logs-tenancy</h2>
+<p><a href="../index.html">Template page</a>. 67 options.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Form section</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>abstract_setup</code></td>
+<td><code>"automatic"</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>Who does the Abstract side. automatic = this run makes the signing key and creates the configurations through the Abstract API; needs an Abstract API key. manual = nothing is sent to Abstract and no API key is needed: the output handover lists every value to copy into the Abstract form, field by field. connected = the tenancy is already in Abstract and this run only adds to OCI, for example another region or more service logs.</td>
+</tr>
+<tr>
+<td><code>abstract_account_id</code></td>
+<td><code>""</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>Abstract account ID the configurations are created in. Needed with abstract_setup = automatic.</td>
+</tr>
+<tr>
+<td><code>abstract_api_key_source</code></td>
+<td><code>"vault_secret"</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>Where the Abstract API key comes from. vault_secret = the OCI Vault secret in abstract_api_key_secret_ocid or, on the command line, the ABSTRACT_API_KEY environment variable. typed_here = the value of abstract_api_key. none = no key, for a later change that touches only OCI.</td>
+</tr>
+<tr>
+<td><code>abstract_api_key</code></td>
+<td><code>""</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>The Abstract API key itself, used only with abstract_api_key_source = typed_here. It is not in Terraform's state or outputs, but it is in the plan file, and Resource Manager keeps it in the stack and in each of its jobs, where whoever may read them can read it. Use a key that expires in a day and delete it in Abstract after the run. On the command line, use the ABSTRACT_API_KEY environment variable instead.</td>
+</tr>
+<tr>
+<td><code>abstract_api_key_secret_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>OCID of an OCI Vault secret that holds the Abstract API key. Used with abstract_api_key_source = vault_secret. On the command line you can set the ABSTRACT_API_KEY environment variable instead.</td>
+</tr>
+<tr>
+<td><code>secret_compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>Resource Manager form only: the compartment whose secrets are listed. Not used by the stack.</td>
+</tr>
+<tr>
+<td><code>configuration_name</code></td>
+<td><code>"OCI - Pull"</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>Name of the configuration in Abstract. With several tenancies, add the tenancy's name. See when_configuration_exists for a name that is already used.</td>
+</tr>
+<tr>
+<td><code>when_configuration_exists</code></td>
+<td><code>"keep"</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>When a configuration with this name is already in Abstract. keep = leave it as it is and print what differs. update = overwrite its sources, log groups, stream OCIDs and user with the choices here, with a new signing key; its name, route, tags, parsers and paused or running state stay. The user needs a free API key slot. A configuration of another tenancy is never touched.</td>
+</tr>
+<tr>
+<td><code>configuration_layout</code></td>
+<td><code>"single"</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>Configurations to create in Abstract: single (one), service_logs_apart (service logs in their own) or by_source (one per source). A stream always gets its own. All share one signing key.</td>
+</tr>
+<tr>
+<td><code>backfill_hours</code></td>
+<td><code>24</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>How far back the first run reads, 1 to 48 hours. Later runs continue where the last one stopped.</td>
+</tr>
+<tr>
+<td><code>abstract_api_url</code></td>
+<td><code>"https://api.abstractsecurity.app"</code></td>
+<td>Step 1 of 7. Abstract: your account, your API key and the configuration name</td>
+<td>Abstract API address.</td>
+</tr>
+<tr>
+<td><code>integration_id</code></td>
+<td><code>"default.oci_security_logs.0_0_1"</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Integration and version to configure.</td>
+</tr>
+<tr>
+<td><code>tenancy_ocid</code></td>
+<td>required</td>
+<td>CLI only, or filled in for you</td>
+<td>Tenancy OCID. Resource Manager fills it in.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>required</td>
+<td>Step 2 of 7. Region and compartment (choose once: hard to change later)</td>
+<td>Region for the log groups, service logs, stream and alarms, for example us-ashburn-1. Audit is collected from every region whatever you choose here.</td>
+</tr>
+<tr>
+<td><code>compartment_ocid</code></td>
+<td>required</td>
+<td>Step 2 of 7. Region and compartment (choose once: hard to change later)</td>
+<td>Compartment for the log groups, stream and alarms.</td>
+</tr>
+<tr>
+<td><code>log_coverage</code></td>
+<td><code>"compartment_tree"</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>Where to look for resources to log: none, compartment (log_compartment_ocid only), compartment_tree (that one and everything below it) or tenancy (every compartment).</td>
+</tr>
+<tr>
+<td><code>log_compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_coverage = compartment or compartment_tree: the compartment. Empty = compartment_ocid.</td>
+</tr>
+<tr>
+<td><code>more_log_compartments_csv</code></td>
+<td><code>""</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>More compartment OCIDs, comma-separated, covered the same way.</td>
+</tr>
+<tr>
+<td><code>skip_compartments_csv</code></td>
+<td><code>""</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>Compartments to leave out, comma-separated OCIDs. Everything below them is left out too.</td>
+</tr>
+<tr>
+<td><code>log_types</code></td>
+<td><code>"recommended"</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>Kinds of service log to switch on: recommended (network flows, bucket writes, Vault, WAF, Network Firewall, load balancers, API Gateway, Kubernetes API, VPN), everything (adds bucket reads, Functions and DNS queries) or choose (the log_... switches).</td>
+</tr>
+<tr>
+<td><code>log_network_flows</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: a flow log on every VCN.</td>
+</tr>
+<tr>
+<td><code>log_bucket_writes</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: writes on every bucket.</td>
+</tr>
+<tr>
+<td><code>log_bucket_reads</code></td>
+<td><code>false</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: reads on every bucket. Large on busy buckets.</td>
+</tr>
+<tr>
+<td><code>log_vault</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: key use on every vault.</td>
+</tr>
+<tr>
+<td><code>log_waf</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: every web application firewall.</td>
+</tr>
+<tr>
+<td><code>log_network_firewall</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: threat and URL logs on every Network Firewall. The traffic log is added when stream_busy_logs is on.</td>
+</tr>
+<tr>
+<td><code>log_load_balancer</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: access and error logs on every load balancer.</td>
+</tr>
+<tr>
+<td><code>log_api_gateway</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: access and execution logs on every API Gateway deployment.</td>
+</tr>
+<tr>
+<td><code>log_functions</code></td>
+<td><code>false</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: the invocation log on every Functions application.</td>
+</tr>
+<tr>
+<td><code>log_dns_queries</code></td>
+<td><code>false</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: queries on every private DNS resolver. Large on busy networks.</td>
+</tr>
+<tr>
+<td><code>log_kubernetes_api</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: the API server log on every OKE cluster.</td>
+</tr>
+<tr>
+<td><code>log_vpn</code></td>
+<td><code>true</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>With log_types = choose: every Site-to-Site VPN connection.</td>
+</tr>
+<tr>
+<td><code>flow_capture_filter_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>Capture filter applied to every flow log this stack makes, to sample or drop traffic before it is written. Empty = every flow.</td>
+</tr>
+<tr>
+<td><code>log_retention_days</code></td>
+<td><code>30</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>Days OCI keeps each service log: 30, 60, 90, 120, 150 or 180.</td>
+</tr>
+<tr>
+<td><code>more_service_logs_json</code></td>
+<td><code>""</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>Service logs of other kinds, as a JSON object: {"name": {"service": "filestorage", "resource": "&lt;OCID&gt;", "category": "nfslogs"}}.</td>
+</tr>
+<tr>
+<td><code>cloud_guard</code></td>
+<td><code>"auto"</code></td>
+<td>Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region)</td>
+<td>auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out. Once this stack has enabled it, leave it on enable: auto or off then deletes the root target, and Cloud Guard stops detecting.</td>
+</tr>
+<tr>
+<td><code>data_safe</code></td>
+<td><code>"auto"</code></td>
+<td>Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region)</td>
+<td>auto = collect it when Data Safe is enabled in this region. on = collect it anyway. off = leave it out.</td>
+</tr>
+<tr>
+<td><code>collect_vulnerability_scanning</code></td>
+<td><code>true</code></td>
+<td>Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region)</td>
+<td>Vulnerability Scanning results. Returns nothing until a scan recipe and target exist.</td>
+</tr>
+<tr>
+<td><code>scan_hosts</code></td>
+<td><code>false</code></td>
+<td>Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region)</td>
+<td>Also create a daily host scan recipe and target, with the policy the scanning service needs.</td>
+</tr>
+<tr>
+<td><code>scan_compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region)</td>
+<td>With scan_hosts: compartment whose hosts are scanned. Empty = compartment_ocid.</td>
+</tr>
+<tr>
+<td><code>collect_bastion</code></td>
+<td><code>true</code></td>
+<td>Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region)</td>
+<td>Bastion sessions. Returns nothing until a bastion exists.</td>
+</tr>
+<tr>
+<td><code>stream_busy_logs</code></td>
+<td><code>false</code></td>
+<td>Step 5 of 7. Streaming, only for logs too busy to pull (leave it off for a first run)</td>
+<td>Send flow logs and Network Firewall traffic through OCI Streaming instead of pulling them, with a second configuration in Abstract. Billed by OCI. Needs at least one such log.</td>
+</tr>
+<tr>
+<td><code>stream_partitions</code></td>
+<td><code>1</code></td>
+<td>Step 5 of 7. Streaming, only for logs too busy to pull (leave it off for a first run)</td>
+<td>Stream partitions, about 1 MB/s each. Cannot change after creation.</td>
+</tr>
+<tr>
+<td><code>stream_retention_hours</code></td>
+<td><code>24</code></td>
+<td>Step 5 of 7. Streaming, only for logs too busy to pull (leave it off for a first run)</td>
+<td>Hours the stream keeps a record, 24 to 168. Cannot change after creation.</td>
+</tr>
+<tr>
+<td><code>stream_filter</code></td>
+<td><code>""</code></td>
+<td>Step 5 of 7. Streaming, only for logs too busy to pull (leave it off for a first run)</td>
+<td>Connector Hub condition for the stream: only records that match are sent, for example data.action = 'REJECT'. Empty sends every record.</td>
+</tr>
+<tr>
+<td><code>other_log_groups_csv</code></td>
+<td><code>""</code></td>
+<td>Step 5 of 7. Streaming, only for logs too busy to pull (leave it off for a first run)</td>
+<td>With stream_busy_logs: names of your other log groups Abstract should keep reading, comma-separated. Without a stream every group is read.</td>
+</tr>
+<tr>
+<td><code>create_alarms</code></td>
+<td><code>false</code></td>
+<td>Step 6 of 7. Alarms and change notices by email (recommended for production)</td>
+<td>Create alarms and a Notifications topic that mail you when collection stops.</td>
+</tr>
+<tr>
+<td><code>alert_emails_csv</code></td>
+<td><code>""</code></td>
+<td>Step 6 of 7. Alarms and change notices by email (recommended for production)</td>
+<td>Addresses that get the alarms, comma-separated. Each must confirm the mail it receives.</td>
+</tr>
+<tr>
+<td><code>watch_identity_changes</code></td>
+<td><code>false</code></td>
+<td>Step 6 of 7. Alarms and change notices by email (recommended for production)</td>
+<td>With create_alarms: also mail changes to users, API keys, groups and policies.</td>
+</tr>
+<tr>
+<td><code>watch_network_changes</code></td>
+<td><code>false</code></td>
+<td>Step 6 of 7. Alarms and change notices by email (recommended for production)</td>
+<td>With create_alarms: also mail changes to networks, route tables, security lists, security groups and gateways in this region.</td>
+</tr>
+<tr>
+<td><code>watch_cloud_guard_problems</code></td>
+<td><code>false</code></td>
+<td>Step 6 of 7. Alarms and change notices by email (recommended for production)</td>
+<td>With create_alarms: also mail every Cloud Guard problem that is detected, dismissed or remediated. Needs Cloud Guard.</td>
+</tr>
+<tr>
+<td><code>identity</code></td>
+<td><code>"create"</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>create = make the group and the read-only user. existing = use a group and user you made, for example in another identity domain.</td>
+</tr>
+<tr>
+<td><code>user_email</code></td>
+<td><code>""</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>Shared mailbox for the new user (OCI sends API key notices to it). Must be unique in the tenancy.</td>
+</tr>
+<tr>
+<td><code>existing_user_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>With identity = existing: the user, by OCID, or by name when it is in the Default domain. It must be in the group and have a free API key slot.</td>
+</tr>
+<tr>
+<td><code>existing_group_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>With identity = existing: the group, by OCID, when it is in the Default domain. It replaces group_name.</td>
+</tr>
+<tr>
+<td><code>identity_domain_ocid</code></td>
+<td><code>""</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>With identity = existing: the group's identity domain, by OCID. It replaces identity_domain_name.</td>
+</tr>
+<tr>
+<td><code>identity_domain_name</code></td>
+<td><code>""</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>With identity = existing: the group's identity domain, when it is not Default.</td>
+</tr>
+<tr>
+<td><code>group_name</code></td>
+<td><code>"AbstractSecurity"</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>Name of the group. With identity = create it must not exist yet.</td>
+</tr>
+<tr>
+<td><code>user_name</code></td>
+<td><code>"abstract-security"</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>Name of the new user. It must not exist yet.</td>
+</tr>
+<tr>
+<td><code>create_policies</code></td>
+<td><code>true</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>Create the read-only policies. Set false only with identity = existing, when the group already has them, for example in the stack of a second region.</td>
+</tr>
+<tr>
+<td><code>create_compartment_policies</code></td>
+<td><code>true</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>Create the policies for streaming and for the host scan (AbstractSecurityStreaming and AbstractSecurityScanning) when those are on. Set false in the stack of a second region that uses the same compartments: the first stack made them, and a policy name is unique in its compartment.</td>
+</tr>
+<tr>
+<td><code>api_public_key_pem</code></td>
+<td><code>""</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>With identity = create, for abstract_setup = manual: the PUBLIC half of a signing key you made (BEGIN PUBLIC KEY), added to the new user so the handover sheet shows its fingerprint. Empty = add a key in the OCI Console later. Once Abstract uses the key, leave it here: emptying this deletes the key in OCI. Never put the private key here.</td>
+</tr>
+<tr>
+<td><code>policy_layout</code></td>
+<td><code>"single"</code></td>
+<td>Step 7 of 7. The read-only user Abstract signs in with</td>
+<td>single = one policy, AbstractSecurityPolicy. by_source = one policy per source, with the same access.</td>
+</tr>
+<tr>
+<td><code>log_group_layout</code></td>
+<td><code>"single"</code></td>
+<td>Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)</td>
+<td>single = one log group, abstract-security. by_service = one per kind of log, so access and retention can be managed separately.</td>
+</tr>
+<tr>
+<td><code>freeform_tags</code></td>
+<td><code>{}</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Extra freeform tags for every resource.</td>
+</tr>
+<tr>
+<td><code>config_file_profile</code></td>
+<td><code>null</code></td>
+<td>CLI only, or filled in for you</td>
+<td>CLI only: profile in ~/.oci/config. Leave null in Resource Manager and Cloud Shell.</td>
+</tr>
+<tr>
+<td><code>oci_cli_auth</code></td>
+<td><code>""</code></td>
+<td>CLI only, or filled in for you</td>
+<td>CLI only: sign-in method for the OCI CLI when it is not an API key profile.</td>
+</tr>
+</tbody>
+</table></div>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>configurations</code></td>
+<td>Configurations in Abstract: created by this run, or to be created by hand with abstract_setup = manual.</td>
+</tr>
+<tr>
+<td><code>sources</code></td>
+<td>Sources asked for here. A configuration that was already in Abstract keeps its own unless when_configuration_exists = update.</td>
+</tr>
+<tr>
+<td><code>service_logs_by_kind</code></td>
+<td>How many service logs this stack switched on, by kind.</td>
+</tr>
+<tr>
+<td><code>service_logs_enabled</code></td>
+<td>Every service log this stack switched on.</td>
+</tr>
+<tr>
+<td><code>compartments_covered</code></td>
+<td>Every compartment that was looked in for resources to log, by full path.</td>
+</tr>
+<tr>
+<td><code>compartments_left_out</code></td>
+<td>Compartments left out on purpose, with everything below them, by full path.</td>
+</tr>
+<tr>
+<td><code>service_logs_skipped</code></td>
+<td>Logs left out because one already exists: log group and name. Abstract reads those too. One marked (switched off) collects nothing until somebody enables it.</td>
+</tr>
+<tr>
+<td><code>log_groups</code></td>
+<td>Log groups made for pulled logs.</td>
+</tr>
+<tr>
+<td><code>user_ocid</code></td>
+<td>The read-only user.</td>
+</tr>
+<tr>
+<td><code>policies</code></td>
+<td>Policies created, by name.</td>
+</tr>
+<tr>
+<td><code>stream_ocids</code></td>
+<td>Streams, when logs are streamed.</td>
+</tr>
+<tr>
+<td><code>alarms</code></td>
+<td>Alarms created.</td>
+</tr>
+<tr>
+<td><code>other_regions</code></td>
+<td>Other subscribed regions. Audit there is collected already; their service logs need one more stack each.</td>
+</tr>
+<tr>
+<td><code>source_status</code></td>
+<td>Every source and kind of service log: collected or not, and how to turn it on.</td>
+</tr>
+<tr>
+<td><code>policy_statements</code></td>
+<td>Every policy this stack created, with its statements word for word.</td>
+</tr>
+<tr>
+<td><code>abstract_form</code></td>
+<td>The values of each configuration by field label of the Abstract form, for a script or a second pair of eyes. Holds no key.</td>
+</tr>
+<tr>
+<td><code>handover</code></td>
+<td>One sheet to copy: the values for the Abstract form, the policies, what was made in OCI, every source with its state, and what is left to do. Holds no key.</td>
+</tr>
+<tr>
+<td><code>recommendations</code></td>
+<td>Advice for this tenancy, from what the look-ups found and what you chose. It is in the plan too, before anything is made.</td>
+</tr>
+<tr>
+<td><code>next_steps</code></td>
+<td>What to do after the run.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="oci-source-security-logs-tenancy">oci-source-security-logs-tenancy</h2>
+<p><a href="../templates/tenancy.html#">Template page</a>. 59 options.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Form section</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tenancy_ocid</code></td>
+<td>required</td>
+<td>CLI only, or filled in for you</td>
+<td>Tenancy OCID (ocid1.tenancy.oc1..).</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>required</td>
+<td>Where</td>
+<td>Region for the log groups, stream, connector and scan recipe, for example us-ashburn-1. Run once per region.</td>
+</tr>
+<tr>
+<td><code>home_region</code></td>
+<td><code>""</code></td>
+<td>Where</td>
+<td>Tenancy home region. Empty = detected from the region subscriptions. IAM is always written here.</td>
+</tr>
+<tr>
+<td><code>config_file_profile</code></td>
+<td><code>null</code></td>
+<td>CLI only, or filled in for you</td>
+<td>CLI only: profile in ~/.oci/config. Leave null in Resource Manager.</td>
+</tr>
+<tr>
+<td><code>compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Where</td>
+<td>Compartment for the log groups and the connector. Empty = the root compartment.</td>
+</tr>
+<tr>
+<td><code>freeform_tags</code></td>
+<td><code>{}</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Extra freeform tags for every resource. abstract-security = collector is always added.</td>
+</tr>
+<tr>
+<td><code>create_iam</code></td>
+<td><code>true</code></td>
+<td>Access (group, user, policies)</td>
+<td>Create the group, user and the root policy, or policies. Set false on second and later regions.</td>
+</tr>
+<tr>
+<td><code>create_compartment_policies</code></td>
+<td><code>true</code></td>
+<td>Access (group, user, policies)</td>
+<td>Create the compartment-wide policies (AbstractSecurityStreaming, the Vulnerability Scanning service policy). Set false on a later region that shares the same compartments.</td>
+</tr>
+<tr>
+<td><code>create_group</code></td>
+<td><code>true</code></td>
+<td>Access (group, user, policies)</td>
+<td>Create the group (Default identity domain). False = use an existing group of that name; the new user still joins it.</td>
+</tr>
+<tr>
+<td><code>group_name</code></td>
+<td><code>"AbstractSecurity"</code></td>
+<td>Access (group, user, policies)</td>
+<td>Group that holds the read-only user.</td>
+</tr>
+<tr>
+<td><code>identity_domain_name</code></td>
+<td><code>""</code></td>
+<td>Access (group, user, policies)</td>
+<td>Identity domain of the group when it is not Default; policies then name it '&lt;domain&gt;'/'&lt;group&gt;'. Needs create_group = false and create_user = false.</td>
+</tr>
+<tr>
+<td><code>create_user</code></td>
+<td><code>true</code></td>
+<td>Access (group, user, policies)</td>
+<td>Create the read-only service user (signs in with an API key, no Console password; Default domain) and add it to the group.</td>
+</tr>
+<tr>
+<td><code>user_name</code></td>
+<td><code>"abstract-security"</code></td>
+<td>Access (group, user, policies)</td>
+<td>Name of the read-only service user.</td>
+</tr>
+<tr>
+<td><code>user_email</code></td>
+<td><code>""</code></td>
+<td>Access (group, user, policies)</td>
+<td>Shared mailbox for the user (OCI sends API key and account notices to it). Optional; must be unique in the tenancy.</td>
+</tr>
+<tr>
+<td><code>api_public_key_pem</code></td>
+<td><code>""</code></td>
+<td>Access (group, user, policies)</td>
+<td>Optional PUBLIC key (PEM) to upload as the user's API signing key. Never put the private key here.</td>
+</tr>
+<tr>
+<td><code>policy_layout</code></td>
+<td><code>"single"</code></td>
+<td>Access (group, user, policies)</td>
+<td>How the read statements are grouped: single (one policy, AbstractSecurityPolicy) or by_source (one policy per source, so each can be reviewed or removed on its own). The access is identical. Changing it on a live stack replaces the policies: expect a short gap in collection.</td>
+</tr>
+<tr>
+<td><code>service_log_read_compartment_ocids</code></td>
+<td><code>[]</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Limit the service log lines (read log-content, read log-groups) to these compartments and everything below them. Empty = the whole tenancy. Whether Audit still validates with this limit has not been tested.</td>
+</tr>
+<tr>
+<td><code>allow_service_log_discovery</code></td>
+<td><code>true</code></td>
+<td>Access (group, user, policies)</td>
+<td>AbstractSecurityPolicy: read log-groups (service logs source).</td>
+</tr>
+<tr>
+<td><code>allow_vulnerability_scanning</code></td>
+<td><code>true</code></td>
+<td>Access (group, user, policies)</td>
+<td>AbstractSecurityPolicy: read vss-family (Vulnerability Scanning source).</td>
+</tr>
+<tr>
+<td><code>allow_data_safe</code></td>
+<td><code>true</code></td>
+<td>Access (group, user, policies)</td>
+<td>AbstractSecurityPolicy: read data-safe-family (Data Safe source).</td>
+</tr>
+<tr>
+<td><code>allow_bastion</code></td>
+<td><code>true</code></td>
+<td>Access (group, user, policies)</td>
+<td>AbstractSecurityPolicy: read bastion-family (Bastion sessions source).</td>
+</tr>
+<tr>
+<td><code>log_retention_days</code></td>
+<td><code>30</code></td>
+<td>Service logs</td>
+<td>Retention of each service log in OCI Logging, in days (30-180, a multiple of 30).</td>
+</tr>
+<tr>
+<td><code>log_group_layout</code></td>
+<td><code>"single"</code></td>
+<td>Service logs</td>
+<td>Where pulled service logs go: single (one log group, abstract-security) or by_service (one group per kind, for example abstract-security-vault, so access and retention can be managed separately). Abstract reads them all either way.</td>
+</tr>
+<tr>
+<td><code>service_logs</code></td>
+<td><code>{}</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Service logs to enable, keyed by log name. Each entry:<br/>service        Logging service id, e.g. objectstorage, keymanagementservice, flowlogs, waf, loadbalancer, ocinetworkfirewall, apigateway, functions<br/>resource       the resource: bucket NAME for objectstorage, otherwise the resource OCID<br/>category       e.g. write / read, cryptooperations, all / subnet / vcn / vnic, access / error, threatlog / trafficlog / url_log / tunnellog, access / execution, invoke<br/>log_group      "pull" (default), "stream", or a key of extra_streams<br/>compartment_id the resource's compartment (default: compartment_ocid)<br/>parameters     optional source parameters, e.g. { capture_filter = "&lt;capture filter OCID&gt;" } for VCN flow logs<br/>retention_days optional override of log_retention_days</td>
+</tr>
+<tr>
+<td><code>service_logs_json</code></td>
+<td><code>""</code></td>
+<td>Service logs</td>
+<td>Same as service_logs, as a JSON object (used by the Resource Manager form). Merged with service_logs.</td>
+</tr>
+<tr>
+<td><code>bulk_log_compartment_ocids</code></td>
+<td><code>[]</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Compartments to switch service logs on in bulk: every VCN gets a flow log and every bucket an Object Storage write log, into abstract-security. Resources created later are covered when the stack is applied again.</td>
+</tr>
+<tr>
+<td><code>bulk_log_compartments_csv</code></td>
+<td><code>""</code></td>
+<td>Service logs</td>
+<td>Same as bulk_log_compartment_ocids, comma-separated (used by the Resource Manager form).</td>
+</tr>
+<tr>
+<td><code>bulk_skip_compartments_csv</code></td>
+<td><code>""</code></td>
+<td>Service logs</td>
+<td>Compartments to leave out of the bulk switches, comma-separated OCIDs. Everything below them is left out too.</td>
+</tr>
+<tr>
+<td><code>bulk_vcn_flow_logs</code></td>
+<td><code>true</code></td>
+<td>Service logs</td>
+<td>Bulk: one flow log per VCN (category vcn: every subnet and VNIC in it).</td>
+</tr>
+<tr>
+<td><code>bulk_flow_capture_filter_ocid</code></td>
+<td><code>""</code></td>
+<td>Service logs</td>
+<td>Bulk: capture filter (type flow log) applied to every bulk VCN flow log, to sample or drop traffic before it is written. Empty = no filter: every flow is logged.</td>
+</tr>
+<tr>
+<td><code>bulk_bucket_write_logs</code></td>
+<td><code>true</code></td>
+<td>Service logs</td>
+<td>Bulk: an Object Storage write log on every bucket.</td>
+</tr>
+<tr>
+<td><code>bulk_bucket_read_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: an Object Storage read log on every bucket. Busy buckets make this large; leave off unless the buckets hold sensitive data.</td>
+</tr>
+<tr>
+<td><code>bulk_flow_logs_to_stream</code></td>
+<td><code>false</code></td>
+<td>OCI Streaming (billed; only for logs too busy to pull)</td>
+<td>Bulk: put the VCN flow logs in abstract-security-stream instead of abstract-security (needs enable_streaming).</td>
+</tr>
+<tr>
+<td><code>bulk_include_child_compartments</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: also cover every active compartment below the listed ones, at any depth. List the root compartment to cover the whole tenancy.</td>
+</tr>
+<tr>
+<td><code>bulk_skip_logged_resources</code></td>
+<td><code>true</code></td>
+<td>Service logs</td>
+<td>Bulk: leave out a resource whose log already exists in another log group, because OCI allows one log per resource and category. Abstract still reads that log. Turn off only if listing the tenancy's log groups is refused.</td>
+</tr>
+<tr>
+<td><code>bulk_vault_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: cryptographic operations log on every Vault.</td>
+</tr>
+<tr>
+<td><code>bulk_load_balancer_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: access and error logs on every load balancer.</td>
+</tr>
+<tr>
+<td><code>bulk_waf_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: the WAF log on every web application firewall.</td>
+</tr>
+<tr>
+<td><code>bulk_network_firewall_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: threat and URL logs on every Network Firewall, pulled. The traffic log is added only with enable_streaming, and goes to the stream.</td>
+</tr>
+<tr>
+<td><code>bulk_api_gateway_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: access and execution logs on every API Gateway deployment.</td>
+</tr>
+<tr>
+<td><code>bulk_functions_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: the invocation log on every Functions application.</td>
+</tr>
+<tr>
+<td><code>bulk_dns_resolver_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: query log on every private DNS resolver. Busy VCNs make this large.</td>
+</tr>
+<tr>
+<td><code>bulk_oke_api_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: Kubernetes API server log on every OKE cluster.</td>
+</tr>
+<tr>
+<td><code>bulk_vpn_logs</code></td>
+<td><code>false</code></td>
+<td>Service logs</td>
+<td>Bulk: the Site-to-Site VPN log on every IPSec connection.</td>
+</tr>
+<tr>
+<td><code>enable_streaming</code></td>
+<td><code>false</code></td>
+<td>OCI Streaming (billed; only for logs too busy to pull)</td>
+<td>Create the stream, the Connector Hub connector and their policies. Streaming is billed; see README.</td>
+</tr>
+<tr>
+<td><code>stream_compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>OCI Streaming (billed; only for logs too busy to pull)</td>
+<td>Compartment for the stream and the streaming policies. Empty = compartment_ocid.</td>
+</tr>
+<tr>
+<td><code>stream_partitions</code></td>
+<td><code>1</code></td>
+<td>OCI Streaming (billed; only for logs too busy to pull)</td>
+<td>Stream partitions. One partition takes about 1 MB/s written. Cannot change after creation.</td>
+</tr>
+<tr>
+<td><code>stream_retention_hours</code></td>
+<td><code>24</code></td>
+<td>OCI Streaming (billed; only for logs too busy to pull)</td>
+<td>Stream retention, 24 to 168 hours. Cannot change after creation.</td>
+</tr>
+<tr>
+<td><code>connector_filter</code></td>
+<td><code>""</code></td>
+<td>OCI Streaming (billed; only for logs too busy to pull)</td>
+<td>Optional Connector Hub log filter for the main stream: only records that match are sent, for example data.action = 'REJECT'. Empty = every record. A record that is filtered out never reaches Abstract.</td>
+</tr>
+<tr>
+<td><code>extra_streams</code></td>
+<td><code>{}</code></td>
+<td>CLI only, or filled in for you</td>
+<td>More streams, each with its own log group, connector and Connector Hub policy, keyed by a short name (lower case, digits, hyphens).<br/>Point a service log at one with log_group = "&lt;key&gt;". Each entry:<br/>partitions      1 by default; cannot change after creation<br/>retention_hours 24 to 168, 24 by default; cannot change after creation<br/>filter          optional Connector Hub log filter for this stream only<br/>Needs enable_streaming.</td>
+</tr>
+<tr>
+<td><code>enable_cloud_guard</code></td>
+<td><code>false</code></td>
+<td>Cloud Guard (tenancy-wide)</td>
+<td>Enable Cloud Guard for the tenancy. A tenancy-wide decision; leave false if it is already enabled. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting.</td>
+</tr>
+<tr>
+<td><code>cloud_guard_reporting_region</code></td>
+<td><code>""</code></td>
+<td>Cloud Guard (tenancy-wide)</td>
+<td>Cloud Guard reporting region. Empty = the home region. Cannot be changed later without disabling Cloud Guard.</td>
+</tr>
+<tr>
+<td><code>cloud_guard_create_root_target</code></td>
+<td><code>true</code></td>
+<td>Cloud Guard (tenancy-wide)</td>
+<td>With enable_cloud_guard: create the root compartment target with the three Oracle-managed detector recipes.</td>
+</tr>
+<tr>
+<td><code>enable_vss_scanning</code></td>
+<td><code>false</code></td>
+<td>Vulnerability Scanning</td>
+<td>Create a host scan recipe and a target for one compartment in this region, plus the scanning service policy.</td>
+</tr>
+<tr>
+<td><code>vss_scanned_compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Vulnerability Scanning</td>
+<td>Compartment whose hosts are scanned. Empty = compartment_ocid.</td>
+</tr>
+<tr>
+<td><code>vss_agent_scan_level</code></td>
+<td><code>"STANDARD"</code></td>
+<td>Vulnerability Scanning</td>
+<td>Agent-based scan level: NONE or STANDARD.</td>
+</tr>
+<tr>
+<td><code>vss_port_scan_level</code></td>
+<td><code>"STANDARD"</code></td>
+<td>Vulnerability Scanning</td>
+<td>Port scan level: NONE, LIGHT or STANDARD.</td>
+</tr>
+<tr>
+<td><code>vss_schedule</code></td>
+<td><code>"DAILY"</code></td>
+<td>Vulnerability Scanning</td>
+<td>Scan schedule: DAILY or WEEKLY.</td>
+</tr>
+<tr>
+<td><code>vss_day_of_week</code></td>
+<td><code>"SUNDAY"</code></td>
+<td>Vulnerability Scanning</td>
+<td>With vss_schedule = WEEKLY: MONDAY ... SUNDAY.</td>
+</tr>
+</tbody>
+</table></div>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>abstract_form</code></td>
+<td>Values for the Abstract Security OCI form, by form field label.</td>
+</tr>
+<tr>
+<td><code>tenancy_ocid</code></td>
+<td>Abstract form: Tenancy OCID.</td>
+</tr>
+<tr>
+<td><code>user_ocid</code></td>
+<td>Abstract form: User OCID.</td>
+</tr>
+<tr>
+<td><code>fingerprint</code></td>
+<td>Abstract form: Key fingerprint (only when api_public_key_pem was given).</td>
+</tr>
+<tr>
+<td><code>home_region</code></td>
+<td>Abstract form: Home region.</td>
+</tr>
+<tr>
+<td><code>service_log_groups</code></td>
+<td>Abstract form: Service log groups. Only needed with streaming, so the streamed group is not pulled too; otherwise leave the field blank. Once filled in, only the listed groups are read, so add every other group you still want pulled.</td>
+</tr>
+<tr>
+<td><code>pulled_log_groups</code></td>
+<td>Every log group this stack made for pulled logs.</td>
+</tr>
+<tr>
+<td><code>stream_ocids</code></td>
+<td>Abstract form: Stream OCIDs, for the Streams configuration. Join the outputs of every region with commas.</td>
+</tr>
+<tr>
+<td><code>stream_ocids_by_name</code></td>
+<td>Every stream by name, for one Abstract configuration per stream instead of one for all.</td>
+</tr>
+<tr>
+<td><code>group_name</code></td>
+<td>The group the policies grant to, as written in the policy statements.</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>Region this run created log groups, stream and connector in.</td>
+</tr>
+<tr>
+<td><code>log_group_ids</code></td>
+<td>OCIDs of the pulled and streamed log groups.</td>
+</tr>
+<tr>
+<td><code>service_logs_enabled</code></td>
+<td>Every service log this stack enabled, by name (bulk and listed).</td>
+</tr>
+<tr>
+<td><code>compartments_covered</code></td>
+<td>Every compartment the bulk switches looked in, by full path.</td>
+</tr>
+<tr>
+<td><code>compartments_left_out</code></td>
+<td>Compartments left out by bulk_skip_compartments_csv, with everything below them, by full path.</td>
+</tr>
+<tr>
+<td><code>compartments_not_found</code></td>
+<td>Compartments that were given and are not active compartments of this tenancy.</td>
+</tr>
+<tr>
+<td><code>log_groups_seen</code></td>
+<td>Names of the log groups found in this region, to check names given by hand.</td>
+</tr>
+<tr>
+<td><code>service_logs_skipped</code></td>
+<td>Logs left out because one already exists: log group and name. One marked (switched off) collects nothing until somebody enables it.</td>
+</tr>
+<tr>
+<td><code>connector_id</code></td>
+<td>Connector Hub connector OCID.</td>
+</tr>
+<tr>
+<td><code>policies</code></td>
+<td>Policies created, by name.</td>
+</tr>
+<tr>
+<td><code>policy_statements</code></td>
+<td>Every policy this stack created, with its statements word for word, for a review or to recreate by hand.</td>
+</tr>
+<tr>
+<td><code>next_steps</code></td>
+<td>What is left to do by hand.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="oci-source-shared-stream-hub">oci-source-shared-stream-hub</h2>
+<p><a href="../templates/shared-stream.html#">Template page</a>. 12 options.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Form section</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tenancy_ocid</code></td>
+<td>required</td>
+<td>CLI only, or filled in for you</td>
+<td>Tenancy OCID of this tenancy (the hub, which holds the stream).</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>required</td>
+<td>Where</td>
+<td>Region of the shared stream. Every spoke must use the same region.</td>
+</tr>
+<tr>
+<td><code>config_file_profile</code></td>
+<td><code>null</code></td>
+<td>CLI only, or filled in for you</td>
+<td>CLI only: profile in ~/.oci/config. Leave null in Resource Manager.</td>
+</tr>
+<tr>
+<td><code>compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Where</td>
+<td>Compartment for the stream. Empty = the root compartment.</td>
+</tr>
+<tr>
+<td><code>freeform_tags</code></td>
+<td><code>{}</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Extra freeform tags for every resource.</td>
+</tr>
+<tr>
+<td><code>source_tenancies</code></td>
+<td><code>{}</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Tenancies allowed to write to the stream, keyed by a short name (letters and digits, starts with a letter).<br/>tenancy_ocid               the spoke's tenancy OCID<br/>connector_compartment_ocid the spoke compartment that holds its connector; empty = any compartment of that tenancy</td>
+</tr>
+<tr>
+<td><code>source_tenancies_json</code></td>
+<td><code>""</code></td>
+<td>Who may write</td>
+<td>Same as source_tenancies, as a JSON object (used by the Resource Manager form). Merged with source_tenancies.</td>
+</tr>
+<tr>
+<td><code>stream_name</code></td>
+<td><code>"abstract-security-shared"</code></td>
+<td>Stream</td>
+<td>Name of the shared stream.</td>
+</tr>
+<tr>
+<td><code>stream_partitions</code></td>
+<td><code>1</code></td>
+<td>Stream</td>
+<td>Partitions: about 1 MB/s written each. Cannot change after creation.</td>
+</tr>
+<tr>
+<td><code>stream_retention_hours</code></td>
+<td><code>24</code></td>
+<td>Stream</td>
+<td>Retention, 24 to 168 hours. Cannot change after creation.</td>
+</tr>
+<tr>
+<td><code>group_name</code></td>
+<td><code>"AbstractSecurity"</code></td>
+<td>Who may read</td>
+<td>The group in this tenancy that holds the Abstract Security user (created by oci-source-security-logs-tenancy). Outside the Default domain write 'Domain'/'Group'.</td>
+</tr>
+<tr>
+<td><code>create_reader_policy</code></td>
+<td><code>true</code></td>
+<td>Who may read</td>
+<td>Let that group read the stream. Set false if AbstractSecurityStreaming already covers this compartment.</td>
+</tr>
+</tbody>
+</table></div>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stream_ocid</code></td>
+<td>Give this to every spoke (hub_stream_ocid), and enter it in Abstract as Stream OCIDs.</td>
+</tr>
+<tr>
+<td><code>hub_tenancy_ocid</code></td>
+<td>Give this to every spoke (hub_tenancy_ocid).</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>Every spoke must run in this region.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="oci-source-shared-stream-spoke">oci-source-shared-stream-spoke</h2>
+<p><a href="../templates/shared-stream.html#">Template page</a>. 12 options.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Form section</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tenancy_ocid</code></td>
+<td>required</td>
+<td>CLI only, or filled in for you</td>
+<td>Tenancy OCID of this tenancy (the spoke, whose logs are sent).</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>required</td>
+<td>Where</td>
+<td>Region of the logs and connector. Must be the hub stream's region.</td>
+</tr>
+<tr>
+<td><code>config_file_profile</code></td>
+<td><code>null</code></td>
+<td>CLI only, or filled in for you</td>
+<td>CLI only: profile in ~/.oci/config. Leave null in Resource Manager.</td>
+</tr>
+<tr>
+<td><code>compartment_ocid</code></td>
+<td><code>""</code></td>
+<td>Where</td>
+<td>Compartment for the log group and connector. Empty = the root compartment.</td>
+</tr>
+<tr>
+<td><code>freeform_tags</code></td>
+<td><code>{}</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Extra freeform tags for every resource.</td>
+</tr>
+<tr>
+<td><code>hub_tenancy_ocid</code></td>
+<td>required</td>
+<td>Hub</td>
+<td>Tenancy that holds the shared stream (hub output hub_tenancy_ocid).</td>
+</tr>
+<tr>
+<td><code>hub_stream_ocid</code></td>
+<td>required</td>
+<td>Hub</td>
+<td>The shared stream (hub output stream_ocid).</td>
+</tr>
+<tr>
+<td><code>service_logs</code></td>
+<td><code>{}</code></td>
+<td>CLI only, or filled in for you</td>
+<td>Busy service logs to send, keyed by log name: service, resource, category, and optionally compartment_id and parameters. Same ids as oci-source-security-logs-tenancy.</td>
+</tr>
+<tr>
+<td><code>service_logs_json</code></td>
+<td><code>""</code></td>
+<td>Logs to send</td>
+<td>Same as service_logs, as a JSON object (used by the Resource Manager form). Merged with service_logs.</td>
+</tr>
+<tr>
+<td><code>log_retention_days</code></td>
+<td><code>30</code></td>
+<td>Logs to send</td>
+<td>Retention of each log in this tenancy's OCI Logging, in days (30-180, a multiple of 30).</td>
+</tr>
+<tr>
+<td><code>connector_filter</code></td>
+<td><code>""</code></td>
+<td>Logs to send</td>
+<td>Optional Connector Hub log filter, for example data.action = 'REJECT'. Empty = every record. A record that is filtered out never reaches Abstract.</td>
+</tr>
+<tr>
+<td><code>log_group_name</code></td>
+<td><code>"abstract-security-shared-stream"</code></td>
+<td>Logs to send</td>
+<td>Log group for the logs sent to the hub. Leave it out of the Service log groups field in Abstract, or the logs arrive twice.</td>
+</tr>
+</tbody>
+</table></div>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Output</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>connector_id</code></td>
+<td>Connector Hub connector OCID.</td>
+</tr>
+<tr>
+<td><code>connector_compartment_ocid</code></td>
+<td>Give this to the hub (source_tenancies.&lt;name&gt;.connector_compartment_ocid) to limit the Admit policy to it.</td>
+</tr>
+<tr>
+<td><code>service_logs_enabled</code></td>
+<td>Logs this run enabled.</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#the-abstract-security-form">The Abstract Security form</a><a href="#oci-connect-abstract-tenancy">oci-connect-abstract-tenancy</a><a href="#oci-monitor-collection-region">oci-monitor-collection-region</a><a href="#oci-quickstart-security-logs-tenancy">oci-quickstart-security-logs-tenancy</a><a href="#oci-source-security-logs-tenancy">oci-source-security-logs-tenancy</a><a href="#oci-source-shared-stream-hub">oci-source-shared-stream-hub</a><a href="#oci-source-shared-stream-spoke">oci-source-shared-stream-spoke</a></nav></div>
+<footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
+<script src="../site.js"></script></body></html>

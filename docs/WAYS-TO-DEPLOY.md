@@ -108,7 +108,7 @@ module "abstract" {
 }
 ```
 
-Set `ABSTRACT_API_KEY` in the environment of the run. To see the handover sheet, add `output "handover" { value = module.abstract.handover }` and run
+Terraform must run where `python3`, `openssl` and a signed-in OCI CLI are available. Set `ABSTRACT_API_KEY` in the environment of the run. To see the handover sheet, add `output "handover" { value = module.abstract.handover }` and run
 `terraform output -raw handover`. One template alone: add its folder, for example
 `…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.1`.
 

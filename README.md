@@ -12,14 +12,17 @@
 Terraform and OCI Resource Manager templates that connect an OCI tenancy to Abstract Security. One run creates read-only access, switches on the
 service logs it finds missing, and creates the configuration in Abstract.
 
-**Website with the whole deployment guide: https://iamabs3c.github.io/terraform-oci-abstract-security/**
+## Get started
 
-## Quick start
+**[Follow the five steps on the website](https://iamabs3c.github.io/terraform-oci-abstract-security/start/prepare.html):** prepare, run the setup, plan and apply, route and check, finish. The website shows
+each step with pictures, for the way you choose. You need an administrator of the OCI tenancy, a sign-in to Abstract, and the integration
+**Oracle Cloud Infrastructure Security Logs** in your Abstract account.
 
-**First time? Follow the [tutorial](docs/TUTORIAL.md):** nine steps, from the two values you need to the first search and the clean-up.
-
-**Guided, in OCI Cloud Shell.** It counts what your tenancy has, explains each choice, and run here it creates nothing until you type `yes`. If you let Resource Manager run it,
-Enter at the last question makes the stack and its plan, and you apply in the Console.
+| Way | Start it | Choose it when |
+|---|---|---|
+| **Guided setup**, recommended | In OCI Cloud Shell, the three lines below | You have no preference |
+| **Form** in the OCI Console | [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip) [First make the API key and sign in](https://iamabs3c.github.io/terraform-oci-abstract-security/start/prepare.html) | You prefer one form |
+| **Terraform** | [Fill in terraform.tfvars](https://iamabs3c.github.io/terraform-oci-abstract-security/start/run.html?way=terraform) | Your infrastructure lives in Git or a pipeline |
 
 ```bash
 git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
@@ -27,23 +30,7 @@ cd terraform-oci-abstract-security
 python3 setup.py
 ```
 
-[![Open in Code Editor](https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png)](https://cloud.oracle.com/?region=home&cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&cs_branch=main&cs_readme_path=docs/TUTORIAL.md&cs_open_ce=true)
-
-**One form, in the OCI Console.** Compartments, regions, groups and secrets are picked from lists, and every field says what we recommend. In this order:
-
-1. In **Abstract**, copy your Vendor Account ID and make an API key that expires in a day.
-2. Sign in to **Oracle Cloud** as an administrator of the tenancy you want to connect, and have a shared mailbox ready.
-3. Press **Deploy to Oracle Cloud**. Paste the API key, or pick a Vault secret that holds it.
-4. On the review page untick **Run apply** and press **Create**. Run **Plan**, read it, then **Apply** that plan. The apply builds the OCI side and creates the integration's configuration in Abstract, switched on.
-5. In Abstract, connect the new source to your destinations, and delete the API key.
-
-[![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip)
-
-**No Abstract API key?** Choose `manual`: the run does the OCI side and gives you a sheet with every value for the Abstract form.
-**Been here before?** Run it again: it knows what it made and changes only what you change.
-
-Both are described step by step in [docs/QUICKSTART.md](docs/QUICKSTART.md), with Terraform and the by-hand steps. You need the integration
-**Oracle Cloud Infrastructure Security Logs** in your Abstract account.
+All three show a plan first. **No Abstract API key?** Choose `manual`: the run does the OCI side and gives you a sheet with every value for the Abstract form.
 
 ![Quick start](docs/images/quickstart.png)
 
@@ -104,18 +91,14 @@ Read the plan before you apply it.
 
 ## Documentation
 
-| Page | For |
-|---|---|
-| [Tutorial](docs/TUTORIAL.md) | A first run, from start to finish |
-| [Quick start](docs/QUICKSTART.md) | Every way, every step, checks at the end, and what to do when something stops |
-| [Ways to deploy](docs/WAYS-TO-DEPLOY.md) | Button, Cloud Shell, CLI, module, Git, private template |
-| [Configuration](docs/CONFIGURATION.md) | Every option of every template, and the Abstract form |
-| [Design](docs/DESIGN.md) | Regions, compartments, several tenancies, policies, filters, pull or stream |
-| [Landing zones](docs/LANDING-ZONES.md) | Fitting in next to logging you already have |
-| [Sources](docs/SOURCES.md) | What each source holds and how to switch it on |
-| [Volume and cost](docs/VOLUME-AND-COST.md) | Sizing, and what OCI bills |
-| [Security and access](docs/SECURITY-AND-ACCESS.md) | Permissions, keys, CIS items |
-| [Monitoring and operations](docs/MONITORING-AND-OPERATIONS.md) | Alarms, routine checks, troubleshooting |
+| You want to | Website | In this repository |
+|---|---|---|
+| Set it up the first time | [Get started](https://iamabs3c.github.io/terraform-oci-abstract-security/start/prepare.html) | [Tutorial](docs/TUTORIAL.md), [Quick start](docs/QUICKSTART.md) |
+| Switch on Cloud Guard, scanning, Data Safe or a stream | [Add sources](https://iamabs3c.github.io/terraform-oci-abstract-security/sources/what-is-collected.html) | [Sources](docs/SOURCES.md) |
+| Plan regions, tenancies, policies, cost | [Design](https://iamabs3c.github.io/terraform-oci-abstract-security/design/pull-or-stream.html) | [Design](docs/DESIGN.md), [Landing zones](docs/LANDING-ZONES.md), [Volume and cost](docs/VOLUME-AND-COST.md) |
+| Approve the access | [Security review](https://iamabs3c.github.io/terraform-oci-abstract-security/design/security-review.html) | [Security and access](docs/SECURITY-AND-ACCESS.md) |
+| Change it, fix it, watch it, remove it | [Operate](https://iamabs3c.github.io/terraform-oci-abstract-security/operate/change.html) | [Monitoring and operations](docs/MONITORING-AND-OPERATIONS.md) |
+| Look up a setting or call the modules | [Reference](https://iamabs3c.github.io/terraform-oci-abstract-security/reference/settings.html) | [Configuration](docs/CONFIGURATION.md), [Ways to deploy](docs/WAYS-TO-DEPLOY.md) |
 
 ## Help
 

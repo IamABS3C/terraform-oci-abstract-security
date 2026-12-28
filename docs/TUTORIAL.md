@@ -1,6 +1,6 @@
 # Tutorial: connect OCI to Abstract
 
-Follow this once from top to bottom, in one sitting. After the answers, allow up to 15 minutes while OCI accepts a new key.
+The same path with pictures is on the [website](https://iamabs3c.github.io/terraform-oci-abstract-security/start/prepare.html). Follow one of them once from top to bottom, in one sitting. After the answers, allow up to 15 minutes while OCI accepts a new key.
 
 You end with a read-only user in OCI, your service logs switched on, and the integration **Oracle Cloud Infrastructure Security Logs** collecting in
 Abstract. The setup creates that integration's configuration for you, switched on: you do not fill in the Abstract form. Nothing is created in OCI before
@@ -40,7 +40,7 @@ again. Covering fewer compartments later stops the plan until you delete the log
 |---|---|---|
 | **Region** | Where most of your workloads run | Never change it later. Another region with resources to log gets a run of its own. Audit comes from every region anyway |
 | **Compartment for the log groups** | Your security or logging compartment | You have none: use the root. It does not limit what is collected |
-| **Which compartments to log** | Everything, in the guided setup. In the form: one compartment and all below it, then the whole tenancy once that looks right | A sandbox should stay out: name it under compartments to leave out. Audit still covers it |
+| **Which compartments to log** | The whole tenancy. The guided setup suggests that. **The form starts at one compartment and those below it:** choose `tenancy` there, or logs of networks and buckets elsewhere stay off, while Audit still looks fine | A sandbox should stay out: name it under compartments to leave out. Audit still covers it |
 | **Who gets the alarms** | A team mailbox | |
 
 ## Step 4. Choose how to run it

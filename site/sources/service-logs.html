@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Service logs | Abstract Security for Oracle Cloud Infrastructure</title>
+<meta name="description" content="OCI writes no service log until somebody enables it on that resource. The setup does it in bulk; by hand it is one resource at a time."><link rel="canonical" href="https://iamabs3c.github.io/terraform-oci-abstract-security/sources/service-logs.html"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
+<body class=""><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a class="logo" href="../index.html"><img src="../img/logo.svg" alt="Abstract Security, overview"></a>
+<nav class="tabs" aria-label="Sections"><a href="../start/prepare.html">Get started</a><a href="../sources/what-is-collected.html" aria-current=true>Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html">Reference</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search" aria-label="Search this site"><div class="hits" hidden></div></div><a class="gh" href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></header>
+<div class="shell"><nav class="side" aria-label="Add sources"><div class="only-small"><a href="../start/prepare.html">Get started</a><a href="../sources/what-is-collected.html" aria-current=true>Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html">Reference</a></div><h2>Add sources</h2><a href="../sources/what-is-collected.html">What is collected</a><a href="../sources/service-logs.html" aria-current=page>Service logs</a><a href="../sources/cloud-guard.html">Cloud Guard</a><a href="../sources/vulnerability-scanning.html">Vulnerability Scanning</a><a href="../sources/data-safe-bastion.html">Data Safe and Bastion</a><a href="../sources/streaming.html">Stream a busy log</a></nav>
+<main id="main"><p class="crumb"><a href="../index.html">Overview</a> / Add sources</p><h1>Service logs</h1><p class="lede">OCI writes no service log until somebody enables it on that resource. The setup does it in bulk; by hand it is one resource at a time.</p><h2 id="with-the-setup">With the setup</h2>
+<p>This is the way to choose when you ran the <a href="../start/prepare.html">setup</a>. It finds resources without a log and switches their logs on, and it leaves logs alone that somebody made already.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>You want</th>
+<th>Guided setup</th>
+<th>Form</th>
+<th>Terraform</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logs for new networks, buckets and so on</td>
+<td>Run it again and press Enter through your answers</td>
+<td>Plan, Apply</td>
+<td>Plan, apply</td>
+</tr>
+<tr>
+<td>Another compartment</td>
+<td>Change the answer in section 2</td>
+<td><strong>Edit</strong> the stack, step 3: <code>tenancy</code>, or the OCIDs under <strong>More compartments</strong></td>
+<td><code>log_coverage</code>, <code>more_log_compartments_csv</code></td>
+</tr>
+<tr>
+<td>Another kind of log</td>
+<td>Section 2</td>
+<td>Step 3, <strong>Kinds of log</strong></td>
+<td><code>log_types</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Abstract reads every log group its user can see, so a new log needs no change in Abstract, unless <strong>Service log groups</strong> is filled in there.</p>
+<p>A log you enable by hand is not known to the stack. The next plan lists it under <code>service_logs_skipped</code> and leaves it alone.</p>
+<h2 id="by-hand">By hand</h2>
+<div class="part" id="m-sl"><p>OCI has no tenancy-wide switch: each log is enabled on one resource. Every log goes into abstract-security.</p><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Priority</th><th>Service</th><th>Resource</th><th>Log category</th></tr></thead><tbody><tr><td><b>Critical</b></td><td>Object Storage</td><td>Each bucket</td><td>Write Access Events</td></tr><tr><td><b>Critical</b></td><td>Virtual Cloud Network - Flowlogs</td><td>Each VCN (or subnet, or VNIC)</td><td>Flow Logs - vcn records (VCN); Flow Logs (subnet); Flow Logs - vnic records (VNIC)</td></tr><tr><td><b>Critical</b></td><td>Key Management Service</td><td>Each vault</td><td>Crypto Operations</td></tr><tr><td><b>Critical</b></td><td>WAF Service</td><td>Each web application firewall</td><td>All Logs</td></tr><tr><td><b>Critical</b></td><td>Network Firewall</td><td>Each firewall</td><td>Threat Log, Traffic Log, URL Filtering Log, Tunnel Inspection Log</td></tr><tr><td><b>Recommended</b></td><td>Object Storage</td><td>Each sensitive bucket</td><td>Read Access Events</td></tr><tr><td><b>Recommended</b></td><td>Load Balancers</td><td>Each load balancer</td><td>Access Logs, Error Logs</td></tr><tr><td><b>Recommended</b></td><td>API Gateway</td><td>Each deployment</td><td>Access Logs, Execution Logs</td></tr><tr><td><b>Recommended</b></td><td>DNS</td><td>Each VCN's private resolver</td><td>Query Response Logs - Resolvers</td></tr><tr><td><b>Recommended</b></td><td>Container Engine for Kubernetes</td><td>Each cluster</td><td>kube-apiserver</td></tr><tr><td><b>Recommended</b></td><td>Site-To-Site VPN</td><td>Each IPSec connection</td><td>IPSec Tunnel Logs</td></tr><tr><td>Optional</td><td>Functions, Events Service, File Storage, DevOps, Email Delivery</td><td>Each application, rule, mount target, project or email domain</td><td>Function Invocation Logs; Rule Execution Logs; NFS Logs; DevOps Logs; Outbound Accepted, Outbound Relayed</td></tr></tbody></table></div><p>Abstract reads every log in every log group, so a log you enable later is collected with no change in Abstract. Logs not listed in <a href="../reference/fields.html">Fields in Abstract</a> arrive with the common fields, and the rest of their record under <code>labels</code>.</p><aside class="callout docs"><div class="ch">Learn more</div><p>Oracle documents the services that write service logs in <a href="https://docs.oracle.com/en-us/iaas/Content/Logging/Reference/service_log_reference.htm" rel="noopener">Supported Services</a>. The current list for your tenancy, with every log category, is what <code>oci logging service list</code> returns.</p></aside><div class="step" id="sl-group"><h3 class="sh" data-crumb="Log group"><span class="sn">1</span> Create the log group</h3><div class="when"><p>Once in each region with logs.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Observability &amp; Management, Logging, Log Groups, the compartment from your notes, Create log group.</td><td>Name <code>abstract-security</code>, description <code>Service logs collected by Abstract Security</code>.</td></tr></tbody></table></div><figure><img alt="OCI Console. Logging, Log Groups. abstract-security (1) holds the logs Abstract pulls; abstract-security-stream (2) is created only if you stream a busy log. Create log group (3)." height="1602" loading="lazy" src="../img/o-log-groups.png" width="2880"/><figcaption>OCI Console. Logging, Log Groups. abstract-security (1) holds the logs Abstract pulls; abstract-security-stream (2) is created only if you stream a busy log. Create log group (3).</figcaption></figure><div class="done"><b>Done when</b> <code>abstract-security</code> is listed in the region.</div></div><div class="step" id="sl-enable"><h3 class="sh" data-crumb="Enable log"><span class="sn">2</span> Enable a service log (the same panel for every service)</h3><div class="when"><p>For every resource in the table above.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Logging, Logs, Enable service log (or the resource's own Logs section).</td><td>Resource compartment, Service and Resource from the table; Log category; Log name, for example <code>bucket-write-&lt;bucket&gt;</code>; under Advanced options, Log group <code>abstract-security</code>. Keep the default retention or longer.</td></tr></tbody></table></div><figure><img alt="OCI Console. Logging, Logs. Actions (1), Enable service log, opens the Enable resource log panel." height="1602" loading="lazy" src="../img/o-logs.png" width="2880"/><figcaption>OCI Console. Logging, Logs. Actions (1), Enable service log, opens the Enable resource log panel.</figcaption></figure><figure><img alt="OCI Console. Object Storage: Service Object Storage (1), the bucket, and Write Access Events (2). Repeat with Read Access Events on sensitive buckets." height="1602" loading="lazy" src="../img/o-os-log.png" width="2880"/><figcaption>OCI Console. Object Storage: Service Object Storage (1), the bucket, and Write Access Events (2). Repeat with Read Access Events on sensitive buckets.</figcaption></figure><figure><img alt="OCI Console. Enable resource log for a bucket (Service Object Storage, the bucket, Write Access Events). Under Advanced options: log group abstract-security (1) and Log retention (2)." height="1602" loading="lazy" src="../img/o-os-log-group.png" width="2880"/><figcaption>OCI Console. Enable resource log for a bucket (Service Object Storage, the bucket, Write Access Events). Under Advanced options: log group abstract-security (1) and Log retention (2).</figcaption></figure><div class="done"><b>Done when</b> The log is listed under Logs as Active in <code>abstract-security</code>.</div><aside class="callout pink"><div class="ch">Tip</div><p>Object Storage needs a write log on every bucket and a read log on the sensitive ones: read events are the ones that show data leaving.</p></aside></div><div class="step" id="sl-flow"><h3 class="sh" data-crumb="Flow logs"><span class="sn">3</span> Enable VCN flow logs</h3><div class="when"><p>Once per VCN. A VCN-level flow log covers every subnet in it.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Logging, Logs, Enable service log.</td><td>Service Virtual Cloud Network - Flowlogs, Resource Level VCN, the VCN, Log category Flow Logs - vcn records. The panel asks for a <b>Capture filter</b>: choose a flow log capture filter that records all traffic, or create one from the panel. Log group <code>abstract-security</code>.</td></tr></tbody></table></div><figure><img alt="OCI Console. VCN flow logs, after you choose Service Virtual Cloud Network - Flowlogs: Resource Level VCN or Subnet (1), and the flow log category (2)." height="1602" loading="lazy" src="../img/o-flow-log.png" width="2880"/><figcaption>OCI Console. VCN flow logs, after you choose Service Virtual Cloud Network - Flowlogs: Resource Level VCN or Subnet (1), and the flow log category (2).</figcaption></figure><figure><img alt="OCI Console. The rest of the flow log panel: the required Capture filter (1) and, under Advanced options, log group abstract-security (2)." height="1542" loading="lazy" src="../img/o-flow-log-group.png" width="2320"/><figcaption>OCI Console. The rest of the flow log panel: the required Capture filter (1) and, under Advanced options, log group abstract-security (2).</figcaption></figure><div class="done"><b>Done when</b> The flow log is Active in <code>abstract-security</code>.</div><aside class="callout pink"><div class="ch">Tip</div><p>Flow logs are far larger than every other source. If the integration later falls behind, <a href="../sources/streaming.html">streaming</a> takes just these logs to a stream.</p></aside></div><div class="step" id="sl-vault"><h3 class="sh" data-crumb="Vault"><span class="sn">4</span> Enable Vault crypto operation logs</h3><div class="when"><p>Once per vault.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Logging, Logs, Enable service log.</td><td>Service Key Management Service, Resource the vault, Log category Crypto Operations. Log name <code>vault-&lt;vault-name&gt;</code>. Advanced options, Log group <code>abstract-security</code>.</td></tr></tbody></table></div><figure><img alt="OCI Console. Vault: Service Key Management Service (1), the vault, and Crypto Operations (2)." height="1602" loading="lazy" src="../img/o-vault-log.png" width="2880"/><figcaption>OCI Console. Vault: Service Key Management Service (1), the vault, and Crypto Operations (2).</figcaption></figure><div class="done"><b>Done when</b> The log is Active in <code>abstract-security</code>.</div><aside class="callout pink"><div class="ch">Tip</div><p>Every encrypt, decrypt, sign, verify, data-key and key-export call made with the vault's keys, with the caller.</p></aside></div><div class="step" id="sl-waf"><h3 class="sh" data-crumb="WAF"><span class="sn">5</span> Enable WAF logs</h3><div class="when"><p>Once per web application firewall.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Logging, Logs, Enable service log.</td><td>Service WAF Service, Resource the web application firewall (not the policy), Log category All Logs. Log name <code>waf-&lt;firewall-name&gt;</code>. Advanced options, Log group <code>abstract-security</code>.</td></tr></tbody></table></div><figure><img alt="OCI Console. Web application firewall: Service WAF Service (1), the firewall, and All Logs (2)." height="1602" loading="lazy" src="../img/o-waf-log.png" width="2880"/><figcaption>OCI Console. Web application firewall: Service WAF Service (1), the firewall, and All Logs (2).</figcaption></figure><div class="done"><b>Done when</b> The log is Active in <code>abstract-security</code>.</div><aside class="callout pink"><div class="ch">Tip</div><p>WAF All Logs records the requests the firewall inspected with the rule and action that applied, so a blocked request shows which rule stopped it.</p></aside></div><div class="step" id="sl-lb"><h3 class="sh" data-crumb="Load balancer"><span class="sn">6</span> Enable load balancer logs</h3><div class="when"><p>Once per load balancer, for each of the two categories.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Logging, Logs, Enable service log.</td><td>Service Load Balancers, Resource the load balancer, Log category Access Logs, then again for Error Logs. Log name <code>lb-&lt;name&gt;-access and lb-&lt;name&gt;-error</code>. Advanced options, Log group <code>abstract-security</code>.</td></tr></tbody></table></div><figure><img alt="OCI Console. Load balancer: Service Load Balancers (1), the load balancer, and Access Logs (2). Repeat with Error Logs." height="1602" loading="lazy" src="../img/o-lb-log.png" width="2880"/><figcaption>OCI Console. Load balancer: Service Load Balancers (1), the load balancer, and Access Logs (2). Repeat with Error Logs.</figcaption></figure><div class="done"><b>Done when</b> The log is Active in <code>abstract-security</code>.</div><aside class="callout pink"><div class="ch">Tip</div><p>Access logs carry the client address, request and status; a busy public load balancer is a candidate for streaming.</p></aside></div><div class="step" id="sl-nfw"><h3 class="sh" data-crumb="Network Firewall"><span class="sn">7</span> Enable Network Firewall logs</h3><div class="when"><p>Once per firewall, for each category.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Logging, Logs, Enable service log.</td><td>Service Network Firewall, Resource the firewall, Log category Threat Log, Traffic Log, URL Filtering Log and Tunnel Inspection Log, one log each. Log name <code>nfw-&lt;name&gt;-threat (and -traffic, -url, -tunnel)</code>. Advanced options, Log group <code>abstract-security</code>.</td></tr></tbody></table></div><figure><img alt="OCI Console. Network Firewall: Service Network Firewall (1), then your firewall under Resource (2). Log category opens once a firewall is chosen." height="1602" loading="lazy" src="../img/o-nfw-log.png" width="2880"/><figcaption>OCI Console. Network Firewall: Service Network Firewall (1), then your firewall under Resource (2). Log category opens once a firewall is chosen.</figcaption></figure><div class="done"><b>Done when</b> The log is Active in <code>abstract-security</code>.</div><aside class="callout pink"><div class="ch">Tip</div><p>Traffic logs are the busy ones; the threat log is the one to alert on.</p></aside></div><div class="step" id="sl-apigw"><h3 class="sh" data-crumb="API Gateway"><span class="sn">8</span> Enable API Gateway logs</h3><div class="when"><p>Once per deployment, for each category.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Logging, Logs, Enable service log.</td><td>Service API Gateway, Resource the deployment, Log category Access Logs, then again for Execution Logs. Log name <code>apigw-&lt;deployment&gt;-access and apigw-&lt;deployment&gt;-execution</code>. Advanced options, Log group <code>abstract-security</code>.</td></tr></tbody></table></div><figure><img alt="OCI Console. API Gateway: Service API Gateway (1), the deployment, and Access Logs (2). Repeat with Execution Logs." height="1602" loading="lazy" src="../img/o-apigw-log.png" width="2880"/><figcaption>OCI Console. API Gateway: Service API Gateway (1), the deployment, and Access Logs (2). Repeat with Execution Logs.</figcaption></figure><div class="done"><b>Done when</b> The log is Active in <code>abstract-security</code>.</div><aside class="callout pink"><div class="ch">Tip</div><p>Execution logs show authorizer and back-end errors that access logs do not.</p></aside></div><div class="step" id="sl-dns"><h3 class="sh" data-crumb="DNS"><span class="sn">9</span> Enable DNS resolver query logs</h3><div class="when"><p>Once per VCN resolver.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Logging, Logs, Enable service log.</td><td>Service DNS, Resource the VCN's private resolver, Log category Query Response Logs - Resolvers. Log name <code>dns-&lt;vcn-name&gt;</code>. Advanced options, Log group <code>abstract-security</code>.</td></tr></tbody></table></div><figure><img alt="OCI Console. DNS: Service DNS (1), the VCN's resolver, and Query Response Logs - Resolvers (2)." height="1602" loading="lazy" src="../img/o-dns-log.png" width="2880"/><figcaption>OCI Console. DNS: Service DNS (1), the VCN's resolver, and Query Response Logs - Resolvers (2).</figcaption></figure><div class="done"><b>Done when</b> The log is Active in <code>abstract-security</code>.</div><aside class="callout pink"><div class="ch">Tip</div><p>Query logs show which names hosts look up, often an early sign of command-and-control traffic.</p></aside></div><div class="step" id="sl-check"><h3 class="sh" data-crumb="Check"><span class="sn">10</span> Check every log is in the group</h3><div class="when"><p>After enabling the logs above.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Logging, Log Groups, <code>abstract-security</code>, Logs.</td><td>Nothing to set.</td></tr></tbody></table></div><figure><img alt="OCI Console. The pulled log group, Logs tab: every service log enabled into it (1), each Active." height="1602" loading="lazy" src="../img/o-logs-all.png" width="2880"/><figcaption>OCI Console. The pulled log group, Logs tab: every service log enabled into it (1), each Active.</figcaption></figure><div class="done"><b>Done when</b> Every log you enabled is listed and Active.</div></div></div><h2 id="service-logs">Every service log OCI offers</h2>
+<p>OCI writes none of these until each one is enabled on its resource. The ids are what OCI's ListServices returned on
+2026-12-25 in one tenancy (44 services); other regions can differ. <strong>1</strong> enable first, <strong>2</strong> enable where the service
+is used, <strong>3</strong> for troubleshooting. "Parsed" means a real or captured record went through the released parser; the rest
+arrive with their detail under <code>labels</code>.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Service</th>
+<th><code>service</code></th>
+<th>Resource: categories</th>
+<th>Why</th>
+<th>Path</th>
+<th>Bulk option</th>
+<th>Parsed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="num">1</td>
+<td>Key Management Service</td>
+<td><code>keymanagementservice</code></td>
+<td>vault: <code>cryptooperations</code></td>
+<td>Every use of a Vault key</td>
+<td>Pull</td>
+<td><code>bulk_vault_logs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">1</td>
+<td>Network Firewall</td>
+<td><code>ocinetworkfirewall</code></td>
+<td>networkfirewall: <code>threatlog</code>, <code>url_log</code>, <code>trafficlog</code>, <code>tunnellog</code></td>
+<td>Threat matches, URLs, tunnels, all traffic</td>
+<td>Pull threat and URL logs; stream the traffic log</td>
+<td><code>bulk_network_firewall_logs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">1</td>
+<td>Object Storage</td>
+<td><code>objectstorage</code></td>
+<td>bucket: <code>read</code>, <code>write</code></td>
+<td>Who wrote, read or deleted an object. Audit does not record object reads and writes</td>
+<td>Pull; reads on busy buckets can need a stream</td>
+<td><code>bulk_bucket_write_logs</code>, <code>bulk_bucket_read_logs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">1</td>
+<td>Virtual Cloud Network - Flowlogs</td>
+<td><code>flowlogs</code></td>
+<td>vcn: <code>vcn</code>; subnet: <code>all</code>, <code>subnet</code>; vnic: <code>vnic</code></td>
+<td>Every accepted and rejected connection</td>
+<td>Pull on small networks, stream on busy ones</td>
+<td><code>bulk_vcn_flow_logs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">1</td>
+<td>WAF Service</td>
+<td><code>waf</code></td>
+<td>webappfirewall: <code>all</code></td>
+<td>Requests the WAF blocked or allowed</td>
+<td>Pull</td>
+<td><code>bulk_waf_logs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>API Gateway</td>
+<td><code>apigateway</code></td>
+<td>apideployment: <code>access</code>, <code>execution</code></td>
+<td>API calls and their outcome</td>
+<td>Pull</td>
+<td><code>bulk_api_gateway_logs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Access Governance</td>
+<td><code>access_governance</code></td>
+<td>agcsgovernanceinstance: <code>diagnostic</code></td>
+<td>Access Governance diagnostics</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Analytics Cloud</td>
+<td><code>oacnativeproduction</code></td>
+<td>analyticsinstance: <code>audit</code>, <code>diagnostic</code></td>
+<td>Analytics Cloud user audit</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Autonomous Database Dedicated</td>
+<td><code>adbd</code></td>
+<td>cloudautonomousvmcluster: <code>nwlogsopc</code>, <code>mongologsopc</code>, <code>ordslogsopc</code>; autonomousvmcluster: <code>nwlogscc</code>, <code>mongologscc</code>, <code>ordslogscc</code>; autonomousdatabase: <code>migrationlogs</code>; autonomouscontainerdatabase: <code>unifiedauditlogs</code>, <code>databaselogs</code></td>
+<td>Unified audit of Autonomous Database on dedicated infrastructure</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Cloud Guard - Query Results</td>
+<td><code>cloud_guard_query_results_prod</code></td>
+<td>cloudguarddatasource: <code>wlp_scheduled_query_logs</code></td>
+<td>Cloud Guard Instance Security scheduled query results; a paid tier</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Cloud Guard - Raw Logs</td>
+<td><code>cloud_guard_raw_logs_prod</code></td>
+<td>cloudguardtarget: <code>wlp_raw_logs</code></td>
+<td>Cloud Guard Instance Security raw logs; a paid tier</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Container Engine for Kubernetes</td>
+<td><code>oke-k8s-cp-prod</code></td>
+<td>clusterscluster: <code>kube-apiserver</code>, <code>all-service-logs</code>, <code>cloud-controller-manager</code>, <code>kube-controller-manager</code>, <code>kube-scheduler</code></td>
+<td>Kubernetes API server and control plane</td>
+<td>Pull; stream if busy</td>
+<td><code>bulk_oke_api_logs</code></td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>DNS</td>
+<td><code>dns</code></td>
+<td>dnsresolver: <code>private_resolver_query_response</code></td>
+<td>Names looked up from the VCN</td>
+<td>Pull; stream if busy</td>
+<td><code>bulk_dns_resolver_logs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Database Tools</td>
+<td><code>dbtools</code></td>
+<td>databasetoolsmcpserver: <code>invoke</code>, <code>mcpsystemlogs</code></td>
+<td>Database Tools connections and MCP server calls</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Delegate Access Control Service</td>
+<td><code>delegateaccessprod</code></td>
+<td>delegationmanagementdelegationcontrol: <code>delegated_access</code></td>
+<td>Delegated administrator access</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>File Storage</td>
+<td><code>filestorage</code></td>
+<td>mounttarget: <code>nfslogs</code></td>
+<td>NFS file operations</td>
+<td>Pull; stream if busy</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Functions</td>
+<td><code>functions</code></td>
+<td>functionsapplication: <code>invoke</code></td>
+<td>Function output and errors</td>
+<td>Pull</td>
+<td><code>bulk_functions_logs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Integration</td>
+<td><code>integration</code></td>
+<td>integrationinstance: <code>activitystream</code></td>
+<td>Oracle Integration activity stream; often carries Fusion data flows</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Load Balancers</td>
+<td><code>loadbalancer</code></td>
+<td>loadbalancer: <code>access</code>, <code>error</code></td>
+<td>Client address, path and response of each request</td>
+<td>Pull; stream if busy</td>
+<td><code>bulk_load_balancer_logs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Operator Access Control Service</td>
+<td><code>operatoraccessprod</code></td>
+<td>opctloperatorcontrol: <code>access</code>, <code>hypervisor_logs</code></td>
+<td>What Oracle operators did on your Exadata infrastructure</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">2</td>
+<td>Site-To-Site VPN</td>
+<td><code>oci_c3_vpn</code></td>
+<td>ipsecconnection: <code>read</code></td>
+<td>VPN tunnel events</td>
+<td>Pull</td>
+<td><code>bulk_vpn_logs</code></td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">3</td>
+<td>Connector Hub</td>
+<td><code>och</code></td>
+<td>serviceconnector: <code>runlog</code></td>
+<td>Connector Hub runs: useful when troubleshooting a stream</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>yes</td>
+</tr>
+<tr>
+<td class="num">3</td>
+<td>DevOps</td>
+<td><code>devops</code></td>
+<td>devopsproject: <code>all</code></td>
+<td>Build and deploy pipelines</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">3</td>
+<td>Email Delivery</td>
+<td><code>emaildelivery</code></td>
+<td>emaildomain: <code>outboundaccepted</code>, <code>outboundrelayed</code></td>
+<td>Mail sent through OCI</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+<tr>
+<td class="num">3</td>
+<td>Events Service</td>
+<td><code>cloudevents</code></td>
+<td>eventrule: <code>ruleexecutionlog</code></td>
+<td>Which Events rules ran</td>
+<td>Pull</td>
+<td>one by one</td>
+<td>not tested</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="not-recommended-for-security">Not recommended for security</h3>
+<p>Service diagnostics with little security value. Enable one through <code>service_logs</code> if you need it.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th><code>service</code></th>
+<th>Resource: categories</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AI Data Platform</td>
+<td><code>aidataplatform</code></td>
+<td>aidataplatform: <code>audit</code></td>
+</tr>
+<tr>
+<td>Agent Tool Gateway</td>
+<td><code>genai-agent-tool-gateway</code></td>
+<td>generativeaiagentgateway: <code>access</code></td>
+</tr>
+<tr>
+<td>Agent Tool Gateway IAM</td>
+<td><code>genai-agent-tool-gateway-iam</code></td>
+<td>generativeaiagentgatewayiam: <code>access</code></td>
+</tr>
+<tr>
+<td>Application Dependency Management</td>
+<td><code>adm</code></td>
+<td>admremediationrecipe: <code>remediationrecipelogs</code></td>
+</tr>
+<tr>
+<td>Application Performance Monitoring</td>
+<td><code>apm</code></td>
+<td>apmdomain: <code>dropped-data</code></td>
+</tr>
+<tr>
+<td>Compute Cloud at Customer</td>
+<td><code>ccatc</code></td>
+<td>cccinfrastructure: <code>service_logs</code></td>
+</tr>
+<tr>
+<td>Content Delivery Network</td>
+<td><code>contentdeliverynetwork</code></td>
+<td>cdnsite: <code>access</code>, <code>error</code></td>
+</tr>
+<tr>
+<td>Data Flow</td>
+<td><code>dataflow</code></td>
+<td>dataflowcomputecluster: <code>dl_dgnstc</code>; dataflowsqlendpoint: <code>sqlep_dgnstc</code>; dataflowapplication: <code>diagnostic</code></td>
+</tr>
+<tr>
+<td>Data Integration Service</td>
+<td><code>dataintegration</code></td>
+<td>disworkspace: <code>disworkspacelogs</code></td>
+</tr>
+<tr>
+<td>Data Science</td>
+<td><code>datascience</code></td>
+<td>datasciencepipeline: <code>pipelinerunlog</code></td>
+</tr>
+<tr>
+<td>Data Science - ML Applications</td>
+<td><code>datascience-mlapp</code></td>
+<td>datasciencemlappimpl: <code>access_logs</code></td>
+</tr>
+<tr>
+<td>GoldenGate</td>
+<td><code>goldengate</code></td>
+<td>goldengatedeployment: <code>process_logs</code>, <code>error_logs</code>, <code>restapi_logs</code>; goldengatepipeline: <code>critical_events</code></td>
+</tr>
+<tr>
+<td>Hosted Deployment</td>
+<td><code>genai-hosted-deployment-prod</code></td>
+<td>generativeaihostedapplication: <code>genai-hosted-deployment-log</code></td>
+</tr>
+<tr>
+<td>Lustre File Service</td>
+<td><code>lustrefileservice</code></td>
+<td>lustrefilesystem: <code>object-sync-logs</code>, <code>jobstats</code>, <code>maintenance-window-logs</code></td>
+</tr>
+<tr>
+<td>Media Flow</td>
+<td><code>mediaflow</code></td>
+<td>mediaworkflow: <code>execution</code></td>
+</tr>
+<tr>
+<td>OCI Cache</td>
+<td><code>oci-cache</code></td>
+<td>rediscluster: <code>oci-cache-engine-logs</code></td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td><code>postgresql</code></td>
+<td>postgresqldbsystem: <code>postgresql_database_logs</code></td>
+</tr>
+<tr>
+<td>WAA Service</td>
+<td><code>waa</code></td>
+<td>webappacceleration: <code>all</code></td>
+</tr>
+<tr>
+<td>Work Engine</td>
+<td><code>workengine</code></td>
+<td>workflowgroup: <code>execution</code></td>
+</tr>
+</tbody>
+</table></div>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#with-the-setup">With the setup</a><a href="#by-hand">By hand</a><a href="#service-logs">Every service log OCI offers</a></nav></div>
+<footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
+<script src="../site.js"></script></body></html>

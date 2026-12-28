@@ -28,7 +28,7 @@ retention, 24-hour stream retention, one reader. The record size is rounded from
 - The integration's searches fall further behind on each run.
 - OCI answers 429. The limit, 100 searches a minute and 5 at once, is shared with everyone in the region.
 - More than 500,000 records in one minute of one search: the integration stops at 500 pages, and the rest of that
-  minute is **lost** (code).
+  minute is **lost**.
 
 ## Oracle list prices
 

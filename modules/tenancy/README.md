@@ -8,7 +8,7 @@ The button opens OCI Resource Manager's Create stack page with this template's s
 
 This module sets up an Oracle Cloud Infrastructure tenancy for the Abstract Security integration
 **Oracle Cloud Infrastructure Security Logs**. It creates the same things, with the same names, as
-the OCI deployment guide. The output is the set of values to paste into the Abstract form.
+the setup by hand. The output is the set of values to paste into the Abstract form.
 
 The design is **pull first**. Abstract pulls Audit (sign-ins included), Cloud Guard, Vulnerability
 Scanning, Data Safe and Bastion through their APIs, and reads every service log in one log group,
@@ -48,7 +48,7 @@ Two user capabilities, database passwords and OAuth 2.0 client credentials, have
 OCI's default, on. Neither grants access by itself; turn them off on the user's page if your baseline asks for it.
 
 One policy holds every read statement. Each `allow_*` line is on by default; switch one off only if
-the customer will never use that source.
+you will never use that source.
 
 ```
 AbstractSecurityPolicy

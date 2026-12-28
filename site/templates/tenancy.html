@@ -2,25 +2,22 @@
 <html lang="en" data-base="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tenancy template | Abstract Security for Oracle Cloud Infrastructure</title>
-<meta name="description" content="Tenancy template Sign in to Oracle Cloud first, in the tenancy to connect. On the review page untick Run apply , press Create , run Plan , read it, then Ap"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
-<body><a class="skip" href="#main">Skip to the text</a>
-<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a href="../index.html"><img src="../img/logo.svg" alt="Abstract Security"></a>
-<nav aria-label="Sections"><a href="../index.html">Overview</a><a href="../guide/plan-the-setup.html">Guide</a><a href="../docs/tutorial.html">Reference</a><a href="../templates/tenancy.html" aria-current=true>Templates</a><a href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></nav>
-<div class="find" role="search"><input type="search" placeholder="Search the guide" aria-label="Search the guide"><div class="hits" hidden></div></div></header>
-<div class="shell"><nav class="side" aria-label="Pages"><a href="../index.html">Overview</a><h2>Guide</h2><a href="../guide/plan-the-setup.html">Plan the setup</a><a href="../guide/choose-how-logs-travel.html">Choose how logs travel</a><a href="../guide/regions-compartments-and-tenancies.html">Regions, compartments and tenancies</a><a href="../guide/quick-start.html">Quick start</a><a href="../guide/part-1-connect.html">Part 1: Connect</a><a href="../guide/part-2-turn-on-more.html">Part 2: Turn on more</a><a href="../guide/part-3-stream-busy-logs.html">Part 3: Stream busy logs</a><a href="../guide/group-or-separate-the-policies.html">Group or separate the policies</a><a href="../guide/filter-split-or-combine.html">Filter, split or combine</a><a href="../guide/volume-activity-and-cost.html">Volume, activity and cost</a><a href="../guide/monitor-and-manage.html">Monitor and manage</a><a href="../guide/verify-and-troubleshoot.html">Verify and troubleshoot</a><a href="../guide/security-and-operations.html">Security and operations</a><a href="../guide/what-arrives-in-abstract.html">What arrives in Abstract</a><h2>Reference</h2><a href="../docs/tutorial.html">Tutorial: connect OCI to Abstract</a><a href="../docs/quickstart.html">Connect OCI to Abstract</a><a href="../docs/ways-to-deploy.html">Ways to deploy</a><a href="../docs/configuration.html">Configuration reference</a><a href="../docs/design.html">Design guide</a><a href="../docs/landing-zones.html">Landing zones and existing logging</a><a href="../docs/sources.html">Sources</a><a href="../docs/volume-and-cost.html">Volume, activity and cost</a><a href="../docs/security-and-access.html">Security and access</a><a href="../docs/monitoring-and-operations.html">Monitoring and operations</a><h2>Templates</h2><a href="../templates/tenancy.html" aria-current=page>Tenancy template</a><a href="../templates/connect.html">Connect template</a><a href="../templates/monitoring.html">Monitoring template</a><a href="../templates/shared-stream-hub.html">Shared stream, hub template</a><a href="../templates/shared-stream-spoke.html">Shared stream, spoke template</a></nav>
-<main id="main"><h1>Tenancy template</h1>
-<div class="deploy"><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-source-security-logs-tenancy.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a><span>Sign in to Oracle Cloud first, in the tenancy to connect. On the review page untick <b>Run apply</b>, press <b>Create</b>, run <b>Plan</b>, read it, then <b>Apply</b> that plan.</span></div>
+<meta name="description" content="The OCI side only. The quick start contains it, so you need it by itself for several streams, for separate states, or for a landing zone."><link rel="canonical" href="https://iamabs3c.github.io/terraform-oci-abstract-security/templates/tenancy.html"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
+<body class=""><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a class="logo" href="../index.html"><img src="../img/logo.svg" alt="Abstract Security, overview"></a>
+<nav class="tabs" aria-label="Sections"><a href="../start/prepare.html">Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html" aria-current=true>Reference</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search" aria-label="Search this site"><div class="hits" hidden></div></div><a class="gh" href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></header>
+<div class="shell"><nav class="side" aria-label="Reference"><div class="only-small"><a href="../start/prepare.html">Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html" aria-current=true>Reference</a></div><h2>Reference</h2><a href="../reference/settings.html">Every setting</a><a href="../reference/templates.html">Templates</a><a href="../reference/ways-to-deploy.html">Terraform and other ways</a><a href="../reference/fields.html">Fields in Abstract</a><a href="../reference/test-record.html">Test record</a><h3>Templates</h3><a href="../templates/tenancy.html" aria-current=page>Tenancy template</a><a href="../templates/connect.html">Connect template</a><a href="../templates/monitoring.html">Monitoring template</a><a href="../templates/shared-stream.html">Shared stream templates</a></nav>
+<main id="main"><p class="crumb"><a href="../index.html">Overview</a> / Reference</p><h1>Tenancy template</h1><p class="lede">The OCI side only. The quick start contains it, so you need it by itself for several streams, for separate states, or for a landing zone.</p><aside class="callout docs"><p class="ch">It makes nothing in Abstract</p><p>A first setup starts at <a href="../start/prepare.html">Prepare</a>. After this template by itself, run the <a href="../templates/connect.html">Connect template</a> or fill in the form <a href="../start/by-hand.html#c-abs">by hand</a>.</p>
+</aside><div class="deploy"><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-source-security-logs-tenancy.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a><span>Sign in to Oracle Cloud first, in the tenancy to connect. On the review page untick <b>Run apply</b>, press <b>Create</b>, run <b>Plan</b>, read it, then <b>Apply</b> that plan.</span></div>
 <p>This module sets up an Oracle Cloud Infrastructure tenancy for the Abstract Security integration
 <strong>Oracle Cloud Infrastructure Security Logs</strong>. It creates the same things, with the same names, as
-the OCI deployment guide. The output is the set of values to paste into the Abstract form.</p>
+the setup by hand. The output is the set of values to paste into the Abstract form.</p>
 <p>The design is <strong>pull first</strong>. Abstract pulls Audit (sign-ins included), Cloud Guard, Vulnerability
 Scanning, Data Safe and Bastion through their APIs, and reads every service log in one log group,
 <code>abstract-security</code>, through Logging Search. Streaming is optional and only for logs too busy to
 pull, such as VCN flow logs on a large network.</p>
-<p><strong>Status: applied in Abstract's OCI lab on 2026-12-25</strong> (Terraform 1.15.8, oracle/oci 10.x, in a new
-compartment). <code>policy_layout = "by_source"</code> was applied on 2026-12-27. The other options added on 2026-12-26 (child compartments, the extra bulk logs,
-<code>service_log_read_compartment_ocids</code>, <code>bulk_flow_capture_filter_ocid</code>, <code>connector_filter</code>, <code>extra_streams</code>) were planned there, not applied.</p>
-<p><a href="../img/tenancy-template.png"><img alt="Tenancy template" class="dia" loading="lazy" src="../img/tenancy-template.png"/></a></p>
+<p><a href="../img/tenancy-template.png"><img alt="Tenancy template" class="dia" height="1395" loading="lazy" src="../img/tenancy-template.png" width="3025"/></a></p>
 <h2 id="what-it-creates">What it creates</h2>
 <div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
 <thead>
@@ -145,7 +142,7 @@ compartment). <code>policy_layout = "by_source"</code> was applied on 2026-12-27
 <p>Two user capabilities, database passwords and OAuth 2.0 client credentials, have no argument in the provider and keep
 OCI's default, on. Neither grants access by itself; turn them off on the user's page if your baseline asks for it.</p>
 <p>One policy holds every read statement. Each <code>allow_*</code> line is on by default; switch one off only if
-the customer will never use that source.</p>
+you will never use that source.</p>
 <div class="code"><pre tabindex="0"><code>AbstractSecurityPolicy
   Allow group AbstractSecurity to read audit-events in tenancy
   Allow group AbstractSecurity to read log-content in tenancy
@@ -174,7 +171,7 @@ refused, clear the list. Changing the layout on a live stack replaces the polici
 it. For an identity domain other than Default, create the group and user in that domain yourself,
 then set <code>identity_domain_name</code>, <code>create_group = false</code> and <code>create_user = false</code>. The module then
 creates only the policies, which name the group <code>'&lt;domain&gt;'/'AbstractSecurity'</code>.</p>
-<p>To create the Abstract configuration without the form, run the <a href="../templates/connect.html">connect template</a> next.</p>
+<p>To create the Abstract configuration without the form, run the <a href="../templates/connect.html#">connect template</a> next.</p>
 <p>What it does not do: it never handles the private key, and it does not register databases in Data
 Safe, create bastions or change Audit (Audit is always on). Data Safe and Bastion only need their
 policy lines.</p>
@@ -553,7 +550,7 @@ delete them.</li>
 <li>An API key added in the Console is not in Terraform state. If destroy cannot delete the user,
 delete its API keys in the Console and run destroy again (untested).</li>
 </ul>
-<div class="next"><a href="../docs/monitoring-and-operations.html"><small>Previous</small>Monitoring and operations</a><a href="../templates/connect.html"><small>Next</small>Connect template</a></div></main>
+</main>
 <nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#what-it-creates">What it creates</a><a href="#service-logs">Service logs</a><a href="#when-to-stream">When to stream</a><a href="#examples">Examples</a><a href="#what-it-costs">What it costs</a><a href="#run-it-from-the-cli">Run it from the CLI</a><a href="#run-it-from-oci-resource-manager">Run it from OCI Resource Manager</a><a href="#more-than-one-region">More than one region</a><a href="#fill-in-the-abstract-form">Fill in the Abstract form</a><a href="#tear-down">Tear down</a></nav></div>
 <footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
 <script src="../site.js"></script></body></html>

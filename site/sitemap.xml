@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/start/prepare.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/start/run.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/start/apply.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/start/check.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/start/finish.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/start/by-hand.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/sources/what-is-collected.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/sources/service-logs.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/sources/cloud-guard.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/sources/vulnerability-scanning.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/sources/data-safe-bastion.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/sources/streaming.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/design/pull-or-stream.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/design/regions.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/design/landing-zones.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/design/filters.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/design/volume-and-cost.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/design/policy-layouts.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/design/security-review.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/operate/change.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/operate/troubleshooting.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/operate/alarms.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/operate/routine.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/operate/remove.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/reference/settings.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/reference/templates.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/reference/ways-to-deploy.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/reference/fields.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/reference/test-record.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/templates/tenancy.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/templates/connect.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/templates/monitoring.html</loc></url>
+<url><loc>https://iamabs3c.github.io/terraform-oci-abstract-security/templates/shared-stream.html</loc></url>
+</urlset>

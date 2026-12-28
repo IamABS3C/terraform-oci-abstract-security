@@ -2,292 +2,102 @@
 <html lang="en" data-base="./">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Abstract Security for Oracle Cloud Infrastructure</title>
-<meta name="description" content="Abstract Security for Oracle Cloud Infrastructure Terraform and OCI Resource Manager templates that connect an OCI tenancy to Abstract Security, and the gu"><link rel="icon" href="./img/mark.svg"><link rel="stylesheet" href="./site.css"></head>
-<body><a class="skip" href="#main">Skip to the text</a>
-<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a href="./index.html"><img src="./img/logo.svg" alt="Abstract Security"></a>
-<nav aria-label="Sections"><a href="./index.html" aria-current=true>Overview</a><a href="./guide/plan-the-setup.html">Guide</a><a href="./docs/tutorial.html">Reference</a><a href="./templates/tenancy.html">Templates</a><a href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></nav>
-<div class="find" role="search"><input type="search" placeholder="Search the guide" aria-label="Search the guide"><div class="hits" hidden></div></div></header>
-<div class="shell"><nav class="side" aria-label="Pages"><a href="./index.html" aria-current=page>Overview</a><h2>Guide</h2><a href="./guide/plan-the-setup.html">Plan the setup</a><a href="./guide/choose-how-logs-travel.html">Choose how logs travel</a><a href="./guide/regions-compartments-and-tenancies.html">Regions, compartments and tenancies</a><a href="./guide/quick-start.html">Quick start</a><a href="./guide/part-1-connect.html">Part 1: Connect</a><a href="./guide/part-2-turn-on-more.html">Part 2: Turn on more</a><a href="./guide/part-3-stream-busy-logs.html">Part 3: Stream busy logs</a><a href="./guide/group-or-separate-the-policies.html">Group or separate the policies</a><a href="./guide/filter-split-or-combine.html">Filter, split or combine</a><a href="./guide/volume-activity-and-cost.html">Volume, activity and cost</a><a href="./guide/monitor-and-manage.html">Monitor and manage</a><a href="./guide/verify-and-troubleshoot.html">Verify and troubleshoot</a><a href="./guide/security-and-operations.html">Security and operations</a><a href="./guide/what-arrives-in-abstract.html">What arrives in Abstract</a><h2>Reference</h2><a href="./docs/tutorial.html">Tutorial: connect OCI to Abstract</a><a href="./docs/quickstart.html">Connect OCI to Abstract</a><a href="./docs/ways-to-deploy.html">Ways to deploy</a><a href="./docs/configuration.html">Configuration reference</a><a href="./docs/design.html">Design guide</a><a href="./docs/landing-zones.html">Landing zones and existing logging</a><a href="./docs/sources.html">Sources</a><a href="./docs/volume-and-cost.html">Volume, activity and cost</a><a href="./docs/security-and-access.html">Security and access</a><a href="./docs/monitoring-and-operations.html">Monitoring and operations</a><h2>Templates</h2><a href="./templates/tenancy.html">Tenancy template</a><a href="./templates/connect.html">Connect template</a><a href="./templates/monitoring.html">Monitoring template</a><a href="./templates/shared-stream-hub.html">Shared stream, hub template</a><a href="./templates/shared-stream-spoke.html">Shared stream, spoke template</a></nav>
-<main id="main"><div class="hero"><h1>Abstract Security for Oracle Cloud Infrastructure</h1><p class="lede">Terraform and OCI Resource Manager templates that connect an OCI tenancy to Abstract Security, and the guide to run them. One run creates read-only access, switches on the service logs it finds missing, and creates the configuration in Abstract.</p><div class="acts"><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a><a class="btn" href="./docs/tutorial.html">Tutorial</a><a class="btn" href="./guide/plan-the-setup.html">Deployment guide</a></div><p>Before you press the button: copy your Vendor Account ID and make an API key in Abstract, then sign in to Oracle Cloud as an administrator of the tenancy.</p></div><h2 id="quick-start">Quick start</h2>
-<p><strong>First time? Follow the <a href="./docs/tutorial.html">tutorial</a>:</strong> nine steps, from the two values you need to the first search and the clean-up.</p>
-<p><strong>Guided, in OCI Cloud Shell.</strong> It counts what your tenancy has, explains each choice, and run here it creates nothing until you type <code>yes</code>. If you let Resource Manager run it,
-Enter at the last question makes the stack and its plan, and you apply in the Console.</p>
-<div class="code"><pre tabindex="0"><code class="language-bash">git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
-cd terraform-oci-abstract-security
-python3 setup.py
-</code></pre></div>
-<p><a href="https://cloud.oracle.com/?region=home&amp;cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&amp;cs_branch=main&amp;cs_readme_path=docs/TUTORIAL.md&amp;cs_open_ce=true" rel="noopener"><img alt="Open in Code Editor" src="https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png"/></a></p>
-<p><strong>One form, in the OCI Console.</strong> Compartments, regions, groups and secrets are picked from lists, and every field says what we recommend. In this order:</p>
-<ol>
-<li>In <strong>Abstract</strong>, copy your Vendor Account ID and make an API key that expires in a day.</li>
-<li>Sign in to <strong>Oracle Cloud</strong> as an administrator of the tenancy you want to connect, and have a shared mailbox ready.</li>
-<li>Press <strong>Deploy to Oracle Cloud</strong>. Paste the API key, or pick a Vault secret that holds it.</li>
-<li>On the review page untick <strong>Run apply</strong> and press <strong>Create</strong>. Run <strong>Plan</strong>, read it, then <strong>Apply</strong> that plan. The apply builds the OCI side and creates the integration's configuration in Abstract, switched on.</li>
-<li>In Abstract, connect the new source to your destinations, and delete the API key.</li>
-</ol>
-<p><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a></p>
-<p><strong>No Abstract API key?</strong> Choose <code>manual</code>: the run does the OCI side and gives you a sheet with every value for the Abstract form.
-<strong>Been here before?</strong> Run it again: it knows what it made and changes only what you change.</p>
-<p>Both are described step by step in <a href="./docs/quickstart.html">Connect OCI to Abstract</a>, with Terraform and the by-hand steps. You need the integration
-<strong>Oracle Cloud Infrastructure Security Logs</strong> in your Abstract account.</p>
-<p><a href="./img/quickstart.png"><img alt="Quick start" class="dia" loading="lazy" src="./img/quickstart.png"/></a></p>
-<h2 id="guide">Deployment guide</h2><p>Every step on both sides, for the forms and by hand.</p><ul class="chapters"><li><a href="./guide/plan-the-setup.html">Plan the setup</a><span>Abstract pulls every OCI source through its API. OCI Streaming is added only for logs too busy to pull.</span></li><li><a href="./guide/choose-how-logs-travel.html">Choose how logs travel</a><span>API pull, OCI Streaming, Object Storage, Functions, webhooks, events and Kafka: what each is good for, and which ones Abstract reads.</span></li><li><a href="./guide/regions-compartments-and-tenancies.html">Regions, compartments and tenancies</a><span>What to create once, what to repeat, and how the design grows from one compartment to an organization.</span></li><li><a href="./guide/quick-start.html">Quick start</a><span>One run creates the read-only access in OCI, switches on the service logs, and creates the connector in Abstract. Run it again to change or add something.</span></li><li><a href="./guide/part-1-connect.html">Part 1 Connect</a><span>The setup by hand. If you ran the quick start, only two steps are left: route and verify. If you chose to create the connector yourself, start at Open the integration.</span></li><li><a href="./guide/part-2-turn-on-more.html">Part 2 Turn on more</a><span>Each section enables one source in OCI, then turns it on in Abstract. Skip any you do not run.</span></li><li><a href="./guide/part-3-stream-busy-logs.html">Part 3 Stream busy logs</a><span>Move only the logs that are too busy to pull. Everything else stays in abstract-security.</span></li><li><a href="./guide/group-or-separate-the-policies.html">Group or separate the policies</a><span>One policy is the simplest to run. Split it when different people approve, review or remove access.</span></li><li><a href="./guide/filter-split-or-combine.html">Filter, split or combine</a><span>Four places can drop records. The earlier the filter, the more it saves and the less you can get back.</span></li><li><a href="./guide/volume-activity-and-cost.html">Volume, activity and cost</a><span>Measure a normal day, find the row that matches, and choose pull or stream for each log.</span></li><li><a href="./guide/monitor-and-manage.html">Monitor and manage</a><span>Alarms in your own tenancy that tell you when collection stops, and the few tasks that keep it complete.</span></li><li><a href="./guide/verify-and-troubleshoot.html">Verify and troubleshoot</a><span>Searches that prove each source arrives, and the validation messages with their fixes.</span></li><li><a href="./guide/security-and-operations.html">Security and operations</a><span>What the user can do, credentials removed before data leaves the collector, and key rotation.</span></li><li><a href="./guide/what-arrives-in-abstract.html">What arrives in Abstract</a><span>These fields are normalised. The rest of the OCI record stays under labels, with the exceptions listed below the table.</span></li></ul><h2 id="templates">Templates</h2>
+<meta name="description" content="Connect an OCI tenancy to Abstract Security. One run creates read-only access in OCI, switches on the service logs it finds missing, and creates the config"><link rel="canonical" href="https://iamabs3c.github.io/terraform-oci-abstract-security/"><link rel="icon" href="./img/mark.svg"><link rel="stylesheet" href="./site.css"></head>
+<body class="home"><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a class="logo" href="./index.html"><img src="./img/logo.svg" alt="Abstract Security, overview"></a>
+<nav class="tabs" aria-label="Sections"><a href="./start/prepare.html">Get started</a><a href="./sources/what-is-collected.html">Add sources</a><a href="./design/pull-or-stream.html">Design</a><a href="./operate/change.html">Operate</a><a href="./reference/settings.html">Reference</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search" aria-label="Search this site"><div class="hits" hidden></div></div><a class="gh" href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></header>
+<div class="shell"><nav class="side" aria-label="Pages"><div class="only-small"><a href="./start/prepare.html">Get started</a><a href="./sources/what-is-collected.html">Add sources</a><a href="./design/pull-or-stream.html">Design</a><a href="./operate/change.html">Operate</a><a href="./reference/settings.html">Reference</a></div></nav>
+<main id="main"><h1>Abstract Security for Oracle Cloud Infrastructure</h1><p>Connect an OCI tenancy to Abstract Security. One run creates read-only access in OCI, switches on the service logs it finds missing, and creates the configuration in Abstract that collects them.</p>
+<div class="acts"><a class="btn main" href="./start/prepare.html">Get started</a><span>Five steps, one path. You need an administrator of the OCI tenancy and a sign-in to Abstract.</span></div><h2 id="the-setup-at-a-glance">The setup at a glance</h2>
 <div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Template</th>
-<th>What it does</th>
-<th>Run it</th>
-<th>Deploy</th>
+<th>Step</th>
+<th>Where you are</th>
+<th>What happens</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Quick start</strong></td>
-<td>Both sides in one run</td>
-<td>Once per tenancy</td>
-<td><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a></td>
+<td><a href="./start/prepare.html">1. Prepare</a></td>
+<td>Abstract, then the OCI Console</td>
+<td>You collect two values and settle four choices</td>
 </tr>
 <tr>
-<td><a href="./templates/tenancy.html">Tenancy</a></td>
-<td>The OCI side: user, group, policies, log groups, service logs, optional streams</td>
-<td>Once per region</td>
-<td><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-source-security-logs-tenancy.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a></td>
+<td><a href="./start/run.html">2. Run the setup</a></td>
+<td>OCI Cloud Shell, the OCI Console or Terraform</td>
+<td>You answer the questions. Nothing is created for Abstract yet</td>
 </tr>
 <tr>
-<td><a href="./templates/connect.html">Connect</a></td>
-<td>The Abstract side: signing key and configurations</td>
-<td>Once per tenancy, after Tenancy</td>
-<td><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-connect-abstract-tenancy.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a></td>
+<td><a href="./start/apply.html">3. Plan and apply</a></td>
+<td>The same place</td>
+<td>You read what will be made, then approve it. Allow up to 15 minutes at the end</td>
 </tr>
 <tr>
-<td><a href="./templates/monitoring.html">Monitoring</a></td>
-<td>Mail when collection stops or access changes</td>
-<td>Once per region</td>
-<td><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-monitor-collection-region.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a></td>
+<td><a href="./start/check.html">4. Route and check</a></td>
+<td>Abstract</td>
+<td>You send the events to a destination and see your own sign-in arrive</td>
 </tr>
 <tr>
-<td><a href="./templates/shared-stream-hub.html">Shared stream, hub</a></td>
-<td>One stream for the busy logs of several tenancies</td>
-<td>In the hub tenancy</td>
-<td><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-source-shared-stream-hub.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a></td>
-</tr>
-<tr>
-<td><a href="./templates/shared-stream-spoke.html">Shared stream, spoke</a></td>
-<td>Sends a tenancy's busy logs to the hub</td>
-<td>In each source tenancy</td>
-<td><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-source-shared-stream-spoke.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a></td>
+<td><a href="./start/finish.html">5. Finish</a></td>
+<td>Both</td>
+<td>You delete the API key and keep the handover sheet</td>
 </tr>
 </tbody>
 </table></div>
-<p>For <strong>another region</strong>, use Tenancy with <strong>Create group, user and root policies</strong> unticked, and <strong>Create the compartment-wide streaming and scanning policies</strong> too when it shares
-the first region's compartments. A CLI, module, Git and
-private-template route for each: <a href="./docs/ways-to-deploy.html">Ways to deploy</a>.</p>
-<h2 id="what-is-collected">What is collected</h2>
+<figure><a href="./img/quick-start.png"><img alt="What one run makes. Solid arrows are data. Dashed arrows are what the setup creates and the access the configuration uses." height="845" loading="lazy" src="./img/quick-start.png" width="1765"/></a><figcaption>What one run makes. Solid arrows are data. Dashed arrows are what the setup creates and the access the configuration uses.</figcaption></figure><h2 id="other-ways-in">Other ways in</h2>
 <div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
 <thead>
 <tr>
-<th>Source</th>
-<th>How it is switched on</th>
-<th>In the quick start</th>
+<th>You want to</th>
+<th>Go to</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Audit and sign-ins</td>
-<td>Always on in OCI, every region and compartment</td>
-<td>Always</td>
+<td>Add a source, a compartment or a region to a setup that runs</td>
+<td><a href="./operate/change.html">Change the setup</a></td>
 </tr>
 <tr>
-<td>Service logs: network flows, buckets, Vault, WAF, Network Firewall, load balancers, API Gateway, Kubernetes, VPN, Functions, DNS</td>
-<td>Once per resource. The template finds them</td>
-<td>Recommended kinds below one compartment. Resources already logged are left alone</td>
+<td>Find out why events are missing or stopped</td>
+<td><a href="./operate/troubleshooting.html">Troubleshooting</a></td>
 </tr>
 <tr>
-<td>Cloud Guard</td>
-<td>Once per tenancy</td>
-<td>When it is enabled, or enable it from the form</td>
+<td>Approve the access before anyone runs anything</td>
+<td><a href="./design/security-review.html">Security review</a></td>
 </tr>
 <tr>
-<td>Vulnerability Scanning</td>
-<td>A scan recipe and target</td>
-<td>Yes. It can create a daily host scan</td>
+<td>Rotate the key</td>
+<td><a href="./operate/routine.html#rotate-the-oci-signing-key">Routine and key rotation</a></td>
 </tr>
 <tr>
-<td>Data Safe</td>
-<td>Per tenancy and database</td>
-<td>When it is enabled</td>
+<td>Stream a log that is too busy to pull</td>
+<td><a href="./sources/streaming.html">Stream a busy log</a></td>
 </tr>
 <tr>
-<td>Bastion</td>
-<td>Nothing to switch on</td>
-<td>Yes</td>
+<td>Plan several regions or tenancies</td>
+<td><a href="./design/regions.html">Regions, compartments and tenancies</a></td>
 </tr>
 <tr>
-<td>Logs too busy to pull</td>
-<td>OCI Streaming</td>
-<td>Your choice</td>
+<td>Fit it in next to a landing zone</td>
+<td><a href="./design/landing-zones.html">Landing zones</a></td>
+</tr>
+<tr>
+<td>Call the templates from your own Terraform</td>
+<td><a href="./reference/ways-to-deploy.html">Terraform and other ways to deploy</a></td>
+</tr>
+<tr>
+<td>Set it up without running a stack</td>
+<td><a href="./start/by-hand.html">Setup by hand</a></td>
+</tr>
+<tr>
+<td>Stop collection, or take everything away</td>
+<td><a href="./operate/remove.html">Remove the setup</a></td>
 </tr>
 </tbody>
 </table></div>
-<p>Links to Oracle's page for each source: <a href="./docs/sources.html">Sources</a>.</p>
-<h2 id="access-and-keys">Access and keys</h2>
-<p>Abstract gets one OCI user with nine statements, all <code>read</code> or <code>inspect</code>. Streaming adds one. The OCI private key is made during the run, sent only to
-Abstract, and never kept in Terraform or in a file. <a href="./docs/security-and-access.html">Every permission, and why</a>.</p>
-<h2 id="what-has-been-tested">What has been tested</h2>
-<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
-<thead>
-<tr>
-<th></th>
-<th>Applied in a test tenancy</th>
-<th>Planned against one</th>
-<th>Automated tests</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Quick start: access, log group, key, one configuration, one service log, two alarms</td>
-<td>Yes, with Terraform</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>One configuration per source (<code>by_source</code>), six in one run</td>
-<td>Yes, with the connect template and Terraform 1.5</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Quick start: streaming, change notices, Cloud Guard, host scan</td>
-<td>No</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Updating a configuration that is already in Abstract</td>
-<td>Yes: sources and key replaced, and it collects with the new key</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Connect, with the API key given as <code>typed_here</code></td>
-<td>Yes, with Terraform 1.5: configuration created, events arrived</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Guided setup, <code>setup.py</code></td>
-<td>Yes, from a workstation. Inside OCI Cloud Shell up to the plan (<code>--plan-only</code>)</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Tenancy: access, service logs found in a compartment, a flow-log stream</td>
-<td>Yes</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Tenancy: one policy per source</td>
-<td>Yes</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Tenancy: its other options</td>
-<td>No</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Monitoring: alarms for pulled logs</td>
-<td>Yes</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Monitoring: streaming alarms and change notices; shared stream hub and spoke</td>
-<td>No</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Quick start in Resource Manager, Abstract side <code>manual</code></td>
-<td>Yes</td>
-<td>Yes</td>
-<td></td>
-</tr>
-<tr>
-<td>Leaving compartments out, a condition for the stream, an existing group picked from the list</td>
-<td>No</td>
-<td>Yes</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Quick start in Resource Manager, automatic Abstract side; the other templates there</td>
-<td>No</td>
-<td>Yes</td>
-<td></td>
-</tr>
-</tbody>
-</table></div>
-<p>Read the plan before you apply it.</p>
-<h2 id="documentation">Documentation</h2>
-<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
-<thead>
-<tr>
-<th>Page</th>
-<th>For</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="./docs/tutorial.html">Tutorial</a></td>
-<td>A first run, from start to finish</td>
-</tr>
-<tr>
-<td><a href="./docs/quickstart.html">Quick start</a></td>
-<td>Every way, every step, checks at the end, and what to do when something stops</td>
-</tr>
-<tr>
-<td><a href="./docs/ways-to-deploy.html">Ways to deploy</a></td>
-<td>Button, Cloud Shell, CLI, module, Git, private template</td>
-</tr>
-<tr>
-<td><a href="./docs/configuration.html">Configuration</a></td>
-<td>Every option of every template, and the Abstract form</td>
-</tr>
-<tr>
-<td><a href="./docs/design.html">Design</a></td>
-<td>Regions, compartments, several tenancies, policies, filters, pull or stream</td>
-</tr>
-<tr>
-<td><a href="./docs/landing-zones.html">Landing zones</a></td>
-<td>Fitting in next to logging you already have</td>
-</tr>
-<tr>
-<td><a href="./docs/sources.html">Sources</a></td>
-<td>What each source holds and how to switch it on</td>
-</tr>
-<tr>
-<td><a href="./docs/volume-and-cost.html">Volume and cost</a></td>
-<td>Sizing, and what OCI bills</td>
-</tr>
-<tr>
-<td><a href="./docs/security-and-access.html">Security and access</a></td>
-<td>Permissions, keys, CIS items</td>
-</tr>
-<tr>
-<td><a href="./docs/monitoring-and-operations.html">Monitoring and operations</a></td>
-<td>Alarms, routine checks, troubleshooting</td>
-</tr>
-</tbody>
-</table></div>
-<h2 id="help">Help</h2>
-<p>A problem with a template: <a href="https://github.com/IamABS3C/terraform-oci-abstract-security/issues/new/choose" rel="noopener">open an issue</a>, without OCIDs or keys. Your Abstract account or
-integration: <a href="https://www.abstract.security/contact-us" rel="noopener">contact Abstract Security</a>. A vulnerability: <a href="https://github.com/IamABS3C/terraform-oci-abstract-security/blob/main/SECURITY.md" rel="noopener">SECURITY.md</a>.</p>
-<p>Copyright 2026 Abstract Security. <a href="https://github.com/IamABS3C/terraform-oci-abstract-security/blob/main/LICENSE" rel="noopener">Apache License 2.0</a>. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</p>
-<div class="next"><a href="./guide/plan-the-setup.html"><small>Next</small>Plan the setup</a></div></main>
-<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#quick-start">Quick start</a><a href="#guide">Deployment guide</a><a href="#templates">Templates</a><a href="#what-is-collected">What is collected</a><a href="#access-and-keys">Access and keys</a><a href="#what-has-been-tested">What has been tested</a><a href="#documentation">Documentation</a><a href="#help">Help</a></nav></div>
+</main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#the-setup-at-a-glance">The setup at a glance</a><a href="#other-ways-in">Other ways in</a></nav></div>
 <footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
 <script src="./site.js"></script></body></html>

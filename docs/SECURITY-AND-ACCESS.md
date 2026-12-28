@@ -37,15 +37,16 @@ OCI answers 404 both for "not authorized" and for "not found".
 | Turn on `watch_identity_changes` in one region | An added key or changed policy mails somebody |
 | A network source condition, if the baseline asks for it | A stolen key fails from other addresses. Test one statement first; whether every API-key request honours it is not documented |
 | Log group, stream and connector in their own compartment | Fewer people can turn a log off |
+| Tag what you create, for example `abstract-security = collector` | One search lists every resource of this setup |
 | Keep Terraform state in Resource Manager or a private remote backend | State holds OCIDs |
 
 ## Keys
 
-- You create the key in the Console and give the private half to Abstract only through the form or an agreed
-  secure transfer. No template accepts a private key.
-- Or the [connect template](../modules/connect/), alone or inside the
+- **Automatic:** the [connect template](../modules/connect/), alone or inside the
   [quick start](QUICKSTART.md), makes the key and hands it to Abstract. In Resource Manager that happens on Oracle's job
   runner. The key stays in memory: it is never a file, nobody sees it, and it is not kept in Terraform. Choose this when a person should not carry the file.
+- **By hand:** you create the key in the Console and give the private half to Abstract only through the form or an agreed
+  secure transfer. No template accepts a private key.
 - **Rotate:** add the second key, update the file and fingerprint in Abstract, run Validation, confirm new events,
   delete the old key.
 - **Revoke at once:** delete the API key. Collection stops at the next run.

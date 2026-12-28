@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Route and check | Abstract Security for Oracle Cloud Infrastructure</title>
+<meta name="description" content="The configuration collects at once, but events reach a destination only along a route. This step is the same for every way."><link rel="canonical" href="https://iamabs3c.github.io/terraform-oci-abstract-security/start/check.html"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
+<body class=""><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a class="logo" href="../index.html"><img src="../img/logo.svg" alt="Abstract Security, overview"></a>
+<nav class="tabs" aria-label="Sections"><a href="../start/prepare.html" aria-current=true>Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html">Reference</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search" aria-label="Search this site"><div class="hits" hidden></div></div><a class="gh" href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></header>
+<div class="shell"><nav class="side" aria-label="Get started"><div class="only-small"><a href="../start/prepare.html" aria-current=true>Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html">Reference</a></div><h2>Get started</h2><a href="../start/prepare.html"><b>1</b>Prepare</a><a href="../start/run.html"><b>2</b>Run the setup</a><a href="../start/apply.html"><b>3</b>Plan and apply</a><a href="../start/check.html" aria-current=page><b>4</b>Route and check</a><a href="../start/finish.html"><b>5</b>Finish</a><h3>Another route</h3><a href="../start/by-hand.html">Setup by hand</a></nav>
+<main id="main"><ol class="steps" aria-label="The five steps"><li class=past><a href="../start/prepare.html"><b>1</b>Prepare</a></li><li class=past><a href="../start/run.html"><b>2</b>Run the setup</a></li><li class=past><a href="../start/apply.html"><b>3</b>Plan and apply</a></li><li><a href="../start/check.html" aria-current=step><b>4</b>Route and check</a></li><li><a href="../start/finish.html"><b>5</b>Finish</a></li></ol><h1>Route and check</h1><p class="lede">The configuration collects at once, but events reach a destination only along a route. This step is the same for every way.</p><h2 id="create-the-configuration-from-the-sheet">Create the configuration from the sheet</h2>
+<p><strong>Skip this if the run created it for you.</strong> It is for a run with <strong>manual</strong>, or one whose last part could not reach Abstract.</p>
+<ol>
+<li>Give the OCI user an API key, unless you gave the setup a public key: <a href="../start/by-hand.html#c-key">Add the API key</a>. You download the private file there. <strong>Note the fingerprint</strong>: the sheet cannot know it yet.</li>
+<li>In Abstract, open the integration and fill in the form, starting at <a href="../start/by-hand.html#c-open">Open the integration</a>. <strong>Where the sheet and that page differ, the sheet is right</strong>, for example in which sources to tick.</li>
+<li>Validate and finish. Refused, although every value is right? OCI can take some minutes to accept a new key: wait, then validate again.</li>
+<li>Come back here, and delete the private key file from every computer it was on.</li>
+</ol>
+<p>Somebody else works in Abstract? Give them the sheet, the fingerprint and the link in point 2. Hand over the private file by secure file transfer, never by email or chat.</p>
+<h2 id="route-the-source">Route the source</h2>
+<div class="step" id="c-route"><div class="when"><p>Once, after Finish. Events reach a destination only along a route.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>Abstract administrator</td><td>Pipelines.</td><td>Find the <code>OCI - Pull</code> source in the Source column. If no line joins it to your storage destination (for example Real Time Storage &amp; Analytics) or the other destinations your cloud sources use, click the source, drag the arrow beside it and drop it on each destination. That creates a direct (passthrough) route.</td></tr></tbody></table></div><figure><img alt="Abstract console. The pipeline's Routing tab: the source (1, name hidden) joined to Real Time Storage &amp; Analytics (2)." height="280" loading="lazy" src="../img/a-routing.png" width="1540"/><figcaption>Abstract console. The pipeline's Routing tab: the source (1, name hidden) joined to Real Time Storage &amp; Analytics (2).</figcaption></figure><div class="done"><b>Done when</b> A line joins <code>OCI - Pull</code> to each destination, and the route shows events From Source and To Destination once the first run has sent data.</div><aside class="callout pink"><div class="ch">Tip</div><p>Functions such as filters or enrichments are added to that route later; you do not need a new route for them.</p></aside></div><h2 id="check-that-events-arrive">Check that events arrive</h2>
+<p>Sign in to the OCI Console once more yourself, so that a fresh sign-in exists. Wait 15 to 30 minutes. The first run reads the last 24 hours, oldest first, so in a busy tenancy your own sign-in comes last. Any earlier sign-in proves the same.</p>
+<p>In Abstract open <strong>Views</strong> and start a new search. <strong>Set the time range to the last 24 hours; it starts at one hour.</strong> Paste each search and run it.</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Search</th>
+<th>You should see</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>events | where vendor == "Oracle"</code></td>
+<td>Events</td>
+</tr>
+<tr>
+<td><code>events | where vendor == "Oracle" and ['event.category'] == "authentication"</code></td>
+<td>Your own sign-in to the OCI Console</td>
+</tr>
+<tr>
+<td><code>events | where vendor == "Oracle" and ['event.category'] == "network"</code></td>
+<td>Flow logs, if a network was found. They start when the log is switched on and have no history</td>
+</tr>
+<tr>
+<td><code>events | where vendor == "Oracle" and ['event.category'] == "file"</code></td>
+<td>Reads and writes of objects, once somebody uses a logged bucket</td>
+</tr>
+</tbody>
+</table></div>
+<figure><img alt="Abstract console. Views, a new search: the query (1) and the time range (2), which starts at one hour." height="895" loading="lazy" src="../img/a-views-search.png" width="2750"/><figcaption>Abstract console. Views, a new search: the query (1) and the time range (2), which starts at one hour.</figcaption></figure><aside class="callout done"><p class="ch">Done when</p><p>The first two searches return events. The first proves collection, the second proves that sign-ins arrive.</p>
+</aside><p>Audit alone does not prove that service logs are on. Compare the list <strong>Compartments looked in</strong>, part 3 of the handover sheet, with the compartments you run workloads in.</p>
+<p>Cloud Guard and Vulnerability Scanning work on their own schedules, so their first events can take hours.</p>
+<p><strong>Nothing after 30 minutes?</strong> Go through <a href="../operate/troubleshooting.html#no-events-or-events-stopped">No events, or events stopped</a>, in order.</p>
+<div class="next"><a class="back" href="../start/apply.html"><small>Back</small>3. Plan and apply</a><a class="on" href="../start/finish.html"><small>Next</small>5. Finish</a></div></main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#create-the-configuration-from-the-sheet">Create the configuration from the sheet</a><a href="#route-the-source">Route the source</a><a href="#check-that-events-arrive">Check that events arrive</a></nav></div>
+<footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
+<script src="../site.js"></script></body></html>

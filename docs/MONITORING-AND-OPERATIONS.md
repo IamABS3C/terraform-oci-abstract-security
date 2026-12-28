@@ -26,8 +26,8 @@ alarms and the mail rules for identity, network and Cloud Guard changes were pla
 
 | Check | How |
 |---|---|
-| Every source arrives in Abstract | The searches below, last 24 hours |
-| Every VCN, bucket, firewall and load balancer has a log | `terraform plan` with the bulk switches on: a missing log shows as an addition |
+| Every source arrives in Abstract | The first four searches after this table, last 24 hours |
+| Every VCN, bucket, firewall and load balancer has a log | `terraform plan` with every kind of log switched on: a missing log shows as an addition |
 | Nothing arrives twice | Count one event ID over an hour |
 | The stream is keeping up | `DataFreshness` stays under a few minutes |
 

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Routine and key rotation | Abstract Security for Oracle Cloud Infrastructure</title>
+<meta name="description" content="What to do when something new appears, and what to do every month and quarter."><link rel="canonical" href="https://iamabs3c.github.io/terraform-oci-abstract-security/operate/routine.html"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
+<body class=""><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a class="logo" href="../index.html"><img src="../img/logo.svg" alt="Abstract Security, overview"></a>
+<nav class="tabs" aria-label="Sections"><a href="../start/prepare.html">Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html" aria-current=true>Operate</a><a href="../reference/settings.html">Reference</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search" aria-label="Search this site"><div class="hits" hidden></div></div><a class="gh" href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></header>
+<div class="shell"><nav class="side" aria-label="Operate"><div class="only-small"><a href="../start/prepare.html">Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html" aria-current=true>Operate</a><a href="../reference/settings.html">Reference</a></div><h2>Operate</h2><a href="../operate/change.html">Change the setup</a><a href="../operate/troubleshooting.html">Troubleshooting</a><a href="../operate/alarms.html">Alarms</a><a href="../operate/routine.html" aria-current=page>Routine and key rotation</a><a href="../operate/remove.html">Remove the setup</a></nav>
+<main id="main"><p class="crumb"><a href="../index.html">Overview</a> / Operate</p><h1>Routine and key rotation</h1><p class="lede">What to do when something new appears, and what to do every month and quarter.</p><div class="part" id="mo-day"><h2 class="ph" data-crumb="Day-to-day management">Day-to-day management</h2><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>When</th><th>Do this</th><th>In Abstract</th></tr></thead><tbody><tr><td><b>A new compartment</b></td><td>Nothing for Audit. Enable service logs on its resources, or add it to the compartments the setup covers and apply</td><td>Nothing</td></tr><tr><td><b>A new VCN, bucket or load balancer</b></td><td>Enable its log into <code>abstract-security</code>. OCI does not do this by itself; the Resource Manager stack does it in bulk each time it is applied</td><td>Nothing</td></tr><tr><td><b>A new region</b></td><td>Create <code>abstract-security</code> there and enable the logs. Repeat the alarms</td><td>Nothing for pulled sources; add the stream OCID if the region uses streaming</td></tr><tr><td><b>A new tenancy</b></td><td>The setup in that tenancy</td><td>A new configuration</td></tr><tr><td><b>Every 90 days</b></td><td>Rotate the API key</td><td>Update the key file and fingerprint, then validate</td></tr><tr><td><b>Every month</b></td><td>Compare the VCNs, buckets and firewalls you run with the logs in the group</td><td>Run the searches in <a href="../start/check.html">Route and check</a></td></tr><tr><td><b>Every quarter</b></td><td>Review who can change <code>AbstractSecurityPolicy</code>, the log groups and the streams. Measure the volume again</td><td>Review filters and routes</td></tr><tr><td><b>When a log grows</b></td><td>Measure it, add a capture filter, or move it to streaming</td><td>Add configuration 2 if it is the first streamed log</td></tr></tbody></table></div></div><h2 id="rotate-the-oci-signing-key">Rotate the OCI signing key</h2>
+<p>At least every 90 days. OCI allows three keys for each user, and two exist only during the change.</p>
+<p>The steps are the same whichever way you set it up:</p>
+<ol>
+<li>In the OCI Console, <a href="../start/by-hand.html#c-key">add a second API key</a> to the user <code>abstract-security</code>.</li>
+<li>In Abstract, change the key file and the fingerprint in every configuration that uses this user, and run Validation in each.</li>
+<li><a href="../start/check.html#check-that-events-arrive">Search for new events</a>.</li>
+<li>Delete the old key in OCI.</li>
+</ol>
+<p>Running the setup again with the same answers does not rotate the key. It makes a new one only when an answer about Abstract changes and the configuration is overwritten.</p>
+<h2 id="is-it-complete">Is it complete?</h2>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every source arrives in Abstract</td>
+<td>The first four searches after this table, last 24 hours</td>
+</tr>
+<tr>
+<td>Every VCN, bucket, firewall and load balancer has a log</td>
+<td><code>terraform plan</code> with every kind of log switched on: a missing log shows as an addition</td>
+</tr>
+<tr>
+<td>Nothing arrives twice</td>
+<td>Count one event ID over an hour</td>
+</tr>
+<tr>
+<td>The stream is keeping up</td>
+<td><code>DataFreshness</code> stays under a few minutes</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><pre tabindex="0"><code>events | where vendor == "Oracle"
+events | where vendor == "Oracle" and ['event.category'] == "authentication"
+events | where vendor == "Oracle" and ['event.category'] == "file"
+events | where vendor == "Oracle" and ['event.category'] == "network" and action == "reject"
+</code></pre></div>
+<p>Counting in OCI, in Logging, Search, Advanced:</p>
+<div class="code"><pre tabindex="0"><code>search "&lt;tenancy-ocid&gt;/_Audit_Include_Subcompartment" | summarize count() as events by type | sort by events desc
+search "&lt;compartment-ocid&gt;/&lt;log-group-ocid&gt;" | summarize count() as n by data.action
+</code></pre></div>
+<div class="part" id="mo-best"><h2 class="ph" data-crumb="Best practices and limits">Best practices and limits</h2><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Do</th><th>Avoid</th></tr></thead><tbody><tr><td>Keep the same names in every region</td><td>A log group per resource</td></tr><tr><td>Send each log to Abstract by one path</td><td>Pulling a log group that is also streamed</td></tr><tr><td>Create the new path before you remove the old one</td><td>Turning a log off to move it; use Change log group</td></tr><tr><td>Build with Resource Manager or Terraform when you have more than a few resources</td><td>Editing by hand what a stack created; the next Apply reverts it</td></tr><tr><td>Keep an archive if you must hold logs for years</td><td>Raising log retention for that purpose</td></tr></tbody></table></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>OCI limit</th><th>Default</th><th>What to do near it</th></tr></thead><tbody><tr><td>Log groups and logs per region</td><td>100 and 500</td><td>Request an increase</td></tr><tr><td>Log retention</td><td>30 to 180 days</td><td>Archive to a bucket</td></tr><tr><td>Audit retention</td><td>365 days</td><td>Archive to a bucket</td></tr><tr><td>Connectors per region</td><td>20 (5 in a trial)</td><td>Combine log groups in one connector, or request an increase</td></tr><tr><td>Stream partition</td><td>1 MB/s written, 2 MB/s read, 5 reads a second per group</td><td>More partitions in a new stream</td></tr><tr><td>Stream partitions per region</td><td>50 or 200, by contract</td><td>Request an increase</td></tr><tr><td>Stream retention</td><td>24 hours to 7 days, fixed at creation</td><td>Create a new stream</td></tr><tr><td>Logging Search</td><td>100 queries a minute</td><td>Other tools share this limit. Move busy logs to streaming</td></tr></tbody></table></div></div></main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#mo-day">Day-to-day management</a><a href="#rotate-the-oci-signing-key">Rotate the OCI signing key</a><a href="#is-it-complete">Is it complete?</a><a href="#mo-best">Best practices and limits</a></nav></div>
+<footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
+<script src="../site.js"></script></body></html>

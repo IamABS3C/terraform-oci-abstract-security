@@ -133,7 +133,7 @@ use Developer Services, Resource Manager, Stacks, **Create stack**, My configura
 |---|---|---|
 | 1. Abstract | Who creates the configuration, **Abstract account ID (Vendor Account ID)**, **How you give the Abstract API key** and the key or its secret, name, what to do when the name exists, one configuration or several, backfill | `automatic`, `OCI - Pull`, `keep`, one, 24 hours |
 | 2. Region and compartment | Region, and the compartment that holds the log groups. The list shows every OCI region: the plan stops at one your tenancy is not subscribed to, and lists yours | A security compartment, or the root |
-| 3. Service logs | One compartment, everything below it, or the whole tenancy; more compartments; compartments to leave out; recommended kinds, everything, or your own choice; a capture filter for flow logs; one log group or one per kind | The form starts at everything below the compartment of step 2. Choose `tenancy` once that looks right. Recommended kinds |
+| 3. Service logs | One compartment, everything below it, or the whole tenancy; more compartments; compartments to leave out; recommended kinds, everything, or your own choice; a capture filter for flow logs; one log group or one per kind | The form starts at the compartment of step 2 and those below it. Choose `tenancy`, or pick the compartment that holds your workloads: logs elsewhere stay off, while Audit still looks fine. Recommended kinds |
 | 4. More sources | Cloud Guard and Data Safe (`auto` collects them when they are enabled), Vulnerability Scanning, Bastion, a daily host scan | `auto`; Vulnerability Scanning and Bastion on; the daily host scan off, unless nothing scans your hosts yet |
 | 5. Streaming | A stream for flow logs and firewall traffic, and a condition that keeps only some records. OCI bills for it | Off |
 | 6. Alarms | Mail when collection stops, or when access, networks or Cloud Guard problems change | On, with your team's address |
@@ -343,8 +343,6 @@ In OCI, Logging, Audit, filter on the user `abstract-security`: its regular call
 | `the Abstract account is full: … reached limit` | An Abstract account has a limit on active sources. In Abstract, switch off one that is no longer needed, then apply again: what was created stays, and the run makes the rest. Each configuration counts as one, so `single` needs the least room |
 | Still `Not ready yet` after 15 minutes | Read the reason in the log. The unused key was removed, so apply again |
 | `The OCI user already has three API keys` | Delete one that is not in use |
-| Configuration is active, no events | Check the route in Pipelines, then the configuration's execution log |
-| No service logs, Audit is fine | `read log-groups` is missing, or no log is enabled in that region |
 
 More: [MONITORING-AND-OPERATIONS.md](MONITORING-AND-OPERATIONS.md).
 

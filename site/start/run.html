@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-base="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Run the setup | Abstract Security for Oracle Cloud Infrastructure</title>
+<meta name="description" content="Three ways run the same setup and give the same result. Pick one; steps 3 and 5 then show only that way."><link rel="canonical" href="https://iamabs3c.github.io/terraform-oci-abstract-security/start/run.html"><link rel="icon" href="../img/mark.svg"><link rel="stylesheet" href="../site.css"></head>
+<body class=""><a class="skip" href="#main">Skip to the text</a>
+<header class="top"><button class="menu" type="button" aria-expanded="false">Menu</button><a class="logo" href="../index.html"><img src="../img/logo.svg" alt="Abstract Security, overview"></a>
+<nav class="tabs" aria-label="Sections"><a href="../start/prepare.html" aria-current=true>Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html">Reference</a></nav>
+<div class="find" role="search"><input type="search" placeholder="Search" aria-label="Search this site"><div class="hits" hidden></div></div><a class="gh" href="https://github.com/IamABS3C/terraform-oci-abstract-security">GitHub</a></header>
+<div class="shell"><nav class="side" aria-label="Get started"><div class="only-small"><a href="../start/prepare.html" aria-current=true>Get started</a><a href="../sources/what-is-collected.html">Add sources</a><a href="../design/pull-or-stream.html">Design</a><a href="../operate/change.html">Operate</a><a href="../reference/settings.html">Reference</a></div><h2>Get started</h2><a href="../start/prepare.html"><b>1</b>Prepare</a><a href="../start/run.html" aria-current=page><b>2</b>Run the setup</a><a href="../start/apply.html"><b>3</b>Plan and apply</a><a href="../start/check.html"><b>4</b>Route and check</a><a href="../start/finish.html"><b>5</b>Finish</a><h3>Another route</h3><a href="../start/by-hand.html">Setup by hand</a></nav>
+<main id="main"><ol class="steps" aria-label="The five steps"><li class=past><a href="../start/prepare.html"><b>1</b>Prepare</a></li><li><a href="../start/run.html" aria-current=step><b>2</b>Run the setup</a></li><li><a href="../start/apply.html"><b>3</b>Plan and apply</a></li><li><a href="../start/check.html"><b>4</b>Route and check</a></li><li><a href="../start/finish.html"><b>5</b>Finish</a></li></ol><h1>Run the setup</h1><p class="lede">Three ways run the same setup and give the same result. Pick one; steps 3 and 5 then show only that way.</p><div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Guided setup, recommended</th>
+<th>Form</th>
+<th>Terraform</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Choose it when</strong></td>
+<td>You have no preference. It suits most tenancies</td>
+<td>You prefer one form in the OCI Console</td>
+<td>Your infrastructure lives in Git or a pipeline</td>
+</tr>
+<tr>
+<td>Where you work</td>
+<td>OCI Cloud Shell. Nothing to install</td>
+<td>OCI Console, Resource Manager</td>
+<td>Cloud Shell, a workstation or a pipeline</td>
+</tr>
+<tr>
+<td>Compartments it logs, unless you change it</td>
+<td>All of them</td>
+<td>One, and those below it</td>
+<td>One, and those below it</td>
+</tr>
+<tr>
+<td>Your Abstract API key</td>
+<td>Typed at the prompt. Not shown, not saved</td>
+<td>Pasted into the form, or a secret in OCI Vault</td>
+<td>An environment variable</td>
+</tr>
+</tbody>
+</table></div>
+<details><summary>More differences</summary><div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>Guided setup</th>
+<th>Form</th>
+<th>Terraform</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it looks up</td>
+<td>Counts networks, buckets, vaults and databases before you choose</td>
+<td>Lists compartments, regions, groups and secrets. Finds resources during the plan</td>
+<td>Finds resources during the plan</td>
+</tr>
+<tr>
+<td>Terraform's state</td>
+<td>In the Cloud Shell folder, or in Resource Manager</td>
+<td>Kept by Oracle</td>
+<td>Yours to keep</td>
+</tr>
+</tbody>
+</table></div>
+</details><div class="ways"><section aria-label="Guided setup" class="way" data-way="guided"><p class="wname">Guided setup</p><h2 id="start-it-in-cloud-shell">Start it in Cloud Shell</h2>
+<div class="step" id="q-a-start"><div class="when"><p>The first time, and every time you want to change something.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>OCI Console, the Developer tools icon at the top right, Cloud Shell. The first time, it asks whether to run a tutorial: type <code>N</code>.</td><td>Paste the three lines.</td></tr></tbody></table></div><div class="code"><pre tabindex="0">git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
+cd terraform-oci-abstract-security
+python3 setup.py</pre></div><figure><img alt="OCI Console. Developer tools (1) at the top right, then Cloud Shell (2)." height="250" loading="lazy" src="../img/q-devtools.png" width="1160"/><figcaption>OCI Console. Developer tools (1) at the top right, then Cloud Shell (2).</figcaption></figure><figure><img alt="OCI Console. Cloud Shell, the start of the setup. Here it found stacks from earlier runs and offers to change one or start a new one (1). It reads the tenancy, then asks its first question (2)." height="560" loading="lazy" src="../img/q-setup-start.png" width="1760"/><figcaption>OCI Console. Cloud Shell, the start of the setup. Here it found stacks from earlier runs and offers to change one or start a new one (1). It reads the tenancy, then asks its first question (2).</figcaption></figure><div class="done"><b>Done when</b> The setup prints your region, the number of compartments and whether Cloud Guard is on. So far it has only read. If it finds a stack or answers from an earlier run, it asks whether to change those or start a new one.</div><aside class="callout pink"><div class="ch">Tip</div><p>If you close Cloud Shell, open it again, go to the same folder and run <code>python3 setup.py</code>. Your answers are remembered.</p></aside></div><h2 id="answer-the-questions">Answer the questions</h2>
+<p>Do not just press Enter at these three:</p>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>It asks</th>
+<th>Enter takes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Region for the service logs</strong>, if your tenancy has several</td>
+<td>The region Cloud Shell is open in</td>
+</tr>
+<tr>
+<td><strong>Compartment for the log groups</strong></td>
+<td>The root compartment</td>
+</tr>
+<tr>
+<td><strong>Mail someone when collection stops</strong></td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div>
+<p>It also asks for the shared mailbox. No API key? When it asks who does the Abstract side, answer <strong>You, by hand</strong>, and press Enter at the public key: you add a key in step 4.</p>
+<div class="step" id="q-a-answer"><div class="when"><p>Press Enter to take the answer in brackets. The suggested answers suit most tenancies.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Section</th><th>It asks</th><th>Suggested</th></tr></thead><tbody><tr><td><b>1. Abstract</b></td><td>Who creates the configuration; the API key (nothing is shown as you type); the account ID; the name; one configuration or several</td><td>This setup, one configuration, <code>OCI - Pull</code></td></tr><tr><td><b>2. Service logs</b></td><td>Everywhere, one compartment with all below it, one compartment only, or nowhere; which compartments to leave out; which kinds of log; one log group or one per kind; pull or stream</td><td>Everywhere, recommended kinds, one group, pull</td></tr><tr><td><b>3. More sources</b></td><td>Cloud Guard, Vulnerability Scanning, Data Safe, Bastion; how many hours to read back</td><td>What it found in your tenancy; 24 hours</td></tr><tr><td><b>4. Access</b></td><td>The compartment for the log groups; new group and user or existing ones; names; one policy or one per source</td><td>Your security or logging compartment (Enter takes the root compartment); new; one policy</td></tr><tr><td><b>5. Alarms</b></td><td>Who gets mail when collection stops, and when access, networks or Cloud Guard problems change</td><td>Type <code>y</code>, then your team's address. Enter alone leaves the alarms off</td></tr></tbody></table></div><figure><img alt="OCI Console. Sections 1 to 3. The setup lists the resources it can log (1), asks where to switch logs on (2) and which other sources to collect (3). In this example somebody creates the configuration by hand." height="1350" loading="lazy" src="../img/q-setup-answers.png" width="1760"/><figcaption>OCI Console. Sections 1 to 3. The setup lists the resources it can log (1), asks where to switch logs on (2) and which other sources to collect (3). In this example somebody creates the configuration by hand.</figcaption></figure><figure><img alt="OCI Console. Sections 4 and 5. A group and user exist already in this example, so the setup asks what to do (1). Then the shared mailbox (2) and the alarms (3)." height="870" loading="lazy" src="../img/q-setup-access.png" width="1880"/><figcaption>OCI Console. Sections 4 and 5. A group and user exist already in this example, so the setup asks what to do (1). Then the shared mailbox (2) and the alarms (3).</figcaption></figure><div class="done"><b>Done when</b> It says <code>Answers saved in …/terraform.tfvars</code>. The Abstract API key is not in that file.</div></div><p>Next comes the plan: <a href="../start/apply.html">step 3</a>.</p>
+</section><section aria-label="Form" class="way" data-way="form"><p class="wname">Form</p><aside class="callout docs"><p class="ch">The last part is new in the form</p><p>The form's OCI side has been applied. Its automatic step in Abstract has run from the guided setup and from Terraform, not yet from the form. If it fails, the OCI side stays and you finish <a href="../start/check.html#create-the-configuration-from-the-sheet">from the handover sheet</a>.</p>
+</aside><h2 id="decide-how-to-give-the-api-key">Decide how to give the API key</h2>
+<p>No API key? Skip this and choose <strong>manual</strong> in step 1 of the form.</p>
+<div class="step" id="q-b-secret"><div class="when"><p>Before the stack, when it creates the configuration for you. Skip it if you choose <b>manual</b> in step 1.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th></th><th>typed_here</th><th>vault_secret (the default)</th></tr></thead><tbody><tr><td><b>You do</b></td><td>Paste the key into the form</td><td>Store it as a secret first, as below, then pick it from a list</td></tr><tr><td><b>OCI keeps the key</b></td><td>In the stack and in each of its jobs. Whoever may read those can read it</td><td>Only in Vault</td></tr><tr><td><b>Choose it when</b></td><td>You have no vault, and the key expires in a day</td><td>Others may read your stacks, or your rules ask for it</td></tr></tbody></table></div><p>Either way, delete the key in Abstract after the run. For <b>typed_here</b>, continue at <a class="xr" href="#open-the-form">Create the stack</a>. For <b>vault_secret</b>, store the key now:</p><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Who</th><th>Where</th><th>What to set</th></tr></thead><tbody><tr><td>OCI administrator</td><td>Identity &amp; Security, Secret Management, Create secret.</td><td>The compartment, a vault and one of its symmetric encryption keys. Choose <b>Manual secret generation</b>, keep the content as plain text and paste the API key into <b>Secret contents</b>.</td></tr></tbody></table></div><figure><img alt="OCI Console. Create secret, further down the page: Manual secret generation (1), the template Plain-Text (2) and the API key as Secret contents (3)." height="1602" loading="lazy" src="../img/q-secret.png" width="2880"/><figcaption>OCI Console. Create secret, further down the page: Manual secret generation (1), the template Plain-Text (2) and the API key as Secret contents (3).</figcaption></figure><div class="done"><b>Done when</b> The secret is Active. The form lets you pick it from a list.</div><aside class="callout pink"><div class="ch">Tip</div><p>The person who runs the stack must be able to read the secret. An administrator can. Anyone else needs <code>read secret-bundles</code> in the secret's compartment.</p></aside></div><h2 id="open-the-form">Open the form</h2>
+<p>You need the values from <a href="../start/prepare.html">step 1</a>, and you must be signed in to the right tenancy.</p>
+<div class="deploy"><a href="https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip" rel="noopener"><img alt="Deploy to Oracle Cloud" src="https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg"/></a><span>Sign in to Oracle Cloud first, in the tenancy to connect. On the review page untick <b>Run apply</b>, press <b>Create</b>, run <b>Plan</b>, read it, then <b>Apply</b> that plan.</span></div><p>Accept Oracle's terms, choose a compartment to keep the stack in, then <strong>Next</strong>. That one does not decide what is logged. Make this stack once for each tenancy and region. To change something later, edit it; do not make a second one.</p>
+<figure><img alt="OCI Console. Create stack, opened by the link: accept the terms (1), check the name of the stack (2). Name and compartment are further down, then Next (3)." height="1602" loading="lazy" src="../img/q-create-stack.png" width="2880"/><figcaption>OCI Console. Create stack, opened by the link: accept the terms (1), check the name of the stack (2). Name and compartment are further down, then Next (3).</figcaption></figure><details><summary>Without the button</summary><p>Download <code>oci-quickstart-security-logs-tenancy.zip</code> from the <a href="https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest" rel="noopener">latest release</a>. In the OCI Console open Developer Services, Resource Manager, Stacks, <strong>Create stack</strong>, My configuration, .Zip file. <code>SHA256SUMS</code> on the release page has the file's checksum.</p>
+</details><h2 id="fill-in-the-form">Fill in the form</h2>
+<aside class="callout warn"><p class="ch">Answer steps 1, 2, 3 and 7. Step 3 decides which service logs you get</p><p>It starts at <code>compartment_tree</code>: only the compartment of step 2 and those below it. If your networks and buckets are elsewhere, their logs stay off, and the search for Audit events still looks fine at the end. Set <strong>Where to look for resources</strong> to <code>tenancy</code>. Or set <strong>Compartment to log</strong> to the one that holds your workloads, and add others under <strong>More compartments</strong>.</p>
+</aside><div class="step" id="q-b-fill"><div class="when"><p>Steps 1, 2 and 7 need an answer. The others start at the recommended setting, and each field says what it does. <b>Next</b> stays on the page and marks any needed field that is empty.</p></div><div aria-label="Table" class="tbl" role="region" tabindex="0"><table><thead><tr><th>Step</th><th>Enter</th></tr></thead><tbody><tr><td><b>1. Abstract</b></td><td><b>Abstract account ID (Vendor Account ID)</b>: in Abstract, Settings, Instances. <b>How you give the Abstract API key</b>: <b>typed_here</b> and paste it, or <b>vault_secret</b> and choose the secret's compartment, then the secret. Or choose <b>manual</b> and enter none of these</td></tr><tr><td><b>2. Region and compartment</b></td><td>The region and the compartment for the log groups. The list shows every OCI region: choose one your tenancy is subscribed to. Choose with care: changing the region later leaves the old objects behind</td></tr><tr><td><b>3. Service logs</b></td><td>Where to look: choose <b>tenancy</b> to cover every compartment. The default covers only the compartment of step 2 and those below it. <b>Compartments to leave out</b> takes OCIDs, for example of a sandbox. Which kinds: <b>recommended</b> leaves out bucket reads, Functions and DNS queries, which can be large</td></tr><tr><td><b>4. More sources</b></td><td>Cloud Guard and Data Safe on <code>auto</code> are collected when they are enabled in OCI</td></tr><tr><td><b>5. Streaming</b></td><td>Leave it off, unless a network is too busy to pull. OCI bills for it</td></tr><tr><td><b>6. Alarms</b></td><td>Tick <b>Mail me when collection stops</b> and enter the addresses. Each address gets a mail to confirm</td></tr><tr><td><b>7. The read-only user</b></td><td>The shared mailbox. With <b>existing</b>, give the user (its OCID, or its name in the Default domain) and pick the group. For a group in another domain, pick the domain, leave <b>Existing group</b> empty and type the name in <b>Group name</b></td></tr></tbody></table></div><figure><img alt="OCI Console. Step 1: who does the Abstract side (1), your account ID (2), how you give the API key (3), the key, shown as dots (4), and the configuration's name (5). With vault_secret, two lists take the key's place: the compartment and the secret." height="1522" loading="lazy" src="../img/q-form-abstract.png" width="2400"/><figcaption>OCI Console. Step 1: who does the Abstract side (1), your account ID (2), how you give the API key (3), the key, shown as dots (4), and the configuration's name (5). With vault_secret, two lists take the key's place: the compartment and the secret.</figcaption></figure><figure><img alt="OCI Console. Step 2: the region (1) and the compartment that holds the log groups (2)." height="1522" loading="lazy" src="../img/q-form-where.png" width="2400"/><figcaption>OCI Console. Step 2: the region (1) and the compartment that holds the log groups (2).</figcaption></figure><figure><img alt="OCI Console. Step 3: where to look for resources to log (1), compartments to leave out (2) and which kinds of log (3)." height="1522" loading="lazy" src="../img/q-form-logs.png" width="2400"/><figcaption>OCI Console. Step 3: where to look for resources to log (1), compartments to leave out (2) and which kinds of log (3).</figcaption></figure><figure><img alt="OCI Console. Step 4: Cloud Guard on auto (1) and the other sources (2). Step 5: streaming, off (3)." height="1522" loading="lazy" src="../img/q-form-sources.png" width="2400"/><figcaption>OCI Console. Step 4: Cloud Guard on auto (1) and the other sources (2). Step 5: streaming, off (3).</figcaption></figure><figure><img alt="OCI Console. Step 6: mail when collection stops (1) and the addresses that get it (2)." height="1522" loading="lazy" src="../img/q-form-alarms.png" width="2400"/><figcaption>OCI Console. Step 6: mail when collection stops (1) and the addresses that get it (2).</figcaption></figure><figure><img alt="OCI Console. Step 7: create a new group and user (1) and the shared mailbox (2). The public key (3) is only for the manual way." height="1522" loading="lazy" src="../img/q-form-access.png" width="2400"/><figcaption>OCI Console. Step 7: create a new group and user (1) and the shared mailbox (2). The public key (3) is only for the manual way.</figcaption></figure><figure><img alt="OCI Console. Review. Run apply (1) is unticked here; OCI ticks it when you come from the link. Then Create (2)." height="1522" loading="lazy" src="../img/q-review.png" width="2400"/><figcaption>OCI Console. Review. Run apply (1) is unticked here; OCI ticks it when you come from the link. Then Create (2).</figcaption></figure><div class="done"><b>Done when</b> Next shows the review page. OCI ticks <b>Run apply</b> when you come from the link: untick it, then press Create.</div></div><p>Next comes the plan: <a href="../start/apply.html">step 3</a>.</p>
+</section><section aria-label="Terraform" class="way" data-way="terraform"><p class="wname">Terraform</p><h2 id="get-the-files">Get the files</h2>
+<p>You need Terraform 1.5 or OpenTofu 1.6 or newer, <code>python3</code>, <code>openssl</code>, and the OCI CLI signed in to the tenancy. Cloud Shell has them.</p>
+<div class="code"><pre tabindex="0"><code class="language-bash">git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
+cd terraform-oci-abstract-security
+cp terraform.tfvars.example terraform.tfvars
+</code></pre></div>
+<h2 id="fill-in-terraformtfvars">Fill in terraform.tfvars</h2>
+<div aria-label="Table" class="tbl" role="region" tabindex="0"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Enter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tenancy_ocid</code></td>
+<td>Profile menu, Tenancy, OCID</td>
+</tr>
+<tr>
+<td><code>region</code>, <code>compartment_ocid</code></td>
+<td>The region, and the compartment for the log groups</td>
+</tr>
+<tr>
+<td><code>log_coverage</code></td>
+<td><code>tenancy</code> to cover every compartment. <strong>The example's <code>compartment_tree</code> covers only that compartment and those below it</strong></td>
+</tr>
+<tr>
+<td><code>user_email</code></td>
+<td>The shared mailbox</td>
+</tr>
+<tr>
+<td><code>abstract_account_id</code></td>
+<td>The Vendor Account ID</td>
+</tr>
+<tr>
+<td><code>create_alarms</code>, <code>alert_emails_csv</code></td>
+<td><code>true</code> and your team's address, to get a mail when collection stops</td>
+</tr>
+<tr>
+<td><code>config_file_profile</code></td>
+<td>Your OCI CLI profile. Remove the line in Cloud Shell</td>
+</tr>
+</tbody>
+</table></div>
+<p>No API key? Set <code>abstract_setup = "manual"</code>. Every other variable is in <a href="../reference/settings.html#oci-quickstart-security-logs-tenancy">Every setting</a>. To call it as a module from your own code, see <a href="../reference/ways-to-deploy.html#terraform-or-opentofu-module">Terraform or OpenTofu module</a>.</p>
+<h2 id="give-the-api-key">Give the API key</h2>
+<p>It goes in the environment, never in a file. Paste the key, then press Enter; nothing is shown.</p>
+<div class="code"><pre tabindex="0"><code class="language-bash">read -rs ABSTRACT_API_KEY &amp;&amp; export ABSTRACT_API_KEY
+</code></pre></div>
+<p>Next comes the plan: <a href="../start/apply.html">step 3</a>.</p>
+</section></div><div class="next"><a class="back" href="../start/prepare.html"><small>Back</small>1. Prepare</a><a class="on" href="../start/apply.html"><small>Next</small>3. Plan and apply</a></div></main>
+<nav class="toc" aria-label="On this page"><h2>On this page</h2><a href="#start-it-in-cloud-shell" data-way="guided">Start it in Cloud Shell</a><a href="#answer-the-questions" data-way="guided">Answer the questions</a><a href="#decide-how-to-give-the-api-key" data-way="form">Decide how to give the API key</a><a href="#open-the-form" data-way="form">Open the form</a><a href="#fill-in-the-form" data-way="form">Fill in the form</a><a href="#get-the-files" data-way="terraform">Get the files</a><a href="#fill-in-terraformtfvars" data-way="terraform">Fill in terraform.tfvars</a><a href="#give-the-api-key" data-way="terraform">Give the API key</a></nav></div>
+<footer>Copyright 2026 Abstract Security. Apache License 2.0. Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.</footer>
+<script src="../site.js"></script></body></html>
