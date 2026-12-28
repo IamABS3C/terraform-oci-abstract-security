@@ -11,7 +11,7 @@ fills in the form or carries a private key. Run the [tenancy template](../../mod
 
 **Status:** on 2026-12-27 the script created a configuration for all six sources in a test Abstract account, from a lab
 tenancy. OCI took five and a half minutes to accept the new key everywhere. Terraform applied it the same day inside the quick start. On
-2026-12-28 it updated that configuration (`when_configuration_exists = "update"`): six sources instead of two, a new key, nothing else changed. A Resource Manager plan succeeds, and its runner has Python, OpenSSL and a signed-in OCI CLI;
+2026-12-28 it updated the quick start's configuration (`when_configuration_exists = "update"`): six sources instead of two, a new key, nothing else changed. A Resource Manager plan succeeds, and its runner has Python, OpenSSL and a signed-in OCI CLI;
 no apply has run there. Nothing set up yet? The [quick start](../../README.md) does both sides.
 
 ![Connect template](../../docs/images/connect-template.png)
@@ -20,18 +20,19 @@ no apply has run there. Nothing set up yet? The [quick start](../../README.md) d
 
 1. Checks the Abstract API key, and whether a configuration with this name exists. If it does, it prints what differs from your
    settings and stops there, or updates it with `when_configuration_exists = "update"`.
-2. Makes a 2048-bit API signing key in a private temporary folder.
+2. Makes a 2048-bit API signing key in memory. Only the public half becomes a file, for the OCI CLI.
 3. Adds the public half to the read-only OCI user.
 4. Asks Abstract to validate the settings, and tries again for up to 15 minutes: a new key takes time to work
    everywhere in OCI. Each try prints Abstract's reason.
 5. Creates the configuration, switched on. With stream OCIDs, a second one that reads only the streams.
-6. Deletes the temporary folder. If nothing was created, it also removes the public key from the user.
+6. Deletes that file. If nothing was created, it removes the public key from the user. Terraform ends the script at once when you interrupt an
+   apply, so an unused public key can then stay on the user: the log names its fingerprint. Delete it in the OCI Console.
 
 ## Where the keys are
 
 | Key | Where it is | Where it never is |
 |---|---|---|
-| OCI private key | In the temporary folder while the script runs, then only in Abstract | Terraform state, variables, outputs, logs |
+| OCI private key | In memory while the script runs, then only in Abstract | Files, Terraform state, variables, outputs, logs |
 | Abstract API key | The `ABSTRACT_API_KEY` environment variable, or an OCI Vault secret | Terraform state, variables, outputs, logs |
 
 An Abstract API key has a name and an expiry date and acts as the user who made it. Make one for this job, let it expire

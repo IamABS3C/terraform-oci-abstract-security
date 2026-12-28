@@ -18,6 +18,13 @@ reading a stream stores the reader's position in a consumer group on that stream
 | `read data-safe-family in tenancy` | Data Safe | **An empty list, no error** |
 | `read bastion-family in tenancy` | Bastion | Validation names it |
 
+Two options also let an **Oracle service**, not Abstract, act in one compartment:
+
+| Statement | Made with | For |
+|---|---|---|
+| `any-user to use stream-push`, only for this stack's connectors and this stream | Streaming | Connector Hub writes logs into the stream |
+| `service vulnerability-scanning-service to manage instances`, `read compartments`, `read vnics`, `read vnic-attachments` | The daily host scan | The scanner reaches the hosts. Oracle's own statements |
+
 OCI answers 404 both for "not authorized" and for "not found".
 
 ## Practices
@@ -38,8 +45,7 @@ OCI answers 404 both for "not authorized" and for "not found".
   secure transfer. No template accepts a private key.
 - Or the [connect template](../modules/connect/), alone or inside the
   [quick start](QUICKSTART.md), makes the key and hands it to Abstract. In Resource Manager that happens on Oracle's job
-  runner, in a temporary folder deleted at the end. Nobody
-  sees it, and it is not kept in Terraform. Choose this when a person should not carry the file.
+  runner. The key stays in memory: it is never a file, nobody sees it, and it is not kept in Terraform. Choose this when a person should not carry the file.
 - **Rotate:** add the second key, update the file and fingerprint in Abstract, run Validation, confirm new events,
   delete the old key.
 - **Revoke at once:** delete the API key. Collection stops at the next run.

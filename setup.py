@@ -59,8 +59,9 @@ NAMES = {"vault": "Vault operations", "waf": "WAF decisions", "network_firewall"
 LOGS_EACH = {"network_firewall": 2, "load_balancer": 2, "api_gateway": 2}
 GONE = {"DELETED", "DELETING", "TERMINATED", "TERMINATING", "PENDING_DELETION", "SCHEDULING_DELETION"}
 STACK_NAME = "Abstract Security quick start"
-STACK_NOTE = ".abstract-stack"  # OCID of the stack this folder made
+STACK_NOTE = ".abstract-stack"  # OCID and region of the stack this folder made
 WAS = {}      # answers of the earlier run, by variable
+KEPT = {}     # settings in Abstract of the configuration that is left as it is
 OURS = set()  # (kind, name) of what this stack made, from its Terraform state; empty when there is no state
 PINK, DIM, BOLD, OFF = ("\033[38;5;198m", "\033[2m", "\033[1m", "\033[0m") if sys.stdout.isatty() and "NO_COLOR" not in os.environ else ("",) * 4
 
@@ -213,7 +214,10 @@ def from_stack(values):
 def stacks(oci):
     """Quick start stacks in Resource Manager: [(OCID, name, variables)]. The one this folder made comes first."""
     note = HERE / STACK_NOTE
-    known = [{"identifier": note.read_text().strip(), "display-name": STACK_NAME}] if note.exists() else []
+    mine, there = [*note.read_text().split(), "", ""][:2] if note.exists() else ("", "")
+    if there and there != oci.region:
+        raise Stop(f"The stack this folder made is in {there}, and this run works in {oci.region}. Run setup.py --region {there} to change it, or use a second folder for another region.")
+    known = [{"identifier": mine, "display-name": STACK_NAME}] if mine else []
     found = quiet(search, oci, "query OrmStack resources")
     if found is None and not known:
         print(f"  {BOLD}Resource Manager stacks could not be looked up.{OFF} If you made one before, stop here and change that one.")
@@ -222,6 +226,9 @@ def stacks(oci):
         got = r["identifier"] not in out and quiet(oci, "resource-manager", "stack", "get", "--stack-id", r["identifier"])
         if got and "log_coverage" in (got.get("variables") or {}):  # only this template has that variable
             out[r["identifier"]] = (r["identifier"], got.get("display-name") or r["display-name"], got["variables"])
+    if mine and mine not in out:  # a new stack beside it would not know what the first one made
+        raise Stop(f"The stack this folder made cannot be read in {oci.region}: {mine}. Run this again with --region and the region the stack is in. "
+                   f"If the stack was deleted, delete the file {STACK_NOTE} in this folder first.")
     return list(out.values())
 
 
@@ -377,6 +384,7 @@ def abstract_side(a, v, tenancy):
 
     v["when_configuration_exists"] = "keep"
     while True:
+        KEPT.clear()
         names_side(v)
         have = api.find(v["configuration_name"])
         if not have:
@@ -396,6 +404,8 @@ def abstract_side(a, v, tenancy):
             WAS.pop("configuration_name", None)
             continue
         v["when_configuration_exists"] = how
+        if how == "keep":
+            KEPT.update(now)
         if how == "update":
             print(f"  {DIM}Abstract never gives a stored key back, so an update makes a new signing key. The user needs a free slot: OCI allows three.{OFF}")
         break
@@ -447,6 +457,13 @@ def logs_side(v, tenancy, seen):
         v["stream_busy_logs"] = yes("Send flow logs and firewall traffic through a stream", False, "stream_busy_logs")
         if v["stream_busy_logs"]:
             v["other_log_groups_csv"] = ask("Names of your other log groups Abstract should keep reading, comma-separated (Enter for none)", WAS.get("other_log_groups_csv", ""))
+            if connect.pulls_streamed(KEPT):
+                print(f"  {BOLD}The configuration in Abstract that you leave as it is pulls every log group, so streamed logs would arrive twice.{OFF}")
+                if yes("Overwrite its settings with your answers after all (no: keep pulling, without a stream)"):
+                    v["when_configuration_exists"] = "update"
+                else:
+                    v["stream_busy_logs"] = False
+                    v.pop("other_log_groups_csv")
 
 
 def sources_side(v, seen):
@@ -464,6 +481,8 @@ def sources_side(v, seen):
     v["collect_vulnerability_scanning"] = yes(f"Vulnerability Scanning ({n.get('VssHostScanTarget', 0)} host scan targets in this region)", key="collect_vulnerability_scanning")
     if v["collect_vulnerability_scanning"] and (not n.get("VssHostScanTarget") or WAS.get("scan_hosts")):
         v["scan_hosts"] = yes("Create a daily host scan for one compartment (keep yes if this stack made it)" if WAS.get("scan_hosts") else "Create a daily host scan for one compartment", False, "scan_hosts")
+    if not v["collect_vulnerability_scanning"]:
+        v["scan_hosts"] = False
     v["data_safe"] = "auto" if yes(f"Data Safe, when it is enabled ({n.get('DataSafeTargetDatabase', 0)} registered databases in this region)", WAS.get("data_safe") != "off") else "off"
     v["collect_bastion"] = yes(f"Bastion sessions ({n.get('Bastion', 0)} bastions in this region)", key="collect_bastion")
     v["backfill_hours"] = int(ask("Hours to read back on the first run, 1 to 48", str(WAS.get("backfill_hours", 24)), lambda x: None if x.isdigit() and 1 <= int(x) <= 48 else "1 to 48."))
@@ -497,12 +516,13 @@ def oci_side(v, tenancy, seen):
         v["compartment_ocid"] = pick("Compartment for the log groups", paths(tenancy, seen["compartments"]), key="compartment_ocid")
     names = {(r["resource-type"], r["display-name"]) for r in seen["names"] or []} - OURS
     users = {r["display-name"]: r["identifier"] for r in seen["names"] or [] if r["resource-type"] == "User"}
-    for k in ("identity", "existing_user_ocid", "identity_domain_name", "create_policies", "api_public_key_pem"):
+    for k in ("identity", "existing_user_ocid", "identity_domain_name", "create_policies", "create_compartment_policies", "api_public_key_pem"):
         v.pop(k, None)
     connected = v.get("abstract_setup") == "connected"
-    if any(k == "Group" for k, _ in OURS):
+    made = {k for k, _ in OURS} & {"Group", "User"}
+    if made == {"Group", "User"}:
         v.update(identity="create", group_name=WAS["group_name"], user_name=WAS["user_name"], user_email=WAS.get("user_email", ""))
-        if WAS.get("api_public_key_pem") and v.get("abstract_setup") == "manual":
+        if WAS.get("api_public_key_pem"):  # whoever does the Abstract side now: Abstract may be using this key
             v["api_public_key_pem"] = WAS["api_public_key_pem"]
         print(f"  This stack made group {v['group_name']} and user {v['user_name']}. It keeps them.")
     else:
@@ -510,7 +530,9 @@ def oci_side(v, tenancy, seen):
         if taken:
             print("  Already in the tenancy, and not made by this stack: " + ", ".join(f"{k.lower()} {n}" for k, n in taken))
         there = {("Group", "AbstractSecurity"), ("User", "abstract-security")} & names
-        how = "existing" if connected else pick("The read-only group and user", [
+        if made:
+            print(f"  An earlier run stopped after it made the {made.copy().pop().lower()}. This run makes the rest.")
+        how = "create" if made else "existing" if connected else pick("The read-only group and user", [
             ("create", "Create new ones" + (", with other names" if there else " (recommended)")),
             ("existing", "Use ones that exist, as they are. The stack does not manage them"),
             *([("adopt", "Take over the ones that exist: this stack manages them from now on, for example when its state was lost")] if there else [])],
@@ -518,7 +540,7 @@ def oci_side(v, tenancy, seen):
         free = lambda kind: lambda x: f"{kind} {x} exists already." if (kind, x) in names else None if re.fullmatch(r"[\w.@+-]{1,100}", x) else "Use letters, digits, - _ . only."  # noqa: E731
         mail = lambda x: None if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", x) else "An address no other OCI user has."  # noqa: E731
         if how == "create":
-            v["group_name"] = ask("Group name", "AbstractSecurity" if ("Group", "AbstractSecurity") not in names else "", free("Group"))
+            v["group_name"] = ask("Group name", WAS["group_name"] if "Group" in made else "AbstractSecurity" if ("Group", "AbstractSecurity") not in names else "", free("Group"))
             v["user_name"] = ask("User name", "abstract-security" if ("User", "abstract-security") not in names else "", free("User"))
         if how == "adopt":
             take_over.agreed = True
@@ -534,6 +556,10 @@ def oci_side(v, tenancy, seen):
                 v["existing_user_ocid"] = ask("OCID of the user", WAS.get("existing_user_ocid") or users.get("abstract-security", ""), lambda x: None if x.startswith("ocid1.user.") else "It starts with ocid1.user.")
             v["group_name"] = ask("Name of its group", WAS.get("group_name", "AbstractSecurity"))
             v["identity_domain_name"] = ask("Identity domain of the group (Enter for Default)", WAS.get("identity_domain_name", ""))
+            if v.get("stream_busy_logs") or v.get("scan_hosts"):
+                here = {r["display-name"] for r in seen["names"] or [] if r["resource-type"] == "Policy" and r["compartment-id"] == v["compartment_ocid"]} - {n for _, n in OURS}
+                v["create_compartment_policies"] = yes("Create the policies for streaming and the host scan (no when another region's stack made them in this compartment)",
+                                                       not here & {"AbstractSecurityStreaming", "AbstractSecurityScanning"}, "create_compartment_policies")
             v["create_policies"] = yes("Create the read-only policies (no when the group has them already)", not connected, "create_policies")
             if not v["create_policies"]:
                 return
@@ -655,6 +681,16 @@ def handover(tf, env=None):
     print(f"\n{p.stdout}\n\n  Saved in {path}")
 
 
+def wait_for(cmd, **kw):
+    """Run Terraform to its end. Ctrl+C reaches it as well: it then stops by itself and saves its state, so it is never killed."""
+    p = subprocess.Popen(cmd, cwd=HERE, **kw)
+    while True:
+        try:
+            return p.wait()
+        except KeyboardInterrupt:
+            print("\n  Stopping. Terraform finishes the step it is in and saves its state ...", flush=True)
+
+
 def find_terraform():
     tf = shutil.which("terraform") or shutil.which("tofu")
     if not tf:
@@ -675,7 +711,7 @@ def terraform(key, plan_only, auth, oci, home):
     try:
         for _ in range(5):  # a log is found only after its log group was taken over, so look again after each plan
             print("  Terraform is reading the tenancy, usually under a minute ...", flush=True)
-            if subprocess.run([tf, "plan", "-input=false", f"-out={plan}"], cwd=HERE, env=env, stdout=subprocess.DEVNULL).returncode:
+            if wait_for([tf, "plan", "-input=false", f"-out={plan}"], env=env, stdout=subprocess.DEVNULL):
                 raise Stop("The plan failed. Nothing was created.")
             p = subprocess.run([tf, "show", "-json", str(plan)], cwd=HERE, env=env, capture_output=True, text=True)
             if p.returncode:
@@ -702,8 +738,9 @@ def terraform(key, plan_only, auth, oci, home):
         if input("  Type yes to do all of it: ").strip() != "yes":
             print("  Stopped. Nothing was created.")
             return
-        if subprocess.run([tf, "apply", "-input=false", str(plan)], cwd=HERE, env=env).returncode:
-            raise Stop("The apply stopped. The reason is above. Fix it and run setup.py again: what exists is kept.")
+        if wait_for([tf, "apply", "-input=false", str(plan)], env=env):
+            raise Stop("The apply stopped. The reason is above. Fix it and run setup.py again: what exists is kept."
+                       + (" If you stopped it after 'Public key added to the OCI user' and before 'Created in Abstract' or 'Updated in Abstract', delete that API key from the user in the OCI Console." if key else ""))
         forget_take_over()
         handover(tf, env)
         print(f"  Keep {HERE / 'terraform.tfstate'}: Terraform needs it to change, add to or remove this later.")
@@ -756,7 +793,7 @@ def resource_manager(oci, v, tenancy, seen, stack):
                 oci("resource-manager", "stack", "update", "--stack-id", stack, *files, "--force")
             else:
                 stack = oci("resource-manager", "stack", "create", "--compartment-id", inside, *files, "--display-name", STACK_NAME, "--terraform-version", "1.5.x")["id"]
-                (HERE / STACK_NOTE).write_text(stack + "\n")
+                (HERE / STACK_NOTE).write_text(f"{stack} {oci.region}\n")
         job = oci("resource-manager", "job", "create-plan-job", "--stack-id", stack)["id"]
         print("  Planning, usually one to two minutes ...")
         state, end = "ACCEPTED", time.time() + 900

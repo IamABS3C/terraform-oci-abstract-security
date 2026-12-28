@@ -78,7 +78,7 @@ variables:
   configuration_layout:
     type: enum
     title: "Configurations to create"
-    description: "<strong>single</strong>: one configuration for every source. <strong>service_logs_apart</strong>: service logs get their own, so they can be routed or paused alone. <strong>by_source</strong>: one per source. All share one signing key. Changing it later adds configurations and removes none."
+    description: "<strong>single</strong>: one configuration for every source. <strong>service_logs_apart</strong>: service logs get their own, so they can be routed or paused alone. <strong>by_source</strong>: one per source. All share one signing key. To change it later, switch the old configurations off in Abstract first, or the apply stops."
     enum: ["single", "service_logs_apart", "by_source"]
     default: "single"
   abstract_api_url:

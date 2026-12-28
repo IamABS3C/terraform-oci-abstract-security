@@ -11,8 +11,8 @@ The same templates, run wherever your team works. If you have no preference, use
 | [Resource Manager from your Git repository](#resource-manager-from-your-git-repository) | Fork, connect, plan | Oracle | Merge into your fork |
 | [Private template](#private-template) | Save the zip once; colleagues pick it from a list | Oracle | Upload a new template |
 
-Every way needs the integration **Oracle Cloud Infrastructure Security Logs** in your Abstract account. The quick start and connect
-templates also need an Abstract API key: make one that expires in a day and delete it afterwards.
+Every way needs the integration **Oracle Cloud Infrastructure Security Logs** in your Abstract account. The connect template, and the
+quick start with `automatic`, also need an Abstract API key: make one that expires in a day and delete it afterwards.
 
 ## Cloud Shell and Code Editor
 
@@ -27,7 +27,8 @@ cd terraform-oci-abstract-security
 python3 setup.py
 ```
 
-`setup.py` counts what your tenancy has, explains each choice and suggests an answer. It only reads until you type `yes`. Run it again to
+`setup.py` counts what your tenancy has, explains each choice and suggests an answer. It only reads until you type `yes`; if you choose
+Resource Manager, a yes makes the stack and its plan, and you apply in the Console. Run it again to
 [change or add something](QUICKSTART.md#change-it-add-to-it-or-use-it-again).
 
 | Option | Does |
@@ -54,7 +55,7 @@ My configuration, .Zip file. `SHA256SUMS` in the release lets you check it.
 
 ## OCI CLI
 
-`python3 setup.py --stack` writes these commands for you. By hand, put the form's values in a JSON file, all as text:
+`python3 setup.py --stack` makes or changes the stack and plans it for you. By hand, put the form's values in a JSON file, all as text:
 
 ```json
 {
@@ -84,7 +85,7 @@ variables stay.
 
 ```hcl
 module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.0.0"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.1.3"
 
   abstract_account_id = "<Abstract account ID>"
   tenancy_ocid        = var.tenancy_ocid
@@ -96,7 +97,7 @@ module "abstract" {
 ```
 
 Set `ABSTRACT_API_KEY` in the environment of the run. One template alone: add its folder, for example
-`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.0.0`.
+`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.1.3`.
 
 | Module | Folder | For |
 |---|---|---|

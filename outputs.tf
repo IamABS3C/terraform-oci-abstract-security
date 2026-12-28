@@ -1,3 +1,11 @@
+# A warning, not a stop: a tenancy can be set to allow users without an address.
+check "user_email" {
+  assert {
+    condition     = var.identity != "create" || var.user_email != ""
+    error_message = "No user_email for the new user. Most tenancies refuse a user without one, and the apply then stops after it made the group."
+  }
+}
+
 output "configurations" {
   description = "Configurations in Abstract: created by this run, or to be created by hand with abstract_setup = manual."
   value       = local.connected ? [] : module.connect.configurations
@@ -14,8 +22,8 @@ output "configurations" {
     error_message = "create_policies = false needs identity = existing: a new group has no access without its policies."
   }
   precondition {
-    condition     = var.api_public_key_pem == "" || (var.abstract_setup == "manual" && var.identity == "create")
-    error_message = "api_public_key_pem is used only with abstract_setup = manual and identity = create. For an existing user, add the key in the OCI Console."
+    condition     = var.api_public_key_pem == "" || var.identity == "create"
+    error_message = "api_public_key_pem is used only with identity = create. For an existing user, add the key in the OCI Console."
   }
   precondition {
     condition     = !var.create_alarms || var.alert_emails_csv != ""

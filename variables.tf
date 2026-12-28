@@ -373,8 +373,14 @@ variable "create_policies" {
   default     = true
 }
 
+variable "create_compartment_policies" {
+  description = "Create the policies for streaming and for the host scan (AbstractSecurityStreaming and AbstractSecurityScanning) when those are on. Set false in the stack of a second region that uses the same compartments: the first stack made them, and a policy name is unique in its compartment."
+  type        = bool
+  default     = true
+}
+
 variable "api_public_key_pem" {
-  description = "With abstract_setup = manual and identity = create: the PUBLIC half of a signing key you made (BEGIN PUBLIC KEY), added to the new user so the handover sheet shows its fingerprint. Empty = add a key in the OCI Console later. Never put the private key here."
+  description = "With identity = create, for abstract_setup = manual: the PUBLIC half of a signing key you made (BEGIN PUBLIC KEY), added to the new user so the handover sheet shows its fingerprint. Empty = add a key in the OCI Console later. Once Abstract uses the key, leave it here: emptying this deletes the key in OCI. Never put the private key here."
   type        = string
   default     = ""
   validation {

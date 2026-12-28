@@ -43,6 +43,13 @@ variables {
   region              = "us-phoenix-1"
   compartment_ocid    = "ocid1.compartment.oc1..example"
   abstract_account_id = "example"
+  user_email          = "security-logs@example.com"
+}
+
+run "a_new_user_without_an_address_is_warned_about" {
+  command = plan
+  variables { user_email = "" }
+  expect_failures = [check.user_email]
 }
 
 run "defaults_need_nothing_enabled_in_oci" {
@@ -222,6 +229,34 @@ run "a_second_region_adds_nothing_to_abstract" {
   assert {
     condition     = length(output.configurations) == 0 && length(output.abstract_form) == 0 && strcontains(output.handover, "already connected")
     error_message = "connected must not name or make a configuration."
+  }
+}
+
+run "a_second_region_with_a_stream_names_it" {
+  command = plan
+  variables {
+    abstract_setup      = "connected"
+    abstract_account_id = ""
+    identity            = "existing"
+    create_policies     = false
+    stream_busy_logs    = true
+  }
+  assert {
+    condition     = strcontains(output.handover, "has to be added by hand") && strcontains(output.next_steps, "ocid1.stream.oc1..example") && !strcontains(output.handover, "nothing to do")
+    error_message = "connected with a stream leaves something to do in Abstract."
+  }
+}
+
+run "a_public_key_in_use_is_not_refused_later" {
+  command = plan
+  variables {
+    abstract_setup      = "connected"
+    abstract_account_id = ""
+    api_public_key_pem  = "-----BEGIN PUBLIC KEY-----"
+  }
+  assert {
+    condition     = length(output.configurations) == 0
+    error_message = "A stack that was manual may go on as connected with its key."
   }
 }
 

@@ -29,7 +29,7 @@ locals {
   pulled_groups = var.stream_busy_logs ? join(", ", compact(concat(split(",", module.tenancy.service_log_groups), split(",", var.other_log_groups_csv)))) : ""
 
   key_text = (
-    !local.manual ? "Made during the apply and sent once to Abstract. The apply log shows its fingerprint. Nobody has a copy" :
+    !local.manual ? "Made during the apply and sent only to Abstract. The apply log shows its fingerprint. Nobody has a copy" :
     var.identity == "create" && var.api_public_key_pem != "" ? "The private file that belongs to the public key you gave this stack" :
     "The .pem file you download when you add the API key (see To do)"
   )
@@ -72,6 +72,12 @@ locals {
     bulk-waf = "waf", bulk-nfw = "network_firewall", bulk-apigw = "api_gateway", bulk-fn = "functions", bulk-dns = "dns_queries",
   bulk-oke = "kubernetes_api", bulk-vpn = "vpn" } : contains(local.kinds, kind) ? prefix : ""])
 
+  # connected with a stream: this run makes nothing in Abstract, so somebody has to add the stream there.
+  add_stream = local.connected && var.stream_busy_logs ? [
+    "In Abstract, open the configuration that reads your streams, or create one with no source ticked. In Stream OCIDs add, after a comma: ${coalesce(module.tenancy.stream_ocids, "(known after the apply)")}",
+    "In the configuration that collects Service logs, Service log groups must not be empty and must not name abstract-security-stream, or every streamed event arrives twice. Groups of this run to list there: ${local.pulled_groups}",
+  ] : []
+
   steps_after = compact([
     local.connected ? "" : "In Abstract, open Pipelines and join each new source to your destinations.",
     "Allow 15 to 30 minutes, then search: events | where vendor == \"Oracle\"",
@@ -79,7 +85,7 @@ locals {
     var.cloud_guard == "auto" && !local.cloud_guard_found ? "Cloud Guard is not enabled, so it is not collected. Enable it in OCI, then tick it in the Abstract configuration." : "",
     length(module.tenancy.service_logs_enabled) + length(module.tenancy.service_logs_skipped) == 0 ? "No service log was switched on. Edit the stack, choose log_coverage, and apply again to add them." : "Apply the stack again after you add networks, buckets or other resources: new ones are not logged by themselves.",
     anytrue([for v in values(module.tenancy.service_logs_skipped) : strcontains(v, "(switched off)")]) ? "Some resources have a log that somebody switched off. Enable it in OCI Logging: see the output service_logs_skipped." : "",
-    length(data.oci_identity_region_subscriptions.this.region_subscriptions) > 1 ? "Service logs in your other regions need one more run each, with abstract_setup = connected, identity = existing and create_policies = false. See the output other_regions." : "",
+    length(data.oci_identity_region_subscriptions.this.region_subscriptions) > 1 ? "Service logs in your other regions need one more run each, with abstract_setup = connected, identity = existing and create_policies = false (with streaming or a host scan in the same compartments, create_compartment_policies = false too). See the output other_regions." : "",
     var.abstract_setup == "automatic" ? "Delete the Abstract API key you made for this run, and the Vault secret that held it. Make a new one when you want to update the configuration from here." : "",
   ])
   key_steps = [
@@ -91,14 +97,15 @@ locals {
       "In Abstract open Connectors, Available, search Oracle and open the card Oracle Cloud Infrastructure Security Logs marked Global.",
       "Create one configuration for each block in part 1, copying the values field by field. A new key can be refused for some minutes: wait and validate again.",
     ] : [],
+    local.add_stream,
     local.steps_after,
   )
 
   rule = "------------------------------------------------------------"
   handover = join("\n", concat(
     ["ABSTRACT SECURITY FOR ORACLE CLOUD INFRASTRUCTURE", "Handover sheet. It holds no key, but it names accounts and compartments: share it like any internal record.", ""],
-    [local.rule, local.connected ? "1. IN ABSTRACT: nothing to do, the tenancy is already connected" : local.manual ? "1. IN ABSTRACT: copy these values into the form" : "1. IN ABSTRACT: made by this run, for your records", local.rule],
-    local.connected ? [""] : flatten([for i, f in local.abstract_form : concat(
+    [local.rule, local.connected ? length(local.add_stream) > 0 ? "1. IN ABSTRACT: already connected, but the stream has to be added by hand" : "1. IN ABSTRACT: nothing to do, the tenancy is already connected" : local.manual ? "1. IN ABSTRACT: copy these values into the form" : "1. IN ABSTRACT: made by this run, for your records", local.rule],
+    local.connected ? concat(local.add_stream, [""]) : flatten([for i, f in local.abstract_form : concat(
     ["Configuration ${i + 1} of ${length(local.abstract_form)}"], [for k in local.form_order : "  ${k}: ${f[k]}"], [""])]),
     !local.connected && !local.manual && var.when_configuration_exists == "keep" ? ["A configuration that already existed was left as it was: the apply log lists what differs from the values above.", ""] : [],
     [local.rule, "2. ACCESS IN OCI: policies, word for word", local.rule],

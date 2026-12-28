@@ -90,7 +90,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-quickstart-security-logs-tenancy
 
-[Template page](../README.md). 60 options.
+[Template page](../README.md). 61 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
@@ -148,7 +148,8 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `group_name` | `"AbstractSecurity"` | 7. Access: the read-only identity Abstract uses | Name of the group. With identity = create it must not exist yet. |
 | `user_name` | `"abstract-security"` | 7. Access: the read-only identity Abstract uses | Name of the new user. It must not exist yet. |
 | `create_policies` | `true` | 7. Access: the read-only identity Abstract uses | Create the read-only policies. Set false only with identity = existing, when the group already has them, for example in the stack of a second region. |
-| `api_public_key_pem` | `""` | 7. Access: the read-only identity Abstract uses | With abstract_setup = manual and identity = create: the PUBLIC half of a signing key you made (BEGIN PUBLIC KEY), added to the new user so the handover sheet shows its fingerprint. Empty = add a key in the OCI Console later. Never put the private key here. |
+| `create_compartment_policies` | `true` | 7. Access: the read-only identity Abstract uses | Create the policies for streaming and for the host scan (AbstractSecurityStreaming and AbstractSecurityScanning) when those are on. Set false in the stack of a second region that uses the same compartments: the first stack made them, and a policy name is unique in its compartment. |
+| `api_public_key_pem` | `""` | 7. Access: the read-only identity Abstract uses | With identity = create, for abstract_setup = manual: the PUBLIC half of a signing key you made (BEGIN PUBLIC KEY), added to the new user so the handover sheet shows its fingerprint. Empty = add a key in the OCI Console later. Once Abstract uses the key, leave it here: emptying this deletes the key in OCI. Never put the private key here. |
 | `policy_layout` | `"single"` | 7. Access: the read-only identity Abstract uses | single = one policy, AbstractSecurityPolicy. by_source = one policy per source, with the same access. |
 | `log_group_layout` | `"single"` | 3. Service logs to switch on (OCI writes none of these until somebody enables them) | single = one log group, abstract-security. by_service = one per kind of log, so access and retention can be managed separately. |
 | `freeform_tags` | `{}` | CLI only, or filled in for you | Extra freeform tags for every resource. |

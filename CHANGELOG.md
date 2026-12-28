@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.3
+
+Fixes from a full review. A stack made with 1.1.1 or 1.1.2 needs only the new zip.
+
+- **Streaming added later no longer collects twice.** When the configuration in Abstract is left as it is and would pull the streamed logs as
+  well, the run stops before it changes anything in Abstract, and says to choose `update`.
+- **The public key you gave with `manual` stays** when the stack goes on as `connected` or `automatic`. Before, the next apply deleted it in OCI
+  while Abstract still used it.
+- Changing from one configuration to several, or back, stops while the old ones still collect the same sources.
+- The signing key is made in memory and never written to a file. After an apply that was interrupted, an unused public key can stay on the user:
+  the log names its fingerprint, for you to delete.
+- A plan without an email for the new user warns: most tenancies refuse such a user.
+- `connected` with streaming: the handover sheet gives the stream's OCID and what to add in Abstract.
+- New `create_compartment_policies`, for a second region that streams or scans in the first region's compartments.
+- `setup.py`: Ctrl+C lets Terraform finish and save its state. A run that stopped between the group and the user can go on. It never makes a second
+  stack because Cloud Shell opened in another region. No to Vulnerability Scanning also takes the host scan out.
+- Corrected: what happens when you log less than before, where to find the account ID and API key, the module version in the examples, and the
+  policies made for Oracle's own services.
+
 ## 1.1.2
 
 Wording only. A stack made with 1.1.1 needs no change.

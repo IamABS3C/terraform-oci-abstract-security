@@ -8,11 +8,13 @@ import json
 import os
 import pathlib
 import re
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "abstract_connect.py"
@@ -23,6 +25,7 @@ d = pathlib.Path(os.environ["FAKE_DIR"]); a = sys.argv[1:]
 with open(d / "oci.log", "a") as f: f.write(json.dumps(a) + "\\n")
 if "list" in a: print(json.dumps({{"data": [{{}}] * int(os.environ.get("FAKE_KEYS", "0"))}}))
 elif "upload" in a:
+    (d / "files.log").write_text("".join(f.read_text() for f in pathlib.Path(a[a.index("--key-file") + 1]).parent.iterdir()))
     (d / "public.pem").write_text(pathlib.Path(a[a.index("--key-file") + 1]).read_text()); print('{{"data": {{"fingerprint": "aa:bb"}}}}')
 elif "secret-bundle" in a: print(json.dumps({{"data": {{"secret-bundle-content": {{"content": "{secret}"}}}}}}))
 """
@@ -189,6 +192,63 @@ class Connect(unittest.TestCase):
                 self.assertEqual((self.posts("/v2/configurations/"), self.oci("delete")), ([], []))
                 self.assertIn("Updated in Abstract", out)
                 self.assertIn("old:key", out)
+
+    def test_a_configuration_left_alone_never_collects_twice_with_a_new_one(self):
+        for case, args, words in (
+                ({}, ("--stream-ocids", "s1", "--service-log-groups", "abstract-security"), "the streamed logs"),
+                ({"service_log_groups": "abstract-security, Abstract-Security-Stream"}, ("--stream-ocids", "s1", "--service-log-groups", "abstract-security"), "the streamed logs"),
+                ({"streams": ["audit"], "stream_ocids": "s1"}, ("--stream-ocids", "s1", "--service-log-groups", "abstract-security"), "the streamed logs"),
+                ({}, ("--layout", "service_logs_apart"), "Service logs")):
+            with self.subTest(case=case, args=args):
+                self.existing, self.seen = [], []
+                self.have(**case)
+                out = self.go(*args, code=1)
+                self.assertIn(words, out)
+                self.assertIn("arrive twice", out)
+                self.assertEqual((self.oci("upload"), [f for *_, f in self.seen if f]), ([], []))
+
+    def test_another_layout_does_not_leave_the_old_configurations_collecting(self):
+        for mode in ("keep", "update"):
+            for old, sources, layout in (("N", ["audit", "service_logs"], "by_source"), ("N - Service logs", ["service_logs"], "single")):
+                with self.subTest(mode=mode, old=old):
+                    self.existing, self.seen = [], []
+                    self.have(name=old, streams=sources)
+                    out = self.go("--name", "N", "--layout", layout, "--when-exists", mode, code=1)
+                    self.assertIn("another layout", out)
+                    self.assertNotIn("Choose update", out)
+                    self.assertEqual((self.oci("upload"), [f for *_, f in self.seen if f]), ([], []))
+        self.existing, self.seen = [], []
+        self.have(name="N", active=False)  # switched off: it collects nothing
+        self.go("--name", "N", "--layout", "by_source")
+        self.assertEqual(len(self.posts("/v2/configurations/")), 3)
+
+    def test_a_configuration_that_names_its_groups_gets_a_stream_beside_it(self):
+        self.have(service_log_groups="abstract-security")
+        self.go("--stream-ocids", "s1", "--service-log-groups", "abstract-security")
+        self.assertEqual(len(self.posts("/v2/configurations/")), 1)
+
+    def test_the_private_key_is_never_a_file(self):
+        self.go()
+        self.assertIn("BEGIN PUBLIC KEY", (self.dir / "files.log").read_text())
+        self.assertNotIn("PRIVATE", (self.dir / "files.log").read_text())
+
+    def test_a_signal_takes_the_unused_key_off_the_user(self):
+        for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            with self.subTest(sig=sig):
+                (self.dir / "oci.log").unlink(missing_ok=True)
+                self.validate = [(200, {"success": False, "message": "not yet"})]
+                env = {**os.environ, "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}", "FAKE_DIR": str(self.dir), "TMPDIR": str(self.dir / "work"), "ABSTRACT_API_KEY": KEY}
+                p = subprocess.Popen([sys.executable, str(SCRIPT), "--api-url", f"http://127.0.0.1:{self.server.server_port}", "--vendor-account-id", "acct", "--tenancy-ocid", "t",
+                                      "--user-ocid", "u", "--home-region", "us-ashburn-1", "--retry-seconds", "0.2", "--wait-seconds", "30"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+                end = time.time() + 20
+                while not self.posts("/v2/configurations/validate") and time.time() < end:
+                    time.sleep(0.05)
+                p.send_signal(sig)
+                out = p.communicate(timeout=20)[0]
+                self.assertEqual(p.returncode, 1, out)
+                self.assertNotIn("Traceback", out)
+                self.assertEqual((len(self.oci("delete")), list((self.dir / "work").iterdir())), (1, []))
+                self.seen.clear()
 
     def test_another_tenancy_or_integration_is_never_overwritten(self):
         for case, words in (({"tenancy_ocid": "other"}, "another tenancy"), ({"integration": "default.aws.1_0_0"}, "another integration")):

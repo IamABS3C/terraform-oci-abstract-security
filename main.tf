@@ -12,6 +12,8 @@ module "tenancy" {
   compartment_ocid    = var.compartment_ocid
   freeform_tags       = var.freeform_tags
 
+  create_compartment_policies = var.create_compartment_policies
+
   create_iam           = var.identity == "create" || var.create_policies
   create_group         = var.identity == "create"
   create_user          = var.identity == "create"
@@ -20,7 +22,8 @@ module "tenancy" {
   user_email           = var.user_email
   identity_domain_name = var.identity == "create" ? "" : var.identity_domain_name
   policy_layout        = var.policy_layout
-  api_public_key_pem   = var.abstract_setup == "manual" && var.identity == "create" ? var.api_public_key_pem : ""
+  # Whoever does the Abstract side now: a key that was given once is in use, and dropping it here would delete it in OCI.
+  api_public_key_pem = var.identity == "create" ? var.api_public_key_pem : ""
 
   log_group_layout                = var.log_group_layout
   log_retention_days              = var.log_retention_days

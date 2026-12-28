@@ -14,7 +14,8 @@ service logs it finds missing, and creates the configuration in Abstract.
 
 ## Quick start
 
-**Guided, in OCI Cloud Shell.** It counts what your tenancy has, explains each choice, and creates nothing until you type `yes`.
+**Guided, in OCI Cloud Shell.** It counts what your tenancy has, explains each choice, and creates nothing until you type `yes`. If you let Resource Manager run it,
+it makes the stack and its plan, and you apply in the Console.
 
 ```bash
 git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
@@ -47,7 +48,8 @@ Both are described step by step in [docs/QUICKSTART.md](docs/QUICKSTART.md), wit
 | [Shared stream, hub](modules/shared-stream-hub/) | One stream for the busy logs of several tenancies | In the hub tenancy | [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-source-shared-stream-hub.zip) |
 | [Shared stream, spoke](modules/shared-stream-spoke/) | Sends a tenancy's busy logs to the hub | In each source tenancy | [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-source-shared-stream-spoke.zip) |
 
-For **another region**, use Tenancy with "Create the group, user and policies" and "Create the compartment policies" unticked. A CLI, module, Git and
+For **another region**, use Tenancy with **Create group, user and root policies** unticked, and **Create the compartment-wide streaming and scanning policies** too when it shares
+the first region's compartments. A CLI, module, Git and
 private-template route for each: [docs/WAYS-TO-DEPLOY.md](docs/WAYS-TO-DEPLOY.md).
 
 ## What is collected
@@ -66,8 +68,8 @@ Links to Oracle's page for each source: [docs/SOURCES.md](docs/SOURCES.md).
 
 ## Access and keys
 
-Abstract gets one OCI user with nine statements, all `read` or `inspect`. Streaming adds one. The OCI private key is made during the run, sent once to
-Abstract, and never kept in Terraform. [Every permission, and why](docs/SECURITY-AND-ACCESS.md).
+Abstract gets one OCI user with nine statements, all `read` or `inspect`. Streaming adds one. The OCI private key is made during the run, sent only to
+Abstract, and never kept in Terraform or in a file. [Every permission, and why](docs/SECURITY-AND-ACCESS.md).
 
 ## What has been tested
 

@@ -3,11 +3,13 @@ import json
 import os
 import pathlib
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import zipfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -33,7 +35,7 @@ if a.startswith("cloud-guard"):
         sys.stderr.write('ServiceError: {"message": "Not authorized"}'); sys.exit(1)
     out({"status": os.environ.get("GUARD", "ENABLED")})
 if "Group, User, Policy" in a:
-    out({"items": [res("Group", T, "AbstractSecurity"), res("User", T, "abstract-security", "ocid1.user.oc1..u")] if os.environ.get("TAKEN") else []})
+    out({"items": [res("Group", T, "AbstractSecurity"), res("User", T, "abstract-security", "ocid1.user.oc1..u"), res("Policy", T, "AbstractSecurityStreaming")] if os.environ.get("TAKEN") else []})
 if "OrmStack" in a:
     out({"items": [{**res("OrmStack", "c1", "Abstract Security quick start", "ocid1.ormstack.oc1..old"), "lifecycle-state": "ACTIVE"}] if os.environ.get("OLDSTACK") else []})
 if a.startswith("resource-manager job list"): out([{"operation": "APPLY", "lifecycle-state": "SUCCEEDED"}] if os.environ.get("STATE") else [])
@@ -41,12 +43,14 @@ if a.startswith("resource-manager stack get-stack-tf-state"):
     if os.environ["STATE"] == "refused": sys.exit(1)
     print(os.environ["STATE"]); sys.exit(0)
 if a.startswith("resource-manager stack get "):
+    if os.environ.get("NOSTACK"): sys.exit(1)
     out({"variables": {"log_coverage": "tenancy", "group_name": "AbstractSecurity", "create_alarms": "true", "alert_emails_csv": "soc@example.com", "backfill_hours": "12", "region": "us-ashburn-1", "compartment_ocid": "c2"}})
 if a.startswith("resource-manager job get-job-tf-plan"): print(os.environ.get("PLAN", "{}")); sys.exit(0)
 if a.startswith("iam group list"): out([{"id": "ocid1.group.oc1..g", "name": "AbstractSecurity", "lifecycle-state": "ACTIVE", "freeform-tags": {}}])
 if "VaultSecret" in a: out({"items": [res("VaultSecret", "c1", "abstract-key", "ocid1.vaultsecret.oc1..k")]})
 if "structured-search" in a:
     if os.environ.get("NOSEARCH"): sys.exit(1)
+    if os.environ.get("ONLYVCN"): out({"items": [res("Vcn", "c2")]})
     if "--page" in a: out({"items": [res("Bucket", "c2")]})
     out({"items": [res("Vcn", "c2"), res("Bucket", T), {**res("Bucket", "c1"), "lifecycle-state": "DELETED"}]}, **{"opc-next-page": "p2"})
 if a.startswith("resource-manager stack create") or a.startswith("resource-manager stack update"):
@@ -254,6 +258,66 @@ esac
         self.assertEqual(set(first) - set(self.read()), set())
         self.assertTrue((self.vars.parent / "terraform.tfvars.before").exists())
 
+    def test_a_public_key_that_is_in_use_stays_when_the_abstract_side_changes(self):
+        self.run_it(self.DEFAULTS)
+        with open(self.vars, "a") as f:
+            f.write('api_public_key_pem = "-----BEGIN PUBLIC KEY-----"\n')
+        (self.vars.parent / "terraform.tfstate").write_text(self.STATE)
+        for who in ("1", "2", "3"):
+            p = self.run_it(["", who, *[""] * 30], TAKEN="1")
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            self.assertIn("BEGIN PUBLIC KEY", self.read().get("api_public_key_pem", "gone"))
+
+    def test_a_run_that_stopped_after_the_group_asks_for_the_user_again(self):
+        self.run_it(self.DEFAULTS)
+        self.vars.write_text("".join(x for x in self.vars.read_text().splitlines(True) if not x.startswith(("user_name", "user_email"))))
+        state = json.loads(self.STATE)
+        state["resources"].pop()
+        (self.vars.parent / "terraform.tfstate").write_text(json.dumps(state))
+        p = self.run_it(["", *[""] * 16, "", "", "new@example.com", "", ""])
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual((self.read().get("identity", '"create"'), self.read()["user_name"], self.read()["user_email"]), ('"create"', '"abstract-security"', '"new@example.com"'))
+
+    def test_no_to_scanning_takes_the_host_scan_out(self):
+        self.run_it(self.DEFAULTS)
+        with open(self.vars, "a") as f:
+            f.write("scan_hosts = true\n")
+        p = self.run_it(["", *[""] * 9, "n", *[""] * 20])
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual((self.read()["collect_vulnerability_scanning"], self.read()["scan_hosts"]), ("false", "false"))
+
+    def test_a_stack_in_another_region_is_not_doubled(self):
+        note = self.vars.parent / ".abstract-stack"
+        for text, env, words in (("ocid1.ormstack.oc1..old us-phoenix-1\n", {}, "--region us-phoenix-1"), ("ocid1.ormstack.oc1..old\n", {"NOSTACK": "1"}, "cannot be read in us-ashburn-1")):
+            with self.subTest(text=text):
+                note.write_text(text)
+                p = self.run_it([""] * 40, args=("--stack",), **env)
+                self.assertEqual(p.returncode, 1)
+                self.assertIn(words, p.stdout)
+                self.assertNotIn("stack create", (self.dir / "calls").read_text() if (self.dir / "calls").exists() else "")
+
+    def test_ctrl_c_lets_terraform_finish(self):
+        """Terraform stops by itself on Ctrl+C and then saves its state. Killing it would lose what it made."""
+        self.terraform()
+        tf = self.dir / "bin" / "terraform"
+        tf.write_text(tf.read_text().replace("case $1 in\n", f"""case $1 in
+  apply) trap 'sleep 1.5; echo saved > "{self.dir}/state"; exit 1' INT; : > "{self.dir}/applying"; while :; do sleep 0.1; done;;
+""", 1))
+        env = {**os.environ, "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}", "CALLS": str(self.dir / "calls"), "NO_COLOR": "1",
+               "OCI_TENANCY": "ocid1.tenancy.oc1..t", "OCI_REGION": "us-ashburn-1", "ABSTRACT_API_KEY": KEY}
+        p = subprocess.Popen([sys.executable, "setup.py", "--api-url", f"http://127.0.0.1:{self.api.server_port}"], cwd=self.vars.parent, stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env, start_new_session=True,
+                             preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))  # a background shell starts its children deaf to Ctrl+C
+        p.stdin.write("\n".join([*self.DEFAULTS, "1", "yes"]) + "\n")
+        p.stdin.flush()
+        end = time.time() + 30
+        while not (self.dir / "applying").exists() and time.time() < end:
+            time.sleep(0.05)
+        os.killpg(p.pid, signal.SIGINT)
+        out = p.communicate(timeout=30)[0]
+        self.assertTrue((self.dir / "state").exists(), out)
+        self.assertIn("The apply stopped", out)
+
     def test_answers_written_by_hand_survive_a_second_run(self):
         self.run_it(self.DEFAULTS)
         with open(self.vars, "a") as f:
@@ -342,12 +406,30 @@ esac
         v = self.read()
         self.assertEqual((v["identity"], v["create_policies"], v["group_name"]), ('"existing"', "false", '"AbstractSecurity"'))
 
-    def in_abstract(self, tenancy):
+    def test_a_second_region_with_a_stream_leaves_the_policy_of_the_first(self):
+        for taken, made in (("1", "false"), ("", "true")):
+            with self.subTest(taken=taken):
+                self.vars.unlink(missing_ok=True)
+                p = self.run_it(["3", "", "", "", "y", *[""] * 30], key="", TAKEN=taken)
+                self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+                self.assertEqual((self.read()["stream_busy_logs"], self.read()["create_compartment_policies"]), ("true", made))
+
+    def test_a_stream_beside_a_configuration_that_reads_everything(self):
+        self.in_abstract("ocid1.tenancy.oc1..t", ["service_logs"])
+        for answer, want in (("y", ('"update"', "true")), ("n", ('"keep"', "false"))):
+            with self.subTest(answer=answer):
+                self.vars.unlink(missing_ok=True)
+                p = self.run_it(["", "", "", "1", "", "", "", "", "y", "", answer, *[""] * 10, "sec@example.com", "", ""])
+                self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+                self.assertIn("would arrive twice", p.stdout)
+                self.assertEqual((self.read()["when_configuration_exists"], self.read()["stream_busy_logs"]), want)
+
+    def in_abstract(self, tenancy, streams=("audit",)):
         def other(path):
             if path.startswith("/v2/configurations/?"):
                 items = [{"name": "OCI - Pull", "nanoid": "n1"}] if "OCI+-+Pull&" in path else []
                 return 200, {"items": items, "total_count": len(items)}
-            return 200, {"nanoid": "n1", "parameters": {"tenancy_ocid": tenancy, "streams": ["audit"]}}
+            return 200, {"nanoid": "n1", "parameters": {"tenancy_ocid": tenancy, "streams": list(streams)}}
         self.api.other = other
 
     def test_an_existing_configuration_can_be_updated(self):

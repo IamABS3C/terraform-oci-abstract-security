@@ -1,10 +1,10 @@
 # Runs abstract_connect.py once. The script makes an API signing key, adds the public half to the OCI user, creates the
-# configuration in Abstract with the private half, and deletes its copy.
+# configuration in Abstract with the private half, and keeps no copy.
 #
 # Nothing secret is a Terraform value here:
 #   - the Abstract API key comes from the ABSTRACT_API_KEY environment variable on the command line, or from a Vault
 #     secret in Resource Manager. Only the secret's OCID is a variable.
-#   - the private key exists only inside the script's temporary folder.
+#   - the private key exists only in the script's memory.
 #
 # terraform_data keeps only the values in triggers_replace in state. Destroying it changes nothing in Abstract or OCI:
 # see "Remove it" in the README.

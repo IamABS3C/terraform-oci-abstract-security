@@ -237,7 +237,7 @@ variables:
   bulk_log_compartments_csv:
     type: text
     title: "Switch logs on in these compartments (comma-separated compartment OCIDs)"
-    description: "The stack finds the resources in these compartments and switches on the kinds of log ticked below. New resources are added when you apply again. Taking a compartment away later deletes the logs this stack made there. Leave it blank to switch on none."
+    description: "The stack finds the resources in these compartments and switches on the kinds of log ticked below. New resources are added when you apply again. Taking a compartment away later stops the plan until you delete the logs this stack made there, in Logging, Log groups. Leave it blank to switch on none."
     required: false
 
   bulk_vcn_flow_logs:

@@ -9,7 +9,7 @@ troubleshooting: "ALREADY EXISTS: another stack or person made something with th
 stackDescription: "Abstract Security: read-only access, service logs, configurations and alarms for this tenancy. Edit this stack to change or add something."
 logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261228.3"
+version: "20261228.4"
 locale: "en"
 
 variableGroups:
@@ -96,6 +96,7 @@ variableGroups:
       - group_name
       - api_public_key_pem
       - create_policies
+      - create_compartment_policies
       - policy_layout
 
 variables:
@@ -110,7 +111,7 @@ variables:
   abstract_account_id:
     type: string
     title: "Abstract account ID"
-    description: "Needed for automatic. The account the configurations are created in. Find it in the account settings in Abstract, or ask your Abstract team."
+    description: "Needed for automatic. The account the configurations are created in. In Abstract open Settings, Instances, and copy the Vendor Account ID, not the Organization ID. If in doubt, ask your Abstract team."
     required: false
     visible: &automatic
       eq: ["${abstract_setup}", "automatic"]
@@ -124,7 +125,7 @@ variables:
   abstract_api_key_secret_ocid:
     type: oci:kms:secret:id
     title: "Vault secret that holds the Abstract API key"
-    description: "Needed for automatic. In Abstract, create an API key that expires in a day. In OCI open Identity & Security, Secret Management, and store it as a plain-text secret. This stack keeps only the secret's OCID, never the key. Delete both after the run. <a href='https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm'>How to create a secret</a>"
+    description: "Needed for automatic. In Abstract open Settings, Organization, API Keys, New API Key, and let it expire in a day. In OCI open Identity & Security, Secret Management, and store it as a plain-text secret. This stack keeps only the secret's OCID, never the key. With Terraform on a computer or in a pipeline, leave this empty and set the environment variable ABSTRACT_API_KEY instead. Delete both after the run. <a href='https://docs.oracle.com/en-us/iaas/Content/secret-management/Tasks/create-secret.htm'>How to create a secret</a>"
     dependsOn:
       compartmentId: ${secret_compartment_ocid}
     required: false
@@ -149,7 +150,7 @@ variables:
   configuration_layout:
     type: enum
     title: "Configurations to create in Abstract"
-    description: "<strong>single</strong>: one configuration for every source. Simplest. <strong>service_logs_apart</strong>: service logs get their own, so you can route, pause or tune them without touching Audit. <strong>by_source</strong>: one per source, for separate routes or owners. All share one signing key. Changing it later adds configurations and removes none: remove the old ones in Abstract, or events are stored twice."
+    description: "<strong>single</strong>: one configuration for every source. Simplest. <strong>service_logs_apart</strong>: service logs get their own, so you can route, pause or tune them without touching Audit. <strong>by_source</strong>: one per source, for separate routes or owners. All share one signing key. To change it later, switch the old configurations off in Abstract first. While they still collect the same sources, the apply stops and changes nothing in Abstract."
     enum: ["single", "service_logs_apart", "by_source"]
     default: "single"
     required: false
@@ -186,7 +187,7 @@ variables:
   log_coverage:
     type: enum
     title: "Where to look for resources"
-    description: "The stack finds the resources by itself. <strong>none</strong>: switch nothing on. <strong>compartment</strong>: one compartment only. <strong>compartment_tree</strong>: that one and everything below it. Good for a first run. <strong>tenancy</strong>: every compartment. A resource that already has its log keeps it, and Abstract reads that log too. New resources are added when you apply again. Narrowing this later deletes the logs it no longer covers: the plan shows which. OCI allows 500 logs per region by default. <a href='https://docs.oracle.com/en-us/iaas/Content/Logging/Concepts/service_logs.htm'>About service logs</a>"
+    description: "The stack finds the resources by itself. <strong>none</strong>: switch nothing on. <strong>compartment</strong>: one compartment only. <strong>compartment_tree</strong>: that one and everything below it. Good for a first run. <strong>tenancy</strong>: every compartment. A resource that already has its log keeps it, and Abstract reads that log too. New resources are added when you apply again. Covering less later stops the plan until you delete the logs it no longer covers, in Logging, Log groups. With one log group per kind, a kind you drop is deleted with its group. OCI allows 500 logs per region by default. <a href='https://docs.oracle.com/en-us/iaas/Content/Logging/Concepts/service_logs.htm'>About service logs</a>"
     enum: ["none", "compartment", "compartment_tree", "tenancy"]
     default: "compartment_tree"
     required: true
@@ -364,7 +365,7 @@ variables:
   stream_busy_logs:
     type: boolean
     title: "Stream flow logs and firewall traffic"
-    description: "Leave it off at first. Turn it on when flow logs arrive late, or when you want Network Firewall traffic. It creates a stream, a connector and a second configuration in Abstract, named with - streams. OCI bills for the stream. Needs at least one network or Network Firewall in section 3. Audit is never streamed. <a href='https://docs.oracle.com/en-us/iaas/Content/Streaming/Concepts/streamingoverview.htm'>About Streaming</a>"
+    description: "Leave it off at first. Turn it on when flow logs arrive late, or when you want Network Firewall traffic. It creates a stream, a connector and a second configuration in Abstract, named with - streams. OCI bills for the stream. When the configuration is in Abstract already, also set If that name is in Abstract already to update, or the apply stops: streamed events would arrive twice. Needs at least one network or Network Firewall in section 3. Audit is never streamed. <a href='https://docs.oracle.com/en-us/iaas/Content/Streaming/Concepts/streamingoverview.htm'>About Streaming</a>"
     default: false
   stream_partitions:
     type: integer
@@ -464,16 +465,19 @@ variables:
     type: text
     multiline: true
     title: "PUBLIC signing key (optional)"
-    description: "Only for the manual way. Paste the PUBLIC half of a key you made (-----BEGIN PUBLIC KEY-----), and the Handover sheet shows its fingerprint. Leave it empty to add a key in the Console after the apply. Never paste the private key here."
+    description: "Only for the manual way. Leave it empty otherwise. Paste the PUBLIC half of a key you made (-----BEGIN PUBLIC KEY-----), and the Handover sheet shows its fingerprint. Empty with manual: add a key in the Console after the apply. Once Abstract uses the key, leave it here, whatever you choose in section 1: emptying this deletes the key in OCI. Never paste the private key here."
     required: false
-    visible:
-      and:
-        - eq: ["${abstract_setup}", "manual"]
-        - eq: ["${identity}", "create"]
+    visible: *creates_user
   create_policies:
     type: boolean
     title: "Create the read-only policies"
     description: "Untick it only when the group has the read-only policies already, for example in the stack of a second region."
+    default: true
+    visible: *uses_user
+  create_compartment_policies:
+    type: boolean
+    title: "Create the policies for streaming and the host scan"
+    description: "Only matters when streaming or the daily host scan is on. Untick it in the stack of a second region that uses the same compartments: the first stack made these policies, and OCI refuses a second one with the same name."
     default: true
     visible: *uses_user
   policy_layout:

@@ -16,7 +16,7 @@ Scanning, Data Safe and Bastion through their APIs, and reads every service log 
 pull, such as VCN flow logs on a large network.
 
 **Status: applied in Abstract's OCI lab on 2026-12-25** (Terraform 1.15.8, oracle/oci 10.x, in a new
-compartment). The options added on 2026-12-26 (child compartments, the extra bulk logs, `policy_layout`,
+compartment). `policy_layout = "by_source"` was applied on 2026-12-27. The other options added on 2026-12-26 (child compartments, the extra bulk logs,
 `service_log_read_compartment_ocids`, `bulk_flow_capture_filter_ocid`, `connector_filter`, `extra_streams`) were planned there, not applied.
 
 ![Tenancy template](../../docs/images/tenancy-template.png)
@@ -159,7 +159,8 @@ creates `abstract-security-stream` that group's listing is not known until apply
 empty discovery stopped the plan as designed.
 
 The cost: switching a bulk toggle off, or deleting a VCN or bucket, needs its log deleted in the
-Console first. The error message says so.
+Console first. The error message says so. With `log_group_layout = "by_service"`, a kind that is switched off altogether is not
+guarded: its log group goes, and the logs in it.
 
 ## When to stream
 

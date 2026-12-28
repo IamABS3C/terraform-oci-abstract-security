@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Create the Abstract Security configuration for an OCI tenancy, with a new API signing key.
 
-The signing key is made in a private temporary folder, its public half goes to the OCI user, its private half goes to
-Abstract over HTTPS once, and the folder is removed. The private key is never printed, logged or written anywhere else.
+The signing key is made in memory. Its public half goes to the OCI user, its private half only to Abstract, over HTTPS,
+while Abstract validates and saves the configuration. The private key is never written to a file, printed or logged.
 
 Runs in OCI Cloud Shell, in OCI Resource Manager and on a workstation. Needs python3, openssl and the OCI CLI.
 The Abstract API key is read from ABSTRACT_API_KEY, or from an OCI Vault secret (ABSTRACT_API_KEY_SECRET_OCID).
@@ -18,6 +18,7 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -53,9 +54,9 @@ def say(text):
     print(clean(text), flush=True)
 
 
-def run(cmd, what):
+def run(cmd, what, stdin=None):
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=120)
     except FileNotFoundError:
         raise Stop(f"{what}: '{cmd[0]}' is not installed here. Run this in OCI Cloud Shell instead.") from None
     except subprocess.TimeoutExpired:
@@ -145,6 +146,30 @@ def differences(now, want):
     return out
 
 
+def pulls_streamed(now):
+    """True when a configuration with these settings also pulls the log group whose logs go through the stream."""
+    groups = split(now.get("service_log_groups"))
+    return "service_logs" in (now.get("streams") or []) and (not groups or STREAM_LOG_GROUP in groups)
+
+
+def twice(kept, todo):
+    """[(kept name, what it would collect a second time)] once the configurations in todo exist."""
+    out = []
+    for name, now in kept:
+        for _, new, _ in todo:
+            both = [LABELS[s] for s in SOURCES if s in (now.get("streams") or []) and s in new["streams"]]
+            if new["stream_ocids"] and (pulls_streamed(now) or split(now.get("stream_ocids")) & split(new["stream_ocids"])):
+                both.append("the streamed logs")
+            out += [(name, x) for x in both]
+    return out
+
+
+def interrupted(*_):
+    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(s, signal.SIG_IGN)  # the clean-up is not interrupted a second time
+    raise Stop("It was interrupted.")
+
+
 def reason(body):
     if not isinstance(body, dict):
         return str(body)[:300]
@@ -211,7 +236,7 @@ def connect(a):
     status, who = api.call("GET", "/v2/auth/", timeout=60)
     if status != 200:
         raise Stop(f"Abstract did not accept the API key ({status}): {reason(who)}")
-    todo, replaced = [], set()
+    todo, kept, replaced = [], [], set()
     for name, params in plan:
         have = api.find(name)
         if not have:
@@ -226,6 +251,7 @@ def connect(a):
         changes = differences(now, params)
         if not changes:
             say(f"Already there and up to date: {name} ({have['nanoid']})")
+            kept.append((name, now))
             continue
         say(f"Already there: {name} ({have['nanoid']}). What differs:")
         for label, old, new in changes:
@@ -234,9 +260,25 @@ def connect(a):
             todo.append((name, params, have))
             replaced.add(now.get("fingerprint"))
         else:
+            kept.append((name, now))
             say("    Left as it is. To overwrite it with the values here, choose update for a configuration that exists.")
     if not todo:
         return
+    double = twice(kept, todo)
+    if double:
+        raise Stop("Nothing was changed in Abstract, because these would arrive twice: " + "; ".join(f"{what}, which {name} collects already" for name, what in double)
+                   + ". Choose update for a configuration that exists (when_configuration_exists = update), and run this again.")
+    old = []  # made by this stack with another layout: the names above do not include them, and they go on collecting
+    for name in [a.name, *(f"{a.name} - {LABELS[s]}" for s in SOURCES)]:
+        have = None if name in [n for n, _ in plan] else api.find(name)
+        have = api.read(have["nanoid"]) if have else {}
+        now = have.get("parameters") or {}
+        if have.get("active") and now.get("tenancy_ocid") == a.tenancy_ocid and ".oci_security_logs." in f".{have.get('integration_id')}.":
+            old.append((name, now))
+    double = twice(old, todo)
+    if double:
+        raise Stop("Nothing was changed in Abstract, because these would arrive twice: " + "; ".join(f"{what}, which {name} collects already" for name, what in double)
+                   + ". It was made with another layout. Go back to that layout (configuration_layout), or switch the old configuration off in Abstract, and run this again.")
     keys = oci(["iam", "user", "api-key", "list", "--user-id", a.user_ocid], a, "Listing the user's API keys").get("data", [])
     if len(keys) >= 3:
         raise Stop("The OCI user already has three API keys, the most OCI allows. Delete an unused one first.")
@@ -245,12 +287,9 @@ def connect(a):
     fingerprint, created = None, []
     maybe_created = False
     try:
-        old = os.umask(0o077)
-        run(["openssl", "genrsa", "-out", str(work / "key.pem"), "2048"], "Making the signing key")
-        run(["openssl", "rsa", "-in", str(work / "key.pem"), "-pubout", "-out", str(work / "public.pem")], "Reading the public key")
-        os.umask(old)
-        pem = (work / "key.pem").read_text()
+        pem = run(["openssl", "genrsa", "2048"], "Making the signing key")  # in memory: only the public half becomes a file
         SECRETS.extend([pem, pem.strip(), json.dumps(pem)[1:-1]])
+        (work / "public.pem").write_text(run(["openssl", "rsa", "-pubout"], "Reading the public key", pem))
         fingerprint = oci(["iam", "user", "api-key", "upload", "--user-id", a.user_ocid, "--key-file",
                            str(work / "public.pem")], a, "Adding the public key to the OCI user")["data"]["fingerprint"]
         say(f"Public key added to the OCI user: {fingerprint}")
@@ -337,6 +376,8 @@ def main():
     p.add_argument("--wait-seconds", type=int, default=900, help="how long to wait for OCI to accept the new key")
     p.add_argument("--retry-seconds", type=float, default=20)
     a = p.parse_args()
+    for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(s, interrupted)  # so that a key nobody uses is taken off the user again
     a.sources = [s.strip() for s in a.sources.split(",") if s.strip()]
     try:
         for k in ("vendor_account_id", "tenancy_ocid", "user_ocid", "home_region"):

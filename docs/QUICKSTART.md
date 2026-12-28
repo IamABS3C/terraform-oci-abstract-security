@@ -12,7 +12,7 @@ and compartment. Service logs, Cloud Guard and the other sources follow from wha
 | **Recommended for** | Most tenancies | People who work in the Console | Infrastructure kept in Git | A tenancy where nobody may run a stack |
 | Where you work | OCI Cloud Shell | OCI Console, one form | Cloud Shell, a workstation or a pipeline | OCI Console and the Abstract form |
 | What it finds for you | Counts networks, buckets, vaults and so on, by compartment, before you choose | Finds them during the plan | The same | Nothing |
-| Who handles the OCI private key | Nobody. Made during the run, sent once to Abstract | Nobody | Nobody | You download it and upload it |
+| Who handles the OCI private key | Nobody. Made during the run, sent only to Abstract | Nobody | Nobody | You download it and upload it |
 | Abstract API key | Typed, not shown, not stored. [Not needed](#without-an-abstract-api-key) if you create the configuration yourself | A secret in OCI Vault, or not needed | An environment variable, or not needed | Not needed |
 | Terraform state | A file in Cloud Shell, or Resource Manager if you choose it at the end | Kept by Oracle | Yours to keep | None |
 
@@ -22,7 +22,8 @@ A, B and C run the same [quick start stack](../README.md). More ways, with comma
 **What has been run.** The stack was applied with Terraform in a test tenancy on 2026-12-27: group, user, policies, log group, signing key, one
 configuration, one bucket's service log, and two alarms with an email subscription. Several configurations, streaming, mail on network or Cloud Guard
 changes, Cloud Guard and host scanning were planned there and not applied. In Resource Manager it was applied on 2026-12-28
-with the Abstract side set to `manual`: group, user, policies, log group and one bucket's service log.
+with the Abstract side set to `manual`: group, user, policies, log group and one bucket's service log. That copy differed from the
+released zip only in its policy names, because the tenancy had policies with the fixed names already.
 Updating a configuration was run on 2026-12-28 with the guided setup: from two sources to six, with a new signing key, and nothing else about it changed.
 Read the plan before you apply.
 
@@ -32,7 +33,9 @@ Read the plan before you apply.
 |---|---|---|
 | The integration **Oracle Cloud Infrastructure Security Logs** in your Abstract account | All | Connectors, Available, search Oracle: a card marked **Global**. The guided setup checks it |
 | An OCI administrator who can create groups, users and policies in the root compartment | All | |
-| An Abstract API key of a user who can create configurations, expiring in a day | A, B, C, unless you choose `manual` | |
+| An Abstract API key of a user who can create configurations, expiring in a day | A, B, C, unless you choose `manual` | In Abstract: Settings, Organization, API Keys, **New API Key**. It is shown only once |
+| Your Abstract account ID | A, B, C, unless you choose `manual` | In Abstract: Settings, Instances, **Vendor Account ID**. It is not the Organization ID |
+| An OCI vault with a symmetric key | B, unless you choose `manual` | [Create a vault](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingvaults_topic-To_create_a_new_vault.htm), then [a key](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingkeys_topic-To_create_a_new_key.htm) in it |
 | That key as a secret in OCI Vault | B | [Below](#1-put-the-abstract-api-key-in-oci-vault) |
 | A shared mailbox that is not on another OCI user | All | OCI sends key notices to it |
 
@@ -58,6 +61,9 @@ python3 setup.py
 | 5. Alarms | | Mail when collection stops, or when access, networks or Cloud Guard problems change |
 | Run | The full plan, and by name anything it would delete or replace | Here or in Resource Manager. Nothing is created until you type `yes`; deleting needs the word `delete` first |
 | Result | The [handover sheet](#the-handover-sheet) | |
+
+Nothing is created until you type `yes`. If you choose Resource Manager at the end, the key must be [in OCI Vault first](#1-put-the-abstract-api-key-in-oci-vault); a yes
+then makes the stack and its plan, removals are only listed, and you apply in the Console.
 
 Press Enter to take a suggested answer. The answers are saved in `terraform.tfvars`, without the key. `python3 setup.py --help` lists
 the options: `--plan-only`, `--answers-only`, `--stack`, `--handover`.
@@ -86,8 +92,8 @@ use Developer Services, Resource Manager, Stacks, **Create stack**, My configura
 |---|---|---|
 | 1. Abstract | Who creates the configuration, account ID, the Vault secret (picked from a list), name, what to do when the name exists, one configuration or several, backfill | `automatic`, `OCI - Pull`, `keep`, one, 24 hours |
 | 2. Where in OCI | Region, and the compartment that holds the log groups | A security compartment, or the root |
-| 3. Service logs | One compartment, everything below it, or the whole tenancy; recommended kinds, everything, or your own choice; one log group or one per kind | Everything below the compartment, recommended kinds |
-| 4. More sources | Cloud Guard and Data Safe (`auto` collects them when they are enabled), Vulnerability Scanning, Bastion, a daily host scan | `auto`, and the rest on |
+| 3. Service logs | One compartment, everything below it, or the whole tenancy; recommended kinds, everything, or your own choice; one log group or one per kind | `tenancy` to cover every compartment; the form starts at everything below the compartment of section 2. Recommended kinds |
+| 4. More sources | Cloud Guard and Data Safe (`auto` collects them when they are enabled), Vulnerability Scanning, Bastion, a daily host scan | `auto`; Vulnerability Scanning and Bastion on; the daily host scan off, unless nothing scans your hosts yet |
 | 5. Streaming | A stream for flow logs and firewall traffic. OCI bills for it | Off |
 | 6. Alarms | Mail when collection stops, or when access, networks or Cloud Guard problems change | On, with your team's address |
 | 7. Access | New or existing user, names, one policy or one per source | New, one policy |
@@ -96,7 +102,7 @@ Fields appear only when a choice needs them, and each one says what it does, whe
 
 ### 3. Plan, then apply
 
-On the review page OCI has ticked **Run apply**: untick it, then press **Create**. On the stack's page choose **Actions**, **Plan**, and read the job's log. It adds 8 resources, one per service log and three for the alarms, and changes and destroys none. The output
+On the review page OCI has ticked **Run apply**: untick it, then press **Create**. On the stack's page choose **Actions**, **Plan**, and read the job's log. With `automatic` and one policy it adds 8 resources, one per service log, and with alarms four more and one for each further address, and changes and destroys none. The output
 `service_logs_skipped` lists resources that already have their log: OCI allows one per resource and category, so those stay where they
 are, and Abstract reads them there. Then choose **Actions**, **Apply**, and set
 **Apply job plan resolution** to that plan instead of **Automatically approved**.
@@ -169,10 +175,16 @@ Work on the **same** stack or folder. A second stack with the same names does no
 | Another compartment, source kind or alarm | Run it again and change that answer | **Edit** on the stack's page, change it, Plan, Apply | Change the variable |
 | Another source in the configuration, or other log groups | Answer **Overwrite** when it finds the name | Set "If that name is in Abstract already" to `update` | `when_configuration_exists = "update"` |
 | The newest version of the templates | `git pull`, then run it again | **Edit** on the stack's page, upload the new zip | Raise the version |
-| Another region | Run it in a second folder, and choose that the tenancy is in Abstract already | A new stack, `connected` in section 1 and `existing` in section 7 | `abstract_setup = "connected"`, `identity = "existing"`, `create_policies = false` |
+| Another region | Run it in a second folder, and choose that the tenancy is in Abstract already | A new stack, `connected` in section 1 and `existing` in section 7, **Create the read-only policies** off | `abstract_setup = "connected"`, `identity = "existing"`, `create_policies = false` |
 | Another tenancy | Run it there, with its own configuration name | The same | The same |
 
-**What an update does.** It overwrites the sources, log groups, streams and user of that configuration. Its name, route, tags, parsers
+**Another region with streaming or a host scan.** When it uses the same compartments as the first region, also turn off
+`create_compartment_policies`: the first stack made those policies. The handover sheet gives the new stream's OCID, to add in Abstract by hand.
+
+**Streaming beside a configuration that exists.** Choose `update` as well. Left as it is, that configuration would pull the streamed logs a
+second time, so the run stops and says so.
+
+**What an update does.** It needs an Abstract API key again. It overwrites the sources, log groups, streams and user of that configuration. Its name, route, tags, parsers
 and paused or running state stay. Abstract never gives a stored key back, so an update makes a new signing key: the user needs a free
 slot, and the log names the old key for you to delete once events arrive. A configuration that reads another tenancy is never touched.
 
@@ -184,8 +196,9 @@ group, log, topic or alarm that exists already it offers to take it over: it wri
 again. The file lasts for that run only. In Resource Manager, run `python3 setup.py --stack` once more after the apply to take it out. Things that no Abstract template made are marked, and taking those over is never the suggested answer. In a test tenancy, a
 plan without the state recovered all 16 objects this way, with nothing to change or delete.
 
-**What a plan may remove.** Narrowing `log_coverage` or unticking a kind of log deletes logs. Switching `log_group_layout` moves them. Changing
-the group name or stream size replaces what they name. The plan lists each one. **Never change the region of an applied stack:** the plan may
+**What a plan may remove.** With one log group, logging fewer compartments or kinds stops the plan with "Discovery did not return the resources
+behind": delete those logs in the Console (Logging, Log groups), then plan again. With one log group per kind, a kind you drop is deleted with
+its group. Switching `log_group_layout` moves logs. Changing the group name or stream size replaces what they name. The plan lists each one. **Never change the region of an applied stack:** the plan may
 show only new objects, while the old ones stay behind, still running and no longer managed. Use one stack or folder per region.
 
 **Release 1.1.0 and earlier: upload 1.1.1 before you apply again.** When a logged resource was in another compartment than the log group, a
@@ -268,7 +281,8 @@ In OCI, Logging, Audit, filter on the user `abstract-security`: its regular call
 | Apply stops at a log: already exists | It was made after the plan. Plan again: the stack then leaves it out |
 | Plan stops: streaming is on, but there is no busy log to stream | Every flow log is already on in another log group, or no network was found. Turn streaming off: Abstract reads those logs where they are. To stream them, use their owner's stream ([landing zones](LANDING-ZONES.md)) |
 | Plan stops while listing log groups | Whoever runs it cannot list them in the whole tenancy. Ask a tenancy administrator, or use the tenancy template with `bulk_skip_logged_resources = false` |
-| Plan stops at Cloud Guard or Data Safe | The look-up was refused. Set it to `off`, or to `enable` or `on` if you know it is there |
+| Plan stops at Cloud Guard or Data Safe | The look-up was refused. Data Safe: `on` if you know it is there, otherwise `off`. Cloud Guard: `off`, then tick it in the Abstract configuration. Never `enable` when it is on already |
+| Apply stops: "these would arrive twice" | A configuration that is left as it is collects them already. Choose `update` for a configuration that exists, and apply again |
 | A log is marked `(switched off)` in `service_logs_skipped` | Somebody disabled it. Enable it in OCI Logging |
 | `No Abstract API key`, or the Vault secret cannot be read | Check the secret's OCID and the `read secret-bundles` right |
 | `Abstract did not accept the API key` | It expired, or belongs to another account |
