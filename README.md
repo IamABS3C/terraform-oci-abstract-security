@@ -98,4 +98,4 @@ Read the plan before you apply it.
 A problem with a template: [open an issue](https://github.com/IamABS3C/terraform-oci-abstract-security/issues/new/choose), without OCIDs or keys. Your Abstract account or
 integration: [contact Abstract Security](https://www.abstract.security/contact-us). A vulnerability: [SECURITY.md](SECURITY.md).
 
-[Apache License 2.0](LICENSE). Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.
+Copyright 2026 Abstract Security. [Apache License 2.0](LICENSE). Oracle and OCI are trademarks of Oracle. This project is not made or endorsed by Oracle.

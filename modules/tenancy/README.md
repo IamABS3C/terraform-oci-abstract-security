@@ -206,7 +206,7 @@ The tests in `tests/` run each design against a mocked provider: `terraform test
 |---|---|---|
 | IAM (group, user, policies) | Free | |
 | Logging | First 10 GB of log storage per month free, then $0.05 per GB per month | [OCI price list](https://www.oracle.com/cloud/price-list/), Observability and Management, Logging |
-| Connector Hub | Free; you pay for the source and target services | [Connector Hub pricing](https://www.oracle.com/devops/connector-hub/pricing) |
+| Connector Hub | Free; you pay for the source and target services | [Connector Hub pricing](https://www.oracle.com/application-development/connector-hub/) |
 | Streaming (only when enabled) | $0.025 per GB PUT or GET, plus $0.0002 per GB-hour stored. Within the default service limits there is no per-partition charge. Beyond them, Oracle charges a minimum of 10 GB per hour for every 50 partitions | [OCI price list](https://www.oracle.com/cloud/price-list/), Streaming |
 | Cloud Guard | Free (Instance Security Enterprise is separate and not enabled here) | [OCI price list](https://www.oracle.com/cloud/price-list/), Cloud Guard |
 | Vulnerability Scanning | Free | [OCI price list](https://www.oracle.com/cloud/price-list/), Vulnerability Scanning |

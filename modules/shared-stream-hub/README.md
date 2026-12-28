@@ -25,7 +25,7 @@ each is simpler. Audit is never sent here: each tenancy is pulled by its own Abs
 
 Cross-tenancy access needs a pair: **Endorse** where the request starts (the spoke) and **Admit** where it lands
 (here). Both only work in the root compartment
-([Oracle](https://docs.oracle.com/en-us/iaas/Content/Identity/policieshow/iam-cross-tenancy-policies.htm)).
+([Oracle](https://docs.oracle.com/en-us/iaas/Content/Identity/policieshow/iam-cross-domain.htm)).
 
 ## Order
 

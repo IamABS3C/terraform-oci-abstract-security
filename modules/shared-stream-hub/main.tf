@@ -3,7 +3,7 @@
 #
 # Cross-tenancy access needs a pair: Endorse in the tenancy the request comes from (spoke) and Admit
 # here. Policies with Define, Endorse or Admit only work in the root compartment.
-# https://docs.oracle.com/en-us/iaas/Content/Identity/policieshow/iam-cross-tenancy-policies.htm
+# https://docs.oracle.com/en-us/iaas/Content/Identity/policieshow/iam-cross-domain.htm
 
 data "oci_identity_region_subscriptions" "this" {
   tenancy_id = var.tenancy_ocid
