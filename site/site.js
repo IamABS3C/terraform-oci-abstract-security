@@ -113,7 +113,7 @@
   }
 
   // Values that are not secret: typed once, shown in the commands on every page.
-  const values = store.get("values") || {}, clean = v => v.trim().replace(/[^\w .:/@,-]/g, "");
+  const values = store.get("values") || {}, clean = v => v.trim().replace(/[^\w .:/@,=-]/g, "");
   const spots = [];
   document.querySelectorAll("pre").forEach(p => {
     const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = [];
