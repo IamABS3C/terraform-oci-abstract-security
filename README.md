@@ -87,6 +87,8 @@ Abstract, and never kept in Terraform or in a file. [Every permission, and why](
 | Leaving compartments out, a condition for the stream, an existing group picked from the list | No | Yes | Yes |
 | Quick start in Resource Manager, automatic Abstract side; the other templates there | No | Yes | |
 
+The steps for Fusion applications on the website follow Oracle's documentation and the integration's form. They have not been run against a Fusion environment.
+
 Read the plan before you apply it.
 
 ## Documentation
