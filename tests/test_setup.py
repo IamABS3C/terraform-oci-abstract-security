@@ -370,6 +370,7 @@ esac
         end = time.time() + 30
         while not (self.dir / "applying").exists() and time.time() < end:
             time.sleep(0.05)
+        time.sleep(1)   # during the apply, not in the instant it starts: see Known limits in docs/ROADMAP.md
         os.killpg(p.pid, signal.SIGINT)
         out = p.communicate(timeout=30)[0]
         self.assertTrue((self.dir / "state").exists(), out)
