@@ -76,7 +76,7 @@ My configuration, .Zip file. `SHA256SUMS` in the release lets you check it.
   "user_email": "security-logs@example.com",
   "abstract_account_id": "<Abstract account ID>",
   "abstract_api_key_secret_ocid": "<secret_ocid>",
-  "log_coverage": "compartment_tree"
+  "log_coverage": "tenancy"
 }
 ```
 
@@ -97,7 +97,7 @@ variables stay.
 
 ```hcl
 module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.3"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.4"
 
   abstract_account_id = "<Abstract account ID>"
   tenancy_ocid        = var.tenancy_ocid
@@ -110,7 +110,7 @@ module "abstract" {
 
 Terraform must run where `python3`, `openssl` and a signed-in OCI CLI are available. Set `ABSTRACT_API_KEY` in the environment of the run. To see the handover sheet, add `output "handover" { value = module.abstract.handover }` and run
 `terraform output -raw handover`. One template alone: add its folder, for example
-`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.3`.
+`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.4`.
 
 | Module | Folder | For |
 |---|---|---|
@@ -135,13 +135,13 @@ An administrator can save the zip under Resource Manager, **Private templates**,
 Useful with many stacks.
 
 It is also the one place where Resource Manager shows a publisher's logo: upload
-[assets/abstract-logo-130.png](https://github.com/IamABS3C/terraform-oci-abstract-security/blob/main/assets/abstract-logo-130.png) with it, scaled to 110 by 110 pixels (Oracle's size, 50 KB at most). On the Create stack page
-Oracle shows its own icon for every stack. The same from Cloud Shell, in the folder of the repository and with the zip of the release (from the CLI's own help; we have not run it):
+[assets/abstract-logo-130.png](https://github.com/IamABS3C/terraform-oci-abstract-security/blob/main/assets/abstract-logo-130.png) with it. First scale it to 110 by 110 pixels (Oracle's size, 50 KB at most) and save it as `abstract-logo-110.png`. On the Create stack page
+Oracle shows its own icon for every stack. The same from Cloud Shell, in the folder that holds the picture and the zip of the release (written from the CLI's own help, not run):
 
 ```bash
 oci resource-manager template create --compartment-id <compartment_ocid> \
   --display-name "Abstract Security quick start" --description "Connects this tenancy to Abstract Security" \
-  --config-source oci-quickstart-security-logs-tenancy.zip --logo-file "$(base64 -w0 assets/abstract-logo-130.png)"
+  --config-source oci-quickstart-security-logs-tenancy.zip --logo-file "$(base64 -w0 abstract-logo-110.png)"
 ```
 
 A private template stays on the zip you saved. Save a new one for a new release.

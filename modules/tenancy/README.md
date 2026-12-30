@@ -15,9 +15,7 @@ Scanning, Data Safe and Bastion through their APIs, and reads every service log 
 `abstract-security`, through Logging Search. Streaming is optional and only for logs too busy to
 pull, such as VCN flow logs on a large network.
 
-**Status: applied in Abstract's OCI lab on 2026-12-25** (Terraform 1.15.8, oracle/oci 10.x, in a new
-compartment). `policy_layout = "by_source"` was applied on 2026-12-27. The other options added on 2026-12-26 (child compartments, the extra bulk logs,
-`service_log_read_compartment_ocids`, `bulk_flow_capture_filter_ocid`, `connector_filter`, `extra_streams`) were planned there, not applied.
+**What has been tested:** [table in the README](https://github.com/IamABS3C/terraform-oci-abstract-security#what-has-been-tested).
 
 ![Tenancy template](../../docs/images/tenancy-template.png)
 
@@ -281,7 +279,7 @@ Or use Destroy on the stack in Resource Manager. Notes:
   want it off.
 - **User capabilities are not restored.** The provider's delete for
   `oci_identity_user_capabilities_management` does nothing, but the user itself is deleted.
-- **Things OCI creates for you are left behind.** In Abstract's lab (measured 2026-11-04), enabling
+- **Things OCI creates for you are left behind.** In a test tenancy, enabling
   flow logs created an archive bucket `oci-logs._flowlogs.<compartment OCID>`, and Log Analytics
   discovered entities for the logged resources. Terraform did not create these, so it does not
   delete them.

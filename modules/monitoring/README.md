@@ -10,7 +10,7 @@ Alarms in your own tenancy for the ways OCI log collection stops. A silent sourc
 day; these alarms tell the two apart, without Abstract involved.
 
 **Status:** the topic, the email subscription and the two alarms for pulled logs were applied in Abstract's OCI test tenancy on 2026-12-27, inside
-the quick start. The streaming alarms and the change notices were planned, not applied. Every query was run against
+the quick start. The streaming alarms were applied there on 2026-12-30. The change notices were planned, not applied. No alarm has been seen firing. Every query was run against
 live metrics first; [MONITORING-AND-OPERATIONS.md](../../docs/MONITORING-AND-OPERATIONS.md#alarms) lists which
 ones returned data.
 

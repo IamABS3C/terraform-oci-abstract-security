@@ -21,17 +21,7 @@ and compartment. Service logs, Cloud Guard and the other sources follow from wha
 A, B and C run the same [quick start stack](../README.md). More ways, with commands:
 [WAYS-TO-DEPLOY.md](WAYS-TO-DEPLOY.md).
 
-**What has been run.** The stack was applied with Terraform in a test tenancy on 2026-12-27: group, user, policies, log group, signing key, one
-configuration, one bucket's service log, and two alarms with an email subscription. Streaming, mail on network or Cloud Guard
-changes, Cloud Guard and host scanning were planned there and not applied. In Resource Manager it was applied on 2026-12-28
-with the Abstract side set to `manual`: group, user, policies, log group and one bucket's service log. That copy differed from the
-1.1.0 zip only in its policy names, because the tenancy had policies with the fixed names already.
-Updating a configuration was run on 2026-12-28 with the guided setup: from two sources to six, with a new signing key, and nothing else about it changed. It collects with the new key.
-A key given as `typed_here` created a real configuration on 2026-12-28 with the connect template and Terraform 1.5, in an Abstract test account: it took 6.5 minutes,
-and Audit events and service logs arrived. The same day `by_source` created six configurations, one per source, with one signing key, and each one
-collected. It took 12 minutes, almost four of them waiting because the test account had reached its limit of 50 active sources. Creating the configuration has run from Terraform and from the script, and not yet inside Resource Manager.
-The form was gone through in the Console and not submitted; compartments to leave out, the stream filter and
-a group picked from the list were planned in the test tenancy, not applied.
+**What has been tested.** The [table in the README](https://github.com/IamABS3C/terraform-oci-abstract-security#what-has-been-tested) lists each part: applied, planned or covered by tests only.
 Read the plan before you apply.
 
 ## Does it create the integration in Abstract?
@@ -40,8 +30,7 @@ Yes, with `automatic` (the default) and an Abstract API key. The run adds a conf
 account, switched on, with the user, signing key, sources and log groups filled in. The integration itself must be available in your account. With `manual` you create the
 configuration from the [handover sheet](#the-handover-sheet).
 
-This step has created a real configuration from Terraform and from the script. It has not run inside Resource Manager yet, but a job there
-reached `api.abstractsecurity.app` (2026-12-28, Phoenix, one request without a key). If a run cannot reach Abstract, the OCI side stays and you finish with the handover sheet: see [When something stops](#when-something-stops).
+If a run cannot reach Abstract, the OCI side stays and you finish with the handover sheet: see [When something stops](#when-something-stops).
 
 ## Before you start
 
@@ -149,13 +138,13 @@ log lists `recommendations` for this tenancy, and `compartments_covered` by full
 are, and Abstract reads them there. Then choose **Actions**, **Apply**, and set
 **Apply job plan resolution** to that plan instead of **Automatically approved**.
 
-The last resource waits until OCI accepts the new key everywhere. One configuration took between two and a half and seven
-minutes in our tests. The run tries for up to 15 minutes for each configuration. "Not ready yet, trying again" in the log is normal.
+The last resource waits until OCI accepts the new key everywhere. One configuration usually takes three to
+seven minutes. The run tries for up to 15 minutes for each configuration. "Not ready yet, trying again" in the log is normal.
 
 ### 4. Route it
 
-In Abstract, open **Pipelines**, find the new configuration in the Source column, and drag its arrow to each destination. Nothing
-reaches a destination without a route.
+In Abstract, open **Pipelines**, find the new configuration in the Source column, and see which destinations it is joined to.
+Abstract may have joined it to your account's default destinations already. Drag its arrow to any that is missing: nothing reaches a destination without a route.
 
 ### 5. Verify and clean up
 
@@ -233,7 +222,8 @@ Work on the **same** stack or folder. A second stack with the same names does no
 **Streaming beside a configuration that exists.** Choose `update` as well. Left as it is, that configuration would pull the streamed logs a
 second time, so the run stops and says so. With `manual` nothing stops: set **Service log groups** in Abstract yourself. After the run, connect the new source `OCI - Pull - streams` to your destinations in Pipelines.
 
-**Stopping a stream.** First switch off `OCI - Pull - streams` in Abstract, then turn streaming off here with `update` and an API key. Records still in the stream are lost.
+**Stopping a stream.** Deactivate the connector `abstract-security` in OCI first. Wait until the Execution History of `OCI - Pull - streams` shows runs that process no events, then switch
+that configuration off. Straight away, turn streaming off here with `update` and an API key. In any other order, records still in the stream are lost.
 
 **What an update does.** It needs an Abstract API key again. It overwrites the sources, log groups, streams and user of that configuration. Its name, route, tags, parsers
 and paused or running state stay. Abstract never gives a stored key back, so an update makes a new signing key: the user needs a free
@@ -244,8 +234,7 @@ note that the Abstract step ran. Nothing in OCI is deleted by it. Treat every ot
 
 **When the objects exist but the state is gone.** The guided setup compares the plan with the tenancy. For a group, user, policy, log
 group, log, topic or alarm that exists already it offers to take it over: it writes Terraform `import` blocks to `adopt.tf` and plans
-again. The file lasts for that run only. For your own Terraform folder run it without `--stack`; it writes `terraform.tfvars` and keeps yours as `terraform.tfvars.before`. In Resource Manager, run `python3 setup.py --stack`, and once more after the apply to take the file out. Things that no Abstract template made are marked, and taking those over is never the suggested answer. In a test tenancy, a
-plan without the state recovered all 16 objects this way, with nothing to change or delete.
+again. The file lasts for that run only. For your own Terraform folder run it without `--stack`; it writes `terraform.tfvars` and keeps yours as `terraform.tfvars.before`. In Resource Manager, run `python3 setup.py --stack`, and once more after the apply to take the file out. Things that no Abstract template made are marked, and taking those over is never the suggested answer.
 
 **What a plan may remove.** With one log group, logging fewer compartments or kinds stops the plan with "Discovery did not return the resources
 behind": delete those logs in the Console (Logging, Log groups), then plan again. With one log group per kind, a kind you drop is deleted with

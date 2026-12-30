@@ -69,7 +69,7 @@ resource "terraform_data" "connect" {
       error_message = "Nothing to collect: choose at least one source, or give a stream OCID."
     }
     precondition {
-      condition     = var.stream_ocids == "" || !var.collect_service_logs || (var.service_log_groups != "" && !contains(local.groups, "abstract-security-stream"))
+      condition     = var.stream_ocids == "" || !var.collect_service_logs || (var.service_log_groups != "" && !anytrue([for g in local.groups : startswith(g, "abstract-security-stream")]))
       error_message = "Every streamed event would arrive twice. List the log groups to pull in service_log_groups (for example abstract-security) and leave abstract-security-stream out."
     }
   }

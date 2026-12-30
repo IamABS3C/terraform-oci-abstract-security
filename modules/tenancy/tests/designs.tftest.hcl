@@ -194,6 +194,33 @@ run "a_resource_logged_elsewhere_is_left_alone" {
   }
 }
 
+run "a_stream_group_elsewhere_is_not_pulled" {
+  command = plan
+  variables {
+    enable_streaming       = true
+    bulk_bucket_write_logs = true
+    service_logs = {
+      busy = { service = "objectstorage", resource = "busy", category = "read", log_group = "stream" }
+    }
+  }
+  override_data {
+    target = data.oci_logging_log_groups.all
+    values = { log_groups = [
+      { id = "ocid1.loggroup.oc1.iad.a", display_name = "abstract-security-stream", compartment_id = "ocid1.compartment.oc1..old" },
+      { id = "ocid1.loggroup.oc1.iad.b", display_name = "abstract-security", compartment_id = "ocid1.compartment.oc1..old" },
+    ] }
+  }
+  override_data {
+    target = data.oci_logging_logs.other
+    values = { logs = [{ display_name = "prod-flow", is_enabled = true, configuration = [{ source = [{ service = "flowlogs", resource = "ocid1.vcn.oc1.iad.aaaaaaexample1", category = "vcn" }] }] }] }
+  }
+  expect_failures = [check.logs_in_another_stream_group]
+  assert {
+    condition     = output.service_log_groups == "abstract-security"
+    error_message = "A group with the stream group's name must never be pulled, and no name may be listed twice."
+  }
+}
+
 run "a_vcn_whose_subnets_are_all_logged_is_left_alone" {
   command = plan
   override_data {

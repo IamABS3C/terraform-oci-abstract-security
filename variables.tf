@@ -340,6 +340,12 @@ variable "other_log_groups_csv" {
   description = "With stream_busy_logs: names of your other log groups Abstract should keep reading, comma-separated. Without a stream every group is read."
   type        = string
   default     = ""
+
+  # Said here, because the OCID of a new stream is known only after OCI has made it: a later check would stop half way.
+  validation {
+    condition     = !anytrue([for g in split(",", var.other_log_groups_csv) : startswith(lower(trimspace(g)), "abstract-security-stream")])
+    error_message = "Take abstract-security-stream out of other_log_groups_csv. Its logs arrive through the stream, so pulling the group too would bring every event twice."
+  }
 }
 
 # ---------------------------------------------------------------- 6. Alarms

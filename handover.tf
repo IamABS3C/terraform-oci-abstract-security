@@ -26,7 +26,8 @@ locals {
     var.configuration_layout == "service_logs_apart" && length(module.connect.sources) > 1 ? [for s in module.connect.sources : s if(s == "service_logs") == (n == "${var.configuration_name} - Service logs")] :
     module.connect.sources
   }
-  pulled_groups = var.stream_busy_logs ? join(", ", compact(concat(split(",", module.tenancy.service_log_groups), split(",", var.other_log_groups_csv)))) : ""
+  pulled_group_list = var.stream_busy_logs ? distinct([for g in concat(split(",", module.tenancy.service_log_groups), split(",", var.other_log_groups_csv)) : trimspace(g) if trimspace(g) != ""]) : []
+  pulled_groups     = join(", ", local.pulled_group_list)
 
   key_text = (
     !local.manual ? "Made during the apply and sent only to Abstract. The apply log shows its fingerprint. Nobody has a copy" :
@@ -95,7 +96,7 @@ locals {
   recommendations = length(local.advice) == 0 ? ["Nothing to add: the recommended settings are on."] : local.advice
 
   steps_after = compact([
-    local.connected ? "" : "In Abstract, open Pipelines and join each new source to your destinations.",
+    local.connected ? "" : "In Abstract, open Pipelines and check that each new source is joined to your destinations. Draw the line if it is not.",
     "Allow 15 to 30 minutes, then search: events | where vendor == \"Oracle\"",
     var.create_alarms ? "Click the confirmation link mailed to each alarm address. Until then it receives nothing." : "",
     var.cloud_guard == "auto" && !local.cloud_guard_found ? "Cloud Guard is not enabled, so it is not collected. Enable it in OCI, then tick it in the Abstract configuration." : "",

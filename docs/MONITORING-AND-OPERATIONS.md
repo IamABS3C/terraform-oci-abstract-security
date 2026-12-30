@@ -2,21 +2,19 @@
 
 ## Alarms
 
-The [monitoring template](../modules/monitoring/) creates these. Each query was sent to live
-metrics in Abstract's OCI test tenancy on 2026-12-26. "No data" means OCI accepted the query and had nothing to return.
+The [monitoring template](../modules/monitoring/) creates these.
 
-| Alarm | Namespace | Query | Result when tested |
-|---|---|---|---|
-| Audit not read, critical | `oci_logging` | `SearchSuccess[1h]{namespace = "audit"}.grouping().absent(24h)` | Data |
-| Service logs silent, warning | `oci_logging` | `BytesIngested[6h]{logGroupName = "abstract-security"}.grouping().absent(24h)` | Data (tested at 1 h) |
-| Connector cannot write, critical | `oci_service_connector_hub` | `ErrorsAtTarget[5m]….sum() > 0` | No data: no errors |
-| Connector cannot read, critical | `oci_service_connector_hub` | `ErrorsAtSource[5m]….sum() > 0` | No data: no errors |
-| Connector behind, warning | `oci_service_connector_hub` | `DataFreshness[5m]….max() > 1800000` | Data (about 77 s) |
-| Stream full, warning | `oci_streaming` | `PutMessagesThrottling.Count[5m]….sum() > 0` | Data (0) |
-| Stream not read, critical | `oci_streaming` | `GetMessagesSuccess.Count[10m].groupBy(resourceId).absent(24h)` | **No data**: nobody was reading the stream, and this was tested with one series for all streams. The per-stream form is Oracle's documented one and has not been run. The metric name is Oracle's; the alarm has not been seen firing |
+| Alarm | Namespace | Query |
+|---|---|---|
+| Audit not read, critical | `oci_logging` | `SearchSuccess[1h]{namespace = "audit"}.grouping().absent(24h)` |
+| Service logs silent, warning | `oci_logging` | `BytesIngested[6h]{logGroupName = "abstract-security"}.grouping().absent(24h)` |
+| Connector cannot write, critical | `oci_service_connector_hub` | `ErrorsAtTarget[5m]….sum() > 0` |
+| Connector cannot read, critical | `oci_service_connector_hub` | `ErrorsAtSource[5m]….sum() > 0` |
+| Connector behind, warning | `oci_service_connector_hub` | `DataFreshness[5m]….max() > 1800000` |
+| Stream full, warning | `oci_streaming` | `PutMessagesThrottling.Count[5m]….sum() > 0` |
+| Stream not read, critical | `oci_streaming` | `GetMessagesSuccess.Count[10m].groupBy(resourceId).absent(24h)` |
 
-The two alarms for pulled logs were created in a test tenancy on 2026-12-27 and report OK. None has been seen firing. The streaming
-alarms and the mail rules for identity, network and Cloud Guard changes were planned, not applied.
+Which of them have been tried in a real tenancy: the [table in the README](https://github.com/IamABS3C/terraform-oci-abstract-security#what-has-been-tested). None has been seen firing.
 
 - `absent()` compares with recent history, so it reports a source that **stopped**, not one that never started. After 24 hours without data the alarm goes back to OK by itself, with nothing repaired: read the mail, not only the alarm's state.
 - Metrics belong to the compartment of the resource. An empty chart usually means the wrong compartment.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.4
+
+One fix for streaming, and clearer texts. A stack without streaming needs only the new zip: nothing changes in it.
+
+- **Streaming beside older log groups.** When the tenancy already had a log group of its own named `abstract-security-stream`, the run made the stream and then stopped before
+  the Abstract part, with `Every streamed event would arrive twice`. That group is now left out of the list Abstract reads directly, and the plan names the logs in it that nobody would read.
+  If a run stopped there, make a new plan with this version and apply it: what is in OCI already stays.
+- **`other_log_groups_csv`** is refused before the plan when it names the stream's group, and a group is listed once.
+- **Routing.** The pages now say to check the route first: Abstract may have joined a new configuration to your default destinations already.
+- **Changing the layout of the configurations.** The form now gives the right order for each layout. Switching the old configuration off first is right for `by_source` and wrong for `service_logs_apart`.
+- The guide has a switch between guided setup, form and Terraform in every chapter, corrected steps for Fusion's audit pages and OAuth, and the right order for stopping a stream.
+
 ## 1.3.3
 
 Texts only. A stack made with 1.1.1 or later needs only the new zip: no field, default or resource changed since 1.3.1.

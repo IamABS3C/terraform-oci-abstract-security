@@ -17,18 +17,13 @@ Do these in order. The form cannot do the first two for you.
 3. **Then press Deploy to Oracle Cloud** and paste the API key in step 1 of the form (`typed_here`), or pick a Vault secret that holds it (`vault_secret`). In step 3 of the form
    untick **Cloud Guard problems and sightings** unless Cloud Guard is enabled in OCI.
 4. Untick **Run apply** on the review page, press **Create**, then run **Plan**, read it, and **Apply** that plan.
-5. In Abstract, open **Pipelines**, find the new configuration and connect it to your destinations.
+5. In Abstract, open **Pipelines**, find the new configuration and check that it is joined to your destinations. Draw the line if it is not.
 6. **Delete the API key in Abstract.** Resource Manager keeps a typed key in the stack and in each of its jobs.
 
 Creates the **Oracle Cloud Infrastructure Security Logs** configuration in Abstract with an Abstract API key, so nobody
 fills in the form or carries a private key. Run the [tenancy template](../../modules/tenancy/) first.
 
-**Status:** on 2026-12-27 the script created a configuration for all six sources in a test Abstract account, from a lab
-tenancy. OCI took five and a half minutes to accept the new key everywhere. Terraform applied it the same day inside the quick start. On
-2026-12-28 it updated the quick start's configuration (`when_configuration_exists = "update"`): six sources instead of two, a new key, nothing else changed.
-The same day Terraform 1.5 applied this template by itself twice: with a typed key (one configuration, 6.5 minutes), and with `by_source` (six configurations, one
-signing key). A Resource Manager plan succeeds, and its runner has Python, OpenSSL and a signed-in OCI CLI;
-no apply has run there. Nothing set up yet? The [quick start](../../README.md) does both sides.
+**What has been tested:** [table in the README](https://github.com/IamABS3C/terraform-oci-abstract-security#what-has-been-tested). Nothing set up yet? The [quick start](../../README.md) does both sides.
 
 ![Connect template](../../docs/images/connect-template.png)
 

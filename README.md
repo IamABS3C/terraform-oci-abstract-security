@@ -54,14 +54,14 @@ private-template route for each: [docs/WAYS-TO-DEPLOY.md](docs/WAYS-TO-DEPLOY.md
 | Source | How it is switched on | In the quick start |
 |---|---|---|
 | Audit and sign-ins | Always on in OCI, every region and compartment | Always |
-| Service logs: network flows, buckets, Vault, WAF, Network Firewall, load balancers, API Gateway, Kubernetes, VPN, Functions, DNS | Once per resource. The template finds them | Recommended kinds below one compartment. Resources already logged are left alone |
+| Service logs: network flows, buckets, Vault, WAF, Network Firewall, load balancers, API Gateway, Kubernetes, VPN, Functions, DNS | Once per resource. The template finds them | Recommended kinds. The guided setup looks in every compartment; the form and Terraform start at one, so choose `tenancy` there. Resources already logged are left alone |
 | Cloud Guard | Once per tenancy | When it is enabled, or enable it from the form |
 | Vulnerability Scanning | A scan recipe and target | Yes. It can create a daily host scan |
 | Data Safe | Per tenancy and database | When it is enabled |
 | Bastion | Nothing to switch on | Yes |
 | Logs too busy to pull | OCI Streaming | Your choice |
 
-Links to Oracle's page for each source: [docs/SOURCES.md](docs/SOURCES.md).
+Every source, its service id and its switch: [docs/SOURCES.md](docs/SOURCES.md).
 
 ## Access and keys
 
@@ -74,7 +74,8 @@ Abstract, and never kept in Terraform or in a file. [Every permission, and why](
 |---|---|---|---|
 | Quick start: access, log group, key, one configuration, one service log, two alarms | Yes, with Terraform | Yes | Yes |
 | One configuration per source (`by_source`), six in one run | Yes, with the connect template and Terraform 1.5 | Yes | Yes |
-| Quick start: streaming, change notices, Cloud Guard, host scan | No | Yes | Yes |
+| Quick start: streaming added to a setup that already ran, one Object Storage log | Yes, with Terraform: every event written after the connector existed arrived once | Yes | Yes |
+| Quick start: change notices, Cloud Guard, host scan | No | Yes | Yes |
 | Updating a configuration that is already in Abstract | Yes: sources and key replaced, and it collects with the new key | Yes | Yes |
 | Connect, with the API key given as `typed_here` | Yes, with Terraform 1.5: configuration created, events arrived | Yes | Yes |
 | Guided setup, `setup.py` | Yes, from a workstation. Inside OCI Cloud Shell up to the plan (`--plan-only`) | Yes | Yes |
@@ -82,7 +83,8 @@ Abstract, and never kept in Terraform or in a file. [Every permission, and why](
 | Tenancy: one policy per source | Yes | Yes | Yes |
 | Tenancy: its other options | No | Yes | Yes |
 | Monitoring: alarms for pulled logs | Yes | Yes | Yes |
-| Monitoring: streaming alarms and change notices; shared stream hub and spoke | No | Yes | Yes |
+| Monitoring: streaming alarms | Yes. None has been seen firing | Yes | Yes |
+| Monitoring: change notices; shared stream hub and spoke | No | Yes | Yes |
 | Quick start in Resource Manager, Abstract side `manual` | Yes | Yes | |
 | Leaving compartments out, a condition for the stream, an existing group picked from the list | No | Yes | Yes |
 | Quick start in Resource Manager, automatic Abstract side; the other templates there | No | Yes | |

@@ -86,7 +86,7 @@ module "connect" {
   backfill_hours                 = var.backfill_hours
 
   # Blank reads every log group. With a stream the pulled groups are named, or streamed events would arrive twice.
-  service_log_groups = var.stream_busy_logs ? join(",", compact(concat([module.tenancy.service_log_groups], [var.other_log_groups_csv]))) : ""
+  service_log_groups = join(",", local.pulled_group_list)
   stream_ocids       = var.stream_busy_logs ? module.tenancy.stream_ocids : ""
 
   # The policies and the group membership must exist before Abstract validates.

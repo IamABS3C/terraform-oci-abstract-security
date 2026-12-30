@@ -5,8 +5,12 @@
 locals {
   pulled_group_names = concat([oci_logging_log_group.pull.display_name], sort([for g in oci_logging_log_group.by_service : g.display_name]))
   # Groups that hold logs this stack left out: named with ours when streaming, or Abstract would stop reading them.
-  skipped_groups = distinct(flatten([for v in values(local.skipped_logs) : [for w in v : split("/", w)[0]]]))
-  stream_ocids   = join(",", concat(oci_streaming_stream.abstract[*].id, [for k in sort(keys(oci_streaming_stream.extra)) : oci_streaming_stream.extra[k].id]))
+  # Abstract takes group names, not OCIDs. A group elsewhere that is also called abstract-security-stream can therefore not
+  # be named without pulling this stack's streamed logs too, so it is left out and the check below says what that leaves unread.
+  skipped_where    = distinct(flatten(values(local.skipped_logs)))
+  skipped_groups   = [for g in distinct([for w in local.skipped_where : split("/", w)[0]]) : g if !startswith(g, local.names.log_group_stream)]
+  skipped_streamed = var.enable_streaming ? sort([for w in local.skipped_where : w if startswith(w, local.names.log_group_stream)]) : []
+  stream_ocids     = join(",", concat(oci_streaming_stream.abstract[*].id, [for k in sort(keys(oci_streaming_stream.extra)) : oci_streaming_stream.extra[k].id]))
 }
 
 output "abstract_form" {
@@ -43,7 +47,15 @@ output "home_region" {
 
 output "service_log_groups" {
   description = "Abstract form: Service log groups. Only needed with streaming, so the streamed group is not pulled too; otherwise leave the field blank. Once filled in, only the listed groups are read, so add every other group you still want pulled."
-  value       = var.enable_streaming ? join(",", concat(local.pulled_group_names, local.skipped_groups)) : ""
+  value       = var.enable_streaming ? join(",", distinct(concat(local.pulled_group_names, local.skipped_groups))) : ""
+}
+
+# A warning, not a stop: when another stack streams that group, nothing is missing.
+check "logs_in_another_stream_group" {
+  assert {
+    condition     = length(local.skipped_streamed) == 0
+    error_message = "Another log group with the name ${local.names.log_group_stream} already holds: ${join(", ", local.skipped_streamed)}. Abstract does not pull a log group with that name, because the streamed logs of this stack would arrive twice. If those logs already reach Abstract through a stream of their own, there is nothing to do. If not, move them in OCI Logging to a log group with another name, and apply again."
+  }
 }
 
 output "pulled_log_groups" {

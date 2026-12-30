@@ -349,6 +349,15 @@ run "an_unknown_compartment_is_named" {
   expect_failures = [check.compartments]
 }
 
+run "the_streamed_group_cannot_be_pulled_too" {
+  command = plan
+  variables {
+    stream_busy_logs     = true
+    other_log_groups_csv = "landing-zone, abstract-security-stream"
+  }
+  expect_failures = [var.other_log_groups_csv]
+}
+
 run "a_misspelt_log_group_is_named" {
   command = plan
   variables {

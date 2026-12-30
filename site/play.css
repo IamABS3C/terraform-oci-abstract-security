@@ -742,3 +742,11 @@ table.set{table-layout:fixed;width:100%}table.set thead th:nth-child(1){width:30
 .qcol code,.srcs code,.kt code{white-space:normal;overflow-wrap:anywhere}
 .hero .lede a{color:#FF216B}
 @media (min-width:901px){.qgroup>summary .qvia{flex:0 0 250px;margin-left:auto}.qgroup>summary .qcount{flex:0 0 250px;text-align:right}}
+
+/* the switch between the three ways, set by play.js wherever a chapter outside the quick start has steps for one way */
+.wsw{display:flex;flex-wrap:wrap;margin:16px 0 14px}.wsw button{font:600 15px/1 var(--body,inherit);padding:10px 16px;border:1px solid var(--line);margin-right:-1px;background:#fff;color:var(--ink);cursor:pointer}.wsw button:hover{color:var(--pink-deep)}.wsw button[aria-pressed=true]{background:#14121A;border-color:#14121A;color:#fff}
+.callout a,.done a,.qgroup a,.wc a,tr a{color:var(--pink-deep)}
+@media (max-width:640px){.top .topin{flex-wrap:wrap}.top .topact{flex-wrap:wrap}.altway{padding:18px 14px;min-width:0;overflow-x:auto}}
+@media print{.wsw{display:none!important}.tbl td{overflow-wrap:break-word!important}}
+/* Phones: the chapters are one row that scrolls sideways, so the bar never covers the heading a link leads to. */
+@media (max-width:760px){.tabs-main{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.tabs-main::-webkit-scrollbar{display:none}html{scroll-padding-top:20px}.part,.step,.qs,.qgroup{scroll-margin-top:150px}}
