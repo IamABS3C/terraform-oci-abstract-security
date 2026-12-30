@@ -739,6 +739,6 @@ table.set{table-layout:fixed;width:100%}table.set thead th:nth-child(1){width:30
 .tabs-main a{padding:12px 7px 13px!important;letter-spacing:.02em}.view>.hero{overflow:hidden}
 /* narrow screens: the list of parts goes, so that pictures and tables get the width */
 @media (max-width:1100px){.layout{grid-template-columns:minmax(0,1fr);gap:0}.toc{display:none}}
-.qcol code,.icons code,.kt code{white-space:normal;overflow-wrap:anywhere}
+.qcol code,.srcs code,.kt code{white-space:normal;overflow-wrap:anywhere}
 .hero .lede a{color:#FF216B}
 @media (min-width:901px){.qgroup>summary .qvia{flex:0 0 250px;margin-left:auto}.qgroup>summary .qcount{flex:0 0 250px;text-align:right}}
