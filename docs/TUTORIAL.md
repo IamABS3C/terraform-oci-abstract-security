@@ -1,6 +1,6 @@
 # Tutorial: connect OCI to Abstract
 
-The same path with pictures is on the [website](https://iamabs3c.github.io/terraform-oci-abstract-security/start/prepare.html). Follow one of them once from top to bottom, in one sitting. After the answers, allow up to 15 minutes while OCI accepts a new key.
+The same path with pictures is on the [website](https://iamabs3c.github.io/terraform-oci-abstract-security/#setup). Follow one of them once from top to bottom, in one sitting. After the answers, allow up to 15 minutes while OCI accepts a new key.
 
 You end with a read-only user in OCI, your service logs switched on, and the integration **Oracle Cloud Infrastructure Security Logs** collecting in
 Abstract. The setup creates that integration's configuration for you, switched on: you do not fill in the Abstract form. Nothing is created in OCI before

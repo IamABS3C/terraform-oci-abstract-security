@@ -44,7 +44,7 @@ USD, pay as you go, from [Oracle's price list](https://www.oracle.com/cloud/pric
 | Functions | 2 million calls and 400,000 GB-seconds free, then $0.20 per million calls |
 | Notifications | 1 million HTTPS and 1,000 email a month free, then $0.60 per million HTTPS |
 | Streaming with Apache Kafka | $0.10 per OCPU an hour |
-| Data Safe | 1 million audit records per target a month included, then $0.10 per 10,000; on-premises targets from $200 a month |
+| Data Safe | 1 million audit records per target a month included, then $0.10 per 10,000; on-premises targets from $200 a month. The Console says these, and databases on compute or Amazon RDS, cost nothing extra through February 2027 |
 | Outbound data | 10 TB a month free, then $0.0085 per GB (North America, Europe, UK), $0.025 (Asia Pacific, Japan, South America), $0.05 (Middle East, Africa) |
 
 ## Lower the cost

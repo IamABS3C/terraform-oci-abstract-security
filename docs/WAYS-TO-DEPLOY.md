@@ -121,13 +121,13 @@ Terraform must run where `python3`, `openssl` and a signed-in OCI CLI are availa
 | Shared stream, hub and spoke | `modules/shared-stream-hub`, `modules/shared-stream-spoke` | Busy logs from several tenancies in one stream |
 
 The modules set up their own OCI provider, because group and policy changes must go to the home region. So `count`, `for_each` and
-`depends_on` cannot be used on the module block: write one block per tenancy or region. Always pin a version.
+`depends_on` cannot be used on the module block: write one block per tenancy or region. Connect is the exception: it has no provider block and accepts all three. Always pin a version.
 
 ## Resource Manager from your Git repository
 
 Fork the repository, or copy the folder into your own. In Resource Manager, add a configuration source provider for GitHub, GitLab or
 Bitbucket (it needs an access token), then Create stack, **Source code control system**. The quick start is at the root, so no working directory
-is needed. Each plan reads the latest commit of the branch.
+is needed.
 
 ## Private template
 
@@ -135,7 +135,7 @@ An administrator can save the zip under Resource Manager, **Private templates**,
 Useful with many stacks.
 
 It is also the one place where Resource Manager shows a publisher's logo: upload
-[assets/abstract-logo-130.png](https://github.com/IamABS3C/terraform-oci-abstract-security/blob/main/assets/abstract-logo-130.png) with it. On the Create stack page
+[assets/abstract-logo-130.png](https://github.com/IamABS3C/terraform-oci-abstract-security/blob/main/assets/abstract-logo-130.png) with it, scaled to 110 by 110 pixels (Oracle's size, 50 KB at most). On the Create stack page
 Oracle shows its own icon for every stack. The same from Cloud Shell, in the folder of the repository and with the zip of the release (from the CLI's own help; we have not run it):
 
 ```bash

@@ -14,14 +14,13 @@ service logs it finds missing, and creates the configuration in Abstract.
 
 ## Get started
 
-**[Follow the five steps on the website](https://iamabs3c.github.io/terraform-oci-abstract-security/start/prepare.html):** prepare, run the setup, plan and apply, route and check, finish. The website shows
-each step with pictures, for the way you choose. You need an administrator of the OCI tenancy, a sign-in to Abstract, and the integration
+**[Open the guide](https://iamabs3c.github.io/terraform-oci-abstract-security/):** a quick start, the whole setup step by step, and a chapter for every log source, with pictures, for the way you choose. You need an administrator of the OCI tenancy, a sign-in to Abstract, and the integration
 **Oracle Cloud Infrastructure Security Logs** in your Abstract account.
 
 | Way | Start it | Choose it when |
 |---|---|---|
 | **Guided setup**, recommended | In OCI Cloud Shell, the three lines below | You have no preference |
-| **Form** in the OCI Console | [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip) [First make the API key and sign in](https://iamabs3c.github.io/terraform-oci-abstract-security/start/prepare.html) | You prefer one form |
+| **Form** in the OCI Console | [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip) [First make the API key and sign in](https://iamabs3c.github.io/terraform-oci-abstract-security/#s-abstract) | You prefer one form |
 | **Terraform** | [Fill in terraform.tfvars](https://iamabs3c.github.io/terraform-oci-abstract-security/start/run.html?way=terraform) | Your infrastructure lives in Git or a pipeline |
 
 ```bash
@@ -95,12 +94,13 @@ Read the plan before you apply it.
 
 | You want to | Website | In this repository |
 |---|---|---|
-| Set it up the first time | [Get started](https://iamabs3c.github.io/terraform-oci-abstract-security/start/prepare.html) | [Tutorial](docs/TUTORIAL.md), [Quick start](docs/QUICKSTART.md) |
-| Switch on Cloud Guard, scanning, Data Safe or a stream | [Add sources](https://iamabs3c.github.io/terraform-oci-abstract-security/sources/what-is-collected.html) | [Sources](docs/SOURCES.md) |
-| Plan regions, tenancies, policies, cost | [Design](https://iamabs3c.github.io/terraform-oci-abstract-security/design/pull-or-stream.html) | [Design](docs/DESIGN.md), [Landing zones](docs/LANDING-ZONES.md), [Volume and cost](docs/VOLUME-AND-COST.md) |
-| Approve the access | [Security review](https://iamabs3c.github.io/terraform-oci-abstract-security/design/security-review.html) | [Security and access](docs/SECURITY-AND-ACCESS.md) |
-| Change it, fix it, watch it, remove it | [Operate](https://iamabs3c.github.io/terraform-oci-abstract-security/operate/change.html) | [Monitoring and operations](docs/MONITORING-AND-OPERATIONS.md) |
-| Look up a setting or call the modules | [Reference](https://iamabs3c.github.io/terraform-oci-abstract-security/reference/settings.html) | [Configuration](docs/CONFIGURATION.md), [Ways to deploy](docs/WAYS-TO-DEPLOY.md) |
+| Set it up the first time | [Set it up](https://iamabs3c.github.io/terraform-oci-abstract-security/#setup) | [Tutorial](docs/TUTORIAL.md), [Quick start](docs/QUICKSTART.md) |
+| Switch on a source, search it, fix it | [Audit](https://iamabs3c.github.io/terraform-oci-abstract-security/#audit), [Service logs](https://iamabs3c.github.io/terraform-oci-abstract-security/#service-logs), [Cloud Guard](https://iamabs3c.github.io/terraform-oci-abstract-security/#cloud-guard), [Scanning](https://iamabs3c.github.io/terraform-oci-abstract-security/#scanning), [Data Safe and Bastion](https://iamabs3c.github.io/terraform-oci-abstract-security/#data-safe), [Streaming](https://iamabs3c.github.io/terraform-oci-abstract-security/#streaming) | [Sources](docs/SOURCES.md) |
+| Plan regions, tenancies, policies, cost | [Design](https://iamabs3c.github.io/terraform-oci-abstract-security/#design) | [Design](docs/DESIGN.md), [Landing zones](docs/LANDING-ZONES.md), [Volume and cost](docs/VOLUME-AND-COST.md) |
+| Collect Oracle Fusion HCM and ERP | [Fusion](https://iamabs3c.github.io/terraform-oci-abstract-security/#fusion) | |
+| Approve the access | [Security review](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-security) | [Security and access](docs/SECURITY-AND-ACCESS.md) |
+| Change it, fix it, watch it, remove it | [Operate](https://iamabs3c.github.io/terraform-oci-abstract-security/#operate) | [Monitoring and operations](docs/MONITORING-AND-OPERATIONS.md) |
+| Look up a setting or call the modules | [Reference](https://iamabs3c.github.io/terraform-oci-abstract-security/#reference) | [Configuration](docs/CONFIGURATION.md), [Ways to deploy](docs/WAYS-TO-DEPLOY.md) |
 
 ## Help
 

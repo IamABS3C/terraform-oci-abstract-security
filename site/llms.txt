@@ -1,0 +1,173 @@
+# Abstract Security for Oracle Cloud
+
+> Guide for sending Oracle Cloud Infrastructure and Oracle Fusion logs to Abstract Security: setup, every log source, design, streaming, templates and operation. One page; each link opens its chapter or part.
+
+## Quick start
+
+- [Quick start](https://iamabs3c.github.io/terraform-oci-abstract-security/#quick)
+- [What this does](https://iamabs3c.github.io/terraform-oci-abstract-security/#q-what)
+- [What you need](https://iamabs3c.github.io/terraform-oci-abstract-security/#q-need)
+- [What changes](https://iamabs3c.github.io/terraform-oci-abstract-security/#q-change)
+- [How to run it](https://iamabs3c.github.io/terraform-oci-abstract-security/#q-deploy)
+- [The steps](https://iamabs3c.github.io/terraform-oci-abstract-security/#q-steps)
+- [The sources](https://iamabs3c.github.io/terraform-oci-abstract-security/#q-sources)
+- [Oracle's own paths](https://iamabs3c.github.io/terraform-oci-abstract-security/#q-oracle)
+- [Keep it current](https://iamabs3c.github.io/terraform-oci-abstract-security/#q-keep)
+- [Done when](https://iamabs3c.github.io/terraform-oci-abstract-security/#q-done)
+
+## Set it up
+
+- [Set it up](https://iamabs3c.github.io/terraform-oci-abstract-security/#setup)
+- [Your way](https://iamabs3c.github.io/terraform-oci-abstract-security/#s-pick)
+- [The steps](https://iamabs3c.github.io/terraform-oci-abstract-security/#s-steps)
+
+## Audit
+
+- [Audit](https://iamabs3c.github.io/terraform-oci-abstract-security/#audit)
+- [What it records](https://iamabs3c.github.io/terraform-oci-abstract-security/#a-what)
+- [Sign-ins and keys](https://iamabs3c.github.io/terraform-oci-abstract-security/#a-kinds)
+- [How it reaches Abstract](https://iamabs3c.github.io/terraform-oci-abstract-security/#a-how)
+- [Switch it on](https://iamabs3c.github.io/terraform-oci-abstract-security/#a-on)
+- [Use it](https://iamabs3c.github.io/terraform-oci-abstract-security/#a-ex)
+- [Detections](https://iamabs3c.github.io/terraform-oci-abstract-security/#a-rules)
+- [Fields](https://iamabs3c.github.io/terraform-oci-abstract-security/#a-fields)
+- [Volume and cost](https://iamabs3c.github.io/terraform-oci-abstract-security/#a-size)
+- [When something is missing](https://iamabs3c.github.io/terraform-oci-abstract-security/#a-fix)
+
+## Service logs
+
+- [Service logs](https://iamabs3c.github.io/terraform-oci-abstract-security/#service-logs)
+- [What they are](https://iamabs3c.github.io/terraform-oci-abstract-security/#l-what)
+- [How they reach Abstract](https://iamabs3c.github.io/terraform-oci-abstract-security/#l-how)
+- [The logs](https://iamabs3c.github.io/terraform-oci-abstract-security/#l-kinds)
+- [Switch them on](https://iamabs3c.github.io/terraform-oci-abstract-security/#l-on)
+- [Use them](https://iamabs3c.github.io/terraform-oci-abstract-security/#l-ex)
+- [Fields](https://iamabs3c.github.io/terraform-oci-abstract-security/#l-fields)
+- [Volume and cost](https://iamabs3c.github.io/terraform-oci-abstract-security/#l-size)
+- [When something is missing](https://iamabs3c.github.io/terraform-oci-abstract-security/#l-fix)
+
+## Cloud Guard
+
+- [Cloud Guard](https://iamabs3c.github.io/terraform-oci-abstract-security/#cloud-guard)
+- [What it is](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-what)
+- [The recipes](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-kinds)
+- [How it reaches Abstract](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-how)
+- [Switch it on](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-on)
+- [Use it](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-ex)
+- [Working with it](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-use)
+- [Fields](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-fields)
+- [Volume and cost](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-size)
+- [Going back](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-off)
+- [When something is missing](https://iamabs3c.github.io/terraform-oci-abstract-security/#g-fix)
+
+## Scanning
+
+- [Scanning](https://iamabs3c.github.io/terraform-oci-abstract-security/#scanning)
+- [What it records](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-what)
+- [How it reaches Abstract](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-how)
+- [Switch it on](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-on)
+- [Container images](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-images)
+- [Work the results](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-work)
+- [Use it](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-ex)
+- [Fields](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-fields)
+- [Volume and cost](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-size)
+- [When a target reports nothing](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-fix)
+
+## Data Safe, Bastion
+
+- [Data Safe, Bastion](https://iamabs3c.github.io/terraform-oci-abstract-security/#data-safe)
+- [Two sources](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-two)
+- [Data Safe: what it records](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-what)
+- [Data Safe: how it reaches Abstract](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-how)
+- [Data Safe: which databases](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-place)
+- [Data Safe: switch it on](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-on)
+- [Data Safe: alerts](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-alerts)
+- [Data Safe: use it](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-ex)
+- [Data Safe: fields](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-fields)
+- [Data Safe: volume and cost](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-size)
+- [Data Safe: when nothing arrives](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-fix)
+- [Bastion: what it records](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-b-what)
+- [Bastion: switch it on](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-b-on)
+- [Bastion: use it](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-b-ex)
+- [Bastion: fields](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-b-fields)
+- [Bastion: when a session is missing](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-b-fix)
+
+## Fusion HCM, ERP
+
+- [Fusion HCM, ERP](https://iamabs3c.github.io/terraform-oci-abstract-security/#fusion)
+- [What it is](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-what)
+- [What to audit first](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-first)
+- [Before you start](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-choose)
+- [The steps](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-steps)
+- [Use them](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-ex)
+- [Fields](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-fields)
+- [Volume and privacy](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-size)
+- [Several environments](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-envs)
+- [What this does not cover](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-cover)
+- [Routine](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-routine)
+- [When something is missing](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-fix)
+
+## Design
+
+- [Design](https://iamabs3c.github.io/terraform-oci-abstract-security/#design)
+- [Before you build](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-plan)
+- [Reference designs](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-designs)
+- [Regions and realms](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-regions)
+- [Policies](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-policy)
+- [Configurations](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-config)
+- [Compartments](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-comp)
+- [Filters](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-filter)
+- [Volume and cost](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-volume)
+- [Security review](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-security)
+- [Before you approve](https://iamabs3c.github.io/terraform-oci-abstract-security/#n-fix)
+
+## Streaming
+
+- [Streaming](https://iamabs3c.github.io/terraform-oci-abstract-security/#streaming)
+- [When to stream](https://iamabs3c.github.io/terraform-oci-abstract-security/#t-when)
+- [See it in Abstract](https://iamabs3c.github.io/terraform-oci-abstract-security/#t-see)
+- [How it works](https://iamabs3c.github.io/terraform-oci-abstract-security/#t-how)
+- [With the setup](https://iamabs3c.github.io/terraform-oci-abstract-security/#t-setup)
+- [By hand](https://iamabs3c.github.io/terraform-oci-abstract-security/#t-hand)
+- [Move a log](https://iamabs3c.github.io/terraform-oci-abstract-security/#t-move)
+- [A shared stream](https://iamabs3c.github.io/terraform-oci-abstract-security/#t-shared)
+- [Other services](https://iamabs3c.github.io/terraform-oci-abstract-security/#t-other)
+- [When something is missing](https://iamabs3c.github.io/terraform-oci-abstract-security/#t-fix)
+
+## Templates
+
+- [Templates](https://iamabs3c.github.io/terraform-oci-abstract-security/#templates)
+- [Which one](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-which)
+- [Quick start](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-quick)
+- [Tenancy](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-tenancy)
+- [Connect](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-connect)
+- [Monitoring](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-monitoring)
+- [Shared stream, hub](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-hub)
+- [Shared stream, spoke](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-spoke)
+- [Ways to deploy](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-ways)
+- [Update](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-update)
+- [Drift](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-drift)
+- [Verify](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-verify)
+- [Remove](https://iamabs3c.github.io/terraform-oci-abstract-security/#p-remove)
+
+## Operate
+
+- [Operate](https://iamabs3c.github.io/terraform-oci-abstract-security/#operate)
+- [Healthy](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-healthy)
+- [Alarms](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-alarms)
+- [Routine](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-routine)
+- [Signing key](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-key)
+- [Change it](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-change)
+- [Move a feed](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-move)
+- [Remove it](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-remove)
+- [Troubleshooter](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-trouble)
+
+## Reference
+
+- [Reference](https://iamabs3c.github.io/terraform-oci-abstract-security/#reference)
+- [Every setting](https://iamabs3c.github.io/terraform-oci-abstract-security/#r-settings)
+- [The Abstract form](https://iamabs3c.github.io/terraform-oci-abstract-security/#r-form)
+- [By hand](https://iamabs3c.github.io/terraform-oci-abstract-security/#r-hand)
+- [Service log list](https://iamabs3c.github.io/terraform-oci-abstract-security/#r-services)
+- [Fields](https://iamabs3c.github.io/terraform-oci-abstract-security/#r-fields)
+- [Names](https://iamabs3c.github.io/terraform-oci-abstract-security/#r-names)

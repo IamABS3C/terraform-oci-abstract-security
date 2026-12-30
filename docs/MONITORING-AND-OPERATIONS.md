@@ -18,7 +18,7 @@ metrics in Abstract's OCI test tenancy on 2026-12-26. "No data" means OCI accept
 The two alarms for pulled logs were created in a test tenancy on 2026-12-27 and report OK. None has been seen firing. The streaming
 alarms and the mail rules for identity, network and Cloud Guard changes were planned, not applied.
 
-- `absent()` compares with recent history, so it reports a source that **stopped**, not one that never started.
+- `absent()` compares with recent history, so it reports a source that **stopped**, not one that never started. After 24 hours without data the alarm goes back to OK by itself, with nothing repaired: read the mail, not only the alarm's state.
 - Metrics belong to the compartment of the resource. An empty chart usually means the wrong compartment.
 - Pending duration is at most one hour; longer waits go into the query interval.
 
@@ -58,10 +58,10 @@ search "<compartment-ocid>/<log-group-ocid>" | summarize count() as n by data.ac
 | Every quarter | Review who can change the policies, log groups and streams. Measure volume again |
 | A log grows | Measure, add a capture filter, or move it to a stream |
 
-**Move a log to the stream without a gap:** create the stream group and the stream, use Actions, Change log
+**Move a log to the stream without a gap:** if **Service log groups** is filled in, add the stream group to it first. Create the stream group and the stream, use Actions, Change log
 group on the log, wait about 8 minutes, then create the connector: it cannot be created on an empty group. Then list only
 the pulled groups in configuration 1. A few minutes may arrive twice. With Terraform, set
-`log_group = "stream"`; the move is an in-place update.
+`log_group = "stream"`; the move is an in-place update. When the setup itself switches streaming on, the same run narrows the pull: what Abstract has not read by then is skipped, so let the pull catch up first.
 
 ## Troubleshooting
 
