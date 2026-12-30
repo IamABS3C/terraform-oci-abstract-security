@@ -26,16 +26,15 @@ alarms and the mail rules for identity, network and Cloud Guard changes were pla
 
 | Check | How |
 |---|---|
-| Every source arrives in Abstract | The first four searches after this table, last 24 hours |
+| Every source arrives in Abstract | The search after this table, last 24 hours |
 | Every VCN, bucket, firewall and load balancer has a log | `terraform plan` with every kind of log switched on: a missing log shows as an addition |
-| Nothing arrives twice | Count one event ID over an hour |
+| Nothing arrives twice | Read each log group one way only: pulled or streamed |
 | The stream is keeping up | `DataFreshness` stays under a few minutes |
 
 ```
-events | where vendor == "Oracle"
-events | where vendor == "Oracle" and ['event.category'] == "authentication"
-events | where vendor == "Oracle" and ['event.category'] == "file"
-events | where vendor == "Oracle" and ['event.category'] == "network" and action == "reject"
+events
+| where vendor == "Oracle"
+| summarize records = count(), newest = max(['@timestamp']) by product
 ```
 
 Counting in OCI, in Logging, Search, Advanced:
@@ -54,7 +53,7 @@ search "<compartment-ocid>/<log-group-ocid>" | summarize count() as n by data.ac
 | A new region | Tenancy template with `create_iam = false` (and `create_compartment_policies = false` when it shares the stream or scan compartment), then the monitoring template |
 | A new tenancy | Tenancy template there, and a new Abstract configuration |
 | Every 90 days | Rotate the key ([SECURITY-AND-ACCESS.md](SECURITY-AND-ACCESS.md#keys)) |
-| Every month | Run a plan and read the additions; run the four searches |
+| Every month | Run a plan and read the additions; run the search above |
 | Every quarter | Review who can change the policies, log groups and streams. Measure volume again |
 | A log grows | Measure, add a capture filter, or move it to a stream |
 

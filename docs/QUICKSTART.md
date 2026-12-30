@@ -311,14 +311,21 @@ second apply deleted its log and made a new one, which can lose the records it h
 
 ## Verify
 
-Allow 15 minutes after the configuration exists. The first run reads the last 24 hours, oldest first. Sign in to the OCI
-Console yourself so a fresh sign-in exists.
+Allow 15 minutes after the configuration exists. The first run reads the last 24 hours, oldest first. Then search in Abstract:
 
-| Search in Abstract | Expect |
-|---|---|
-| `events \| where vendor == "Oracle"` | Events, within 15 to 30 minutes |
-| `events \| where vendor == "Oracle" and ['event.category'] == "authentication"` | Your own sign-in |
-| `events \| where vendor == "Oracle" and ['event.category'] == "network"` | Flow logs, if switched on. They start when the log is enabled, with no history |
+```
+events | where vendor == "Oracle"
+```
+
+Audit is always there, so events must appear within 15 to 30 minutes. To see which sources have arrived, and when each one last did:
+
+```
+events
+| where vendor == "Oracle"
+| summarize records = count(), newest = max(['@timestamp']) by product
+```
+
+Service logs start when the log is enabled, with no history.
 
 In OCI, Logging, Audit, filter on the user `abstract-security`: its regular calls show the collector at work.
 

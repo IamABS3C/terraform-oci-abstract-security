@@ -1,7 +1,9 @@
 (function(){
   var $=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}, store={get:function(k){try{return localStorage.getItem("oci-"+k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem("oci-"+k,v)}catch(e){}}};
   var pill=document.querySelector(".backpill"), from=null, cur=null;
+  var moved={"a-ex":"audit","a-rules":"audit","a-fields":"a-kinds","a-map":"a-kinds","l-ex":"l-kinds","l-fields":"l-kinds","g-ex":"g-kinds","g-use":"g-kinds","g-fields":"g-kinds","v-ex":"v-work","v-fields":"v-how","d-ex":"d-what","d-fields":"d-what","d-b-ex":"d-b-what","d-b-fields":"d-b-what","f-ex":"fusion","f-fields":"fusion","r-fields":"s-check","t-see":"t-when"};
   function show(id,push){
+    id=moved[id]||id;
     var el=document.getElementById(id), v=document.getElementById("view-"+id)||(el&&el.closest(".view"))||document.getElementById("view-quick"), name=v.dataset.view;
     if(cur!==name){ $(".view").forEach(function(x){x.hidden=x!==v}); cur=name;
       $(".tabs-main a").forEach(function(a){a.dataset.tab===name?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current")});

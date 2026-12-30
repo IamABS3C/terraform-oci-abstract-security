@@ -81,11 +81,11 @@ state file, owned by the security team, is simpler to hand over and is what we r
 | Practice | Why |
 |---|---|
 | Audit first. It is always on, free and covers every compartment | Sign-ins, API calls and policy changes are there from the first run |
-| Decide per log: security needs it, operations needs it, or nobody does | Every log costs storage; diagnostics rarely help a detection |
+| Decide per log: security needs it, operations needs it, or nobody does | Every log costs storage; diagnostics are rarely worth it for security |
 | Enable logs by compartment, and apply again on a schedule | OCI has no tenancy-wide switch. A new bucket or VCN has no log until someone enables it |
 | One log group for security, owned by the security team | Fewer people can turn a log off, and one policy covers it |
 | One path for each log | Two paths store each event twice |
-| Archive separately from detection | OCI Logging keeps logs at most 180 days and Audit 365. Send an unfiltered copy to a bucket with a retention rule |
+| Archive separately from collection | OCI Logging keeps logs at most 180 days and Audit 365. Send an unfiltered copy to a bucket with a retention rule |
 | Filter late, and only what you can name | A record filtered at the source cannot be recovered |
 | Alert on silence | A stopped source looks like a quiet day. The [monitoring template](../modules/monitoring/) does this |
 | Read-only access, one user, one key, 90-day rotation | [SECURITY-AND-ACCESS.md](SECURITY-AND-ACCESS.md) |

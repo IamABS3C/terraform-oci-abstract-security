@@ -25,7 +25,7 @@ Labels: **measured** in Abstract's OCI test tenancy, **documented** by Oracle, *
 | **API pull** | Audit, sign-ins, Cloud Guard, scans, Data Safe, Bastion, ordinary service logs. Nothing to run in OCI; history on the first run | Logging Search: 100 queries a minute, 5 at once per region, 14 days per search (documented). The integration reads 1,000 records a page, 0.7 s apart, at most 500 pages per search window (code) | Yes, the default |
 | **OCI Streaming** | Logs that Logging Search cannot keep up with. A 1 to 7 day buffer, several readers | 1 MB/s in and 2 MB/s out per partition; 5 reads a second per partition and consumer group; 50 groups per stream; partitions and retention fixed at creation | Yes, with Stream OCIDs |
 | **Object Storage** | Long-term archive, retention rules, legal hold | Batched files; no path in the integration | No |
-| **Functions** | Filtering, enriching or reshaping in your own code | 6 MB payload, 300 s synchronous; you own secrets, retries and errors | Only through an HTTP Collector (untested) |
+| **Functions** | Your own code between OCI and Abstract | 6 MB payload, 300 s synchronous; you own secrets, retries and errors | Only through an HTTP Collector (untested) |
 | **Notifications** (HTTPS, email, Slack, PagerDuty, SMS) | Telling a person | 64 KB per published message, 128 KB from Connector Hub, 60 a minute per topic, retries for 2 hours, then dropped | Not for logs. The HTTPS confirmation has not been tested with an HTTP Collector |
 | **Events Service** | Reacting to a resource change within seconds | Resource changes only; Audit already records them | Not needed |
 | **Queue** | Work between your own programs | Not a log path | No |
@@ -51,8 +51,8 @@ Labels: **measured** in Abstract's OCI test tenancy, **documented** by Oracle, *
 ### Custom paths
 
 A function or a webhook is for a record the integration does not collect. It can post to an Abstract HTTP Collector
-(`/v1/logs`, `/v2/logs`, `/v2/logs/json`, token in a header or `?token=`). Events that arrive this way do not pass the
-OCI parser, so they need their own. Keep the token in OCI Vault, and return an error when Abstract refuses a batch so
+(`/v1/logs`, `/v2/logs`, `/v2/logs/json`, token in a header or `?token=`). Records that arrive this way are not
+handled by the OCI integration. Keep the token in OCI Vault, and return an error when Abstract refuses a batch so
 Connector Hub retries. Reference: Connector Hub to a function to HTTPS is Oracle's documented pattern; this repo does
 not ship the function.
 
@@ -106,8 +106,7 @@ then filter what you can name.
 |---|---|---|---|
 | 1. Capture filter on a flow log | Disposition, CIDR, protocol, port; sampling 1 to 100 % | No: never written | `bulk_flow_capture_filter_ocid` |
 | 2. Log filter on the connector | Any field, AND and OR | Yes, in OCI Logging until retention ends | `connector_filter`, or `filter` per extra stream |
-| 3. Pipeline function in Abstract | Any parsed field | Not in Abstract | In Abstract |
-| 4. Log groups and sources in the configuration | Whole groups or sources | Yes, in OCI | The Abstract form |
+| 3. Log groups and sources in the configuration | Whole groups or sources | Yes, in OCI | The Abstract form |
 
 - **Traffic that matches no capture filter rule is not logged** (documented). Up to 10 rules, first match wins; end
   with a rule that includes everything.

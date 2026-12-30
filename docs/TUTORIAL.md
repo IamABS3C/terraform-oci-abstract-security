@@ -133,10 +133,11 @@ In Abstract, open **Pipelines**, find `OCI - Pull` in the Source column, and dra
 
 Wait 15 to 30 minutes, then search in Abstract:
 
-| Search | You should see |
-|---|---|
-| `events \| where vendor == "Oracle"` | Events |
-| `events \| where vendor == "Oracle" and ['event.category'] == "authentication"` | Your own sign-in to the OCI Console |
+```
+events | where vendor == "Oracle"
+```
+
+Events in the result mean that collection works.
 
 Nothing there? [When something stops](QUICKSTART.md#when-something-stops) goes through the causes.
 
