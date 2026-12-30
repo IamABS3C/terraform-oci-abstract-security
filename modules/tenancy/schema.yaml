@@ -269,7 +269,7 @@ variables:
   bulk_bucket_read_logs:
     type: boolean
     title: "Read log on every bucket (large on busy buckets)"
-    description: "Who read an object. Use it to investigate data theft. Large on buckets that applications read all day."
+    description: "Who read an object. Large on buckets that applications read all day."
     default: false
 
   bulk_include_child_compartments:
@@ -323,7 +323,7 @@ variables:
   bulk_dns_resolver_logs:
     type: boolean
     title: "Query log on every private DNS resolver (can be large)"
-    description: "Names your private networks look up. Use it to find malware calling home."
+    description: "Names your private networks look up."
     default: false
 
   bulk_oke_api_logs:

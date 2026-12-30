@@ -59,7 +59,7 @@
 - [How it reaches Abstract](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-how)
 - [Switch it on](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-on)
 - [Container images](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-images)
-- [Work the results](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-work)
+- [See the results](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-work)
 - [Volume and cost](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-size)
 - [When a target reports nothing](https://iamabs3c.github.io/terraform-oci-abstract-security/#v-fix)
 
@@ -78,16 +78,20 @@
 - [Bastion: switch it on](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-b-on)
 - [Bastion: when a session is missing](https://iamabs3c.github.io/terraform-oci-abstract-security/#d-b-fix)
 
-## Fusion HCM, ERP
+## Fusion Applications
 
-- [Fusion HCM, ERP](https://iamabs3c.github.io/terraform-oci-abstract-security/#fusion)
+- [Fusion Applications](https://iamabs3c.github.io/terraform-oci-abstract-security/#fusion)
 - [What it is](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-what)
 - [What to audit first](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-first)
 - [Before you start](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-choose)
 - [The steps](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-steps)
+- [Product by product](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-products)
 - [Volume and privacy](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-size)
 - [Several environments](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-envs)
+- [Subscriptions and add-ons](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-subs)
+- [What OCI records](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-oci)
 - [What this does not cover](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-cover)
+- [Oracle's other applications](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-other)
 - [Routine](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-routine)
 - [When something is missing](https://iamabs3c.github.io/terraform-oci-abstract-security/#f-fix)
 

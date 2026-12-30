@@ -252,7 +252,7 @@ variables:
   log_network_flows:
     type: boolean
     title: "Network flow logs"
-    description: "Every accepted and rejected connection, for each network (VCN). Use it to find scanning, unexpected destinations and lateral movement. Usually the largest log you have. <a href='https://docs.oracle.com/en-us/iaas/Content/Network/Concepts/vcn_flow_logs.htm'>About flow logs</a>"
+    description: "Every accepted and rejected connection, for each network (VCN). Usually the largest log you have. <a href='https://docs.oracle.com/en-us/iaas/Content/Network/Concepts/vcn_flow_logs.htm'>About flow logs</a>"
     default: true
     visible: &chooses
       and:
@@ -262,19 +262,19 @@ variables:
   log_bucket_writes:
     type: boolean
     title: "Bucket writes"
-    description: "Who wrote or deleted an object. Audit does not record this. Use it to find tampering and destroyed backups. Medium volume."
+    description: "Who wrote or deleted an object. Audit does not record this. Medium volume."
     default: true
     visible: *chooses
   log_bucket_reads:
     type: boolean
     title: "Bucket reads"
-    description: "Who read an object. Use it to investigate data theft. Large on buckets that applications read all day."
+    description: "Who read an object. Large on buckets that applications read all day."
     default: false
     visible: *chooses
   log_vault:
     type: boolean
     title: "Vault key use"
-    description: "Each use of an encryption key. Use it to see which identity decrypted what. Medium volume where databases or buckets use your own keys."
+    description: "Each use of an encryption key, and the identity that used it. Medium volume where databases or buckets use your own keys."
     default: true
     visible: *chooses
   log_waf:
@@ -310,7 +310,7 @@ variables:
   log_dns_queries:
     type: boolean
     title: "Private DNS queries"
-    description: "Names your private networks look up. Use it to find malware calling home. Large on busy networks. Off in the recommended set."
+    description: "Names your private networks look up. Large on busy networks. Off in the recommended set."
     default: false
     visible: *chooses
   log_kubernetes_api:

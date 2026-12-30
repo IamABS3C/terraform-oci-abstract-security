@@ -224,7 +224,7 @@ Work on the **same** stack or folder. A second stack with the same names does no
 | Another compartment, source kind or alarm | The same, and change that answer | **Edit** on the stack's page, change it, Plan, Apply | Change the variable |
 | Another source in the configuration, or other log groups | Answer **Overwrite** when it finds the name | Set "If that name is in Abstract already" to `update` | `when_configuration_exists = "update"` |
 | The newest version of the templates | `git pull`, then run it again | **Edit** on the stack's page, upload the new zip | `git pull`, or raise `ref` in a module block, then `terraform init -upgrade`, plan, apply |
-| Another region | Run it in a second folder, and choose that the tenancy is in Abstract already | A new stack, `connected` in step 1 and `existing` in step 7, **Create the read-only policies** off | `abstract_setup = "connected"`, `identity = "existing"`, `create_policies = false` |
+| Another region | Run it in a second folder, and choose that the tenancy is in Abstract already | A new stack, `connected` in step 1 and `existing` in step 7, **Create the read-only policies** off, and the same coverage setting as the first stack | `abstract_setup = "connected"`, `identity = "existing"`, `create_policies = false`, `log_coverage` as in the first |
 | Another tenancy | Run it there, with its own configuration name | The same | The same |
 
 **Another region with streaming or a host scan.** When it uses the same compartments as the first region, also turn off

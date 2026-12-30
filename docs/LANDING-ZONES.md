@@ -55,7 +55,7 @@ all IAM in one stack, create the group and user there and set `create_group = fa
 
 ```hcl
 module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.2"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.3"
 
   tenancy_ocid     = var.tenancy_ocid
   region           = var.region

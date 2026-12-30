@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.3
+
+Texts only. A stack made with 1.1.1 or later needs only the new zip: no field, default or resource changed since 1.3.1.
+
+- **The form and the pages cover collection only.** Notes on what to look for in a log are gone. Each log is described by what it records and how large it is.
+- **Fusion Applications.** The guide covers every Fusion product, the platform audit, environments, subscriptions, what OCI records about them, and Oracle's other applications.
+- **Second region.** The pages now name the coverage setting it needs: without it the second stack looks only in its own compartment.
+- **Shared stream hub.** The stream is read by a configuration of its own, with a second API key for the hub's user.
+- The guide has corrected steps for the first plan, for a failed run and for a lost state, and new limits for the connector, Data Safe and flow logs.
+
 ## 1.3.2
 
 Texts only. A stack made with 1.1.1 or later needs only the new zip: no field, default or resource changed since 1.3.1.

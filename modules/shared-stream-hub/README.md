@@ -34,7 +34,7 @@ Cross-tenancy access needs a pair: **Endorse** where the request starts (the spo
 3. Run [the spoke template](../../modules/shared-stream-spoke/) in each source tenancy, **in the same region**.
 4. Put each spoke's `connector_compartment_ocid` output into `source_tenancies.<name>.connector_compartment_ocid`
    and apply again. The Admit policy then accepts connectors from that compartment only.
-5. In Abstract, enter `stream_ocid` under Stream OCIDs in a configuration that uses the hub's user and key.
+5. In Abstract, enter `stream_ocid` under Stream OCIDs in a configuration of its own, signed in as the hub's user with a second API key.
 
 ```bash
 cp terraform.tfvars.example terraform.tfvars
