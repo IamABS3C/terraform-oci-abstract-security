@@ -10,7 +10,7 @@ One fix for streaming, and clearer texts. A stack without streaming needs only t
 - **`other_log_groups_csv`** is refused before the plan when it names the stream's group, and a group is listed once.
 - **Routing.** The pages now say to check the route first: Abstract may have joined a new configuration to your default destinations already.
 - **Changing the layout of the configurations.** The form now gives the right order for each layout. Switching the old configuration off first is right for `by_source` and wrong for `service_logs_apart`.
-- The guide has a switch between guided setup, form and Terraform in every chapter, corrected steps for Fusion's audit pages and OAuth, and the right order for stopping a stream.
+- The guide has a switch between guided setup, form and Terraform wherever the three differ, one row of chapters on a phone, corrected steps for Fusion's audit pages and OAuth, and the right order for stopping a stream.
 
 ## 1.3.3
 
