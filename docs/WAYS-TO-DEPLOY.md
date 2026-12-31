@@ -21,6 +21,9 @@ quick start with `automatic`, also need an Abstract API key: make one that expir
 The link opens the OCI Console with this repository cloned and the [tutorial](TUTORIAL.md) beside it. Or open Cloud Shell yourself: the Developer tools icon at the top right,
 **Cloud Shell**. The first time, it asks whether to run a tutorial: type `N`.
 
+Cloud Shell must reach the internet: in its **Network** menu, choose **Public Network**. If it is not offered, an administrator adds the policy
+`Allow group <group> to use cloud-shell-public-network in tenancy`, and you restart Cloud Shell ([Oracle's page](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cloudshellintro_topic-Cloud_Shell_Networking.htm)).
+
 ```bash
 git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
 cd terraform-oci-abstract-security

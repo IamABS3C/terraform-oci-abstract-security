@@ -29,6 +29,8 @@ cd terraform-oci-abstract-security
 python3 setup.py
 ```
 
+Cloud Shell reaches only OCI until you choose **Public Network** in its **Network** menu ([if it is not offered](https://iamabs3c.github.io/terraform-oci-abstract-security/#s-shell-net)).
+
 All three show a plan first. **No Abstract API key?** Choose `manual`: the run does the OCI side and gives you a sheet with every value for the Abstract form.
 
 ![Quick start](docs/images/quickstart.png)

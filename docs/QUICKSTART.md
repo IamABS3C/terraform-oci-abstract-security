@@ -56,7 +56,7 @@ form). Policy names are fixed: see [already exists](#when-something-stops).
 
 ## A. Guided setup
 
-In the OCI Console, open **Cloud Shell**, get the templates ([how](WAYS-TO-DEPLOY.md#cloud-shell-and-code-editor)), and run:
+In the OCI Console, open **Cloud Shell**, choose **Public Network** in its Network menu, get the templates ([how](WAYS-TO-DEPLOY.md#cloud-shell-and-code-editor)), and run:
 
 ```bash
 python3 setup.py

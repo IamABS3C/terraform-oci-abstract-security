@@ -57,7 +57,10 @@ Take the guided setup if you have no preference.
 
 ### Guided setup
 
-In Cloud Shell or the Code Editor's terminal:
+Cloud Shell must reach the internet: in its **Network** menu, choose **Public Network**. If it is not offered, an administrator adds the policy
+`Allow group <group> to use cloud-shell-public-network in tenancy`, and you restart Cloud Shell ([Oracle's page](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cloudshellintro_topic-Cloud_Shell_Networking.htm)).
+
+Then, in Cloud Shell or the Code Editor's terminal:
 
 ```bash
 git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git   # skip this in the Code Editor
@@ -116,7 +119,7 @@ Read these in the plan:
 | `service_logs_skipped` | Resources somebody logs already. They stay as they are, and Abstract reads those logs too |
 | `already exists`, or something is destroyed | Stop, and read [When something stops](QUICKSTART.md#when-something-stops) |
 
-The last part of the apply creates the configuration in Abstract, and its log ends with `Created in Abstract: OCI - Pull`. Before that it prints `Not ready yet, trying again` for some minutes. That is normal: OCI takes time to accept a new key everywhere.
+The last part of the apply creates the configuration in Abstract, and its log shows `Created in Abstract: OCI - Pull`. Before that it prints `Not ready yet, trying again` for some minutes. That is normal: OCI takes time to accept a new key everywhere.
 
 If only this last part fails, the OCI side stays. Read the reason in the log, fix it and apply again. If the run cannot reach Abstract, choose `manual`, apply
 again, and create the configuration from the handover sheet.
