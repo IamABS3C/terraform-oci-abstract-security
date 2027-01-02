@@ -134,7 +134,7 @@ Continue at [Verify](#verify). Then delete the Abstract API key in Abstract, and
 ## Terraform
 
 ```bash
-git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
+git clone --branch v1.3.4 https://github.com/IamABS3C/terraform-oci-abstract-security.git
 cd terraform-oci-abstract-security
 cp terraform.tfvars.example terraform.tfvars              # fill in; remove config_file_profile in Cloud Shell
 read -rs ABSTRACT_API_KEY && export ABSTRACT_API_KEY      # paste the key, then Enter; nothing is shown

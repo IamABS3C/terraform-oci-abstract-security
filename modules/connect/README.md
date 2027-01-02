@@ -58,7 +58,7 @@ in a day, and delete it when the configuration is running.
 Nothing to install, and Cloud Shell is signed in as you.
 
 ```bash
-git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
+git clone --branch v1.3.4 https://github.com/IamABS3C/terraform-oci-abstract-security.git
 cd terraform-oci-abstract-security/modules/connect
 read -rs ABSTRACT_API_KEY && export ABSTRACT_API_KEY      # paste the key, then Enter; nothing is shown
 python3 abstract_connect.py --vendor-account-id <Abstract account ID> --name "<tenancy name>" \

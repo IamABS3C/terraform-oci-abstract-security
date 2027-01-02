@@ -52,7 +52,7 @@ Cloud Shell must reach the internet: in its **Network** menu, choose **Public Ne
 `Allow group <group> to use cloud-shell-public-network in tenancy`, and you restart Cloud Shell ([Oracle's page](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cloudshellintro_topic-Cloud_Shell_Networking.htm)).
 
 ```bash
-git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
+git clone --branch v1.3.4 https://github.com/IamABS3C/terraform-oci-abstract-security.git
 cd terraform-oci-abstract-security
 python3 setup.py
 ```
