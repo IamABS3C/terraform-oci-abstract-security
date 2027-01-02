@@ -750,3 +750,9 @@ table.set{table-layout:fixed;width:100%}table.set thead th:nth-child(1){width:30
 @media print{.wsw{display:none!important}.tbl td{overflow-wrap:break-word!important}}
 /* Phones: the chapters are one row that scrolls sideways, so the bar never covers the heading a link leads to. */
 @media (max-width:760px){.tabs-main{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.tabs-main::-webkit-scrollbar{display:none}html{scroll-padding-top:20px}.part,.step,.qs,.qgroup{scroll-margin-top:150px}}
+
+/* print.html: every chapter one below the other */
+.whole .shot>img{width:auto;max-width:100%!important}
+body.whole .view{display:block}body.whole .jumpnav{position:static;padding:30px 0;max-height:none}body.whole .jumpnav ol{columns:3 240px;margin-top:16px}body.whole .main{max-width:980px;margin:0 auto}body.whole details>:not(summary){display:block}
+/* pages of Abstract drawn from its documentation */
+.drawn .dwin{border:1px solid #cfced8;border-radius:8px;overflow:hidden;background:#fff;color:#15151b}.drawn .dpath{background:#f1efed;padding:7px 12px;font-weight:600;color:#4d4c5a}.drawn .dpath span+span::before{content:"› ";margin:0 5px}.drawn .dpage{padding:12px 14px}.drawn .dpage>*+*{margin-top:9px}.drawn .dbox{border:1px solid #cfced8;border-radius:8px;padding:10px 14px;max-width:420px}.drawn .din{border:1px solid #8b8b98;border-radius:5px;padding:5px 9px;font-family:"JetBrains Mono",monospace;font-size:.86em;overflow-wrap:anywhere}.drawn .dbtn b{display:inline-block;border-radius:6px;padding:5px 12px;background:#2d5967;color:#fff}.drawn .dhot{box-shadow:0 0 0 2px #ff216b;border-radius:4px;padding:1px 4px}.drawn .dm{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:#ff216b;color:#fff;font-weight:800;font-size:12px;margin-right:7px}

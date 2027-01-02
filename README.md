@@ -19,19 +19,13 @@ service logs it finds missing, and creates the configuration in Abstract.
 
 | Way | Start it | Choose it when |
 |---|---|---|
-| **Guided setup**, recommended | In OCI Cloud Shell, the three lines below | You have no preference |
-| **Form** in the OCI Console | [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip) [First make the API key and sign in](https://iamabs3c.github.io/terraform-oci-abstract-security/#s-abstract) | You prefer one form |
-| **Terraform** | [Fill in terraform.tfvars](https://iamabs3c.github.io/terraform-oci-abstract-security/start/run.html?way=terraform) | Your infrastructure lives in Git or a pipeline |
+| **Deploy button**, recommended | [First make the API key and sign in](https://iamabs3c.github.io/terraform-oci-abstract-security/#s-abstract), then [![Deploy to Oracle Cloud](https://oci-resourcemanager-plugin.plugins.oci.oraclecloud.com/latest/deploy-to-oracle-cloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip) | You have no preference |
+| **Terraform** | [Steps for Terraform](https://iamabs3c.github.io/terraform-oci-abstract-security/start/run.html?way=terraform) | Your infrastructure lives in Git or a pipeline |
+| **By hand** | [Steps in both consoles](https://iamabs3c.github.io/terraform-oci-abstract-security/#start) | Nobody may run a stack in this tenancy |
 
-```bash
-git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git
-cd terraform-oci-abstract-security
-python3 setup.py
-```
+Use one way for each tenancy. Cloud Shell is not a fourth way: it is a terminal inside the OCI Console, useful for Terraform when your computer has none.
 
-Cloud Shell reaches only OCI until you choose **Public Network** in its **Network** menu ([if it is not offered](https://iamabs3c.github.io/terraform-oci-abstract-security/#s-shell-net)).
-
-All three show a plan first. **No Abstract API key?** Choose `manual`: the run does the OCI side and gives you a sheet with every value for the Abstract form.
+The button and Terraform show a plan first. **No Abstract API key?** Choose `manual`: the run does the OCI side and gives you a sheet with every value for the Abstract form.
 
 ![Quick start](docs/images/quickstart.png)
 
@@ -56,7 +50,7 @@ private-template route for each: [docs/WAYS-TO-DEPLOY.md](docs/WAYS-TO-DEPLOY.md
 | Source | How it is switched on | In the quick start |
 |---|---|---|
 | Audit and sign-ins | Always on in OCI, every region and compartment | Always |
-| Service logs: network flows, buckets, Vault, WAF, Network Firewall, load balancers, API Gateway, Kubernetes, VPN, Functions, DNS | Once per resource. The template finds them | Recommended kinds. The guided setup looks in every compartment; the form and Terraform start at one, so choose `tenancy` there. Resources already logged are left alone |
+| Service logs: network flows, buckets, Vault, WAF, Network Firewall, load balancers, API Gateway, Kubernetes, VPN, Functions, DNS | Once per resource. The template finds them | Recommended kinds. The form and Terraform start at one compartment and those below it: choose `tenancy` for all. Resources already logged are left alone |
 | Cloud Guard | Once per tenancy | When it is enabled, or enable it from the form |
 | Vulnerability Scanning | A scan recipe and target | Yes. It can create a daily host scan |
 | Data Safe | Per tenancy and database | When it is enabled |
@@ -80,7 +74,7 @@ Abstract, and never kept in Terraform or in a file. [Every permission, and why](
 | Quick start: change notices, Cloud Guard, host scan | No | Yes | Yes |
 | Updating a configuration that is already in Abstract | Yes: sources and key replaced, and it collects with the new key | Yes | Yes |
 | Connect, with the API key given as `typed_here` | Yes, with Terraform 1.5: configuration created, events arrived | Yes | Yes |
-| Guided setup, `setup.py` | Yes, from a workstation. Inside OCI Cloud Shell up to the plan (`--plan-only`) | Yes | Yes |
+| Setup script, `setup.py` | Yes, from a workstation. Inside OCI Cloud Shell up to the plan (`--plan-only`) | Yes | Yes |
 | Tenancy: access, service logs found in a compartment, a flow-log stream | Yes | Yes | Yes |
 | Tenancy: one policy per source | Yes | Yes | Yes |
 | Tenancy: its other options | No | Yes | Yes |

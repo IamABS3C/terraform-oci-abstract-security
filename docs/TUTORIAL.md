@@ -6,9 +6,9 @@ You end with a read-only user in OCI, your service logs switched on, and the int
 Abstract. The setup creates that integration's configuration for you, switched on: you do not fill in the Abstract form. Nothing is created in OCI before
 step 5, except the stack itself when you use the form.
 
-**The order matters.** First Abstract (step 1), then sign in to Oracle Cloud (step 2), and only then the setup or the **Deploy to Oracle Cloud** button (step 5).
+**The order matters.** First Abstract (step 1), then sign in to Oracle Cloud (step 2), and only then the **Deploy to Oracle Cloud** button (step 5).
 
-Did you open this page in the OCI Code Editor? The files are already here: open a terminal (Terminal, New Terminal) and start at step 1.
+Did you open this page in the OCI Code Editor? The files are already here. Start at step 1. If you choose the setup script in step 4, open a terminal with Terminal, New Terminal.
 
 ## Step 1. Get two values from Abstract
 
@@ -40,41 +40,28 @@ again. Covering fewer compartments later stops the plan until you delete the log
 |---|---|---|
 | **Region** | Where most of your workloads run | Never change it later. Another region with resources to log gets a run of its own. Audit comes from every region anyway |
 | **Compartment for the log groups** | Your security or logging compartment | You have none: use the root. It does not limit what is collected |
-| **Which compartments to log** | The whole tenancy. The guided setup suggests that. **The form starts at one compartment and those below it:** choose `tenancy` there, or logs of networks and buckets elsewhere stay off, while Audit still looks fine | A sandbox should stay out: name it under compartments to leave out. Audit still covers it |
+| **Which compartments to log** | The whole tenancy. **The form starts at one compartment and those below it:** choose `tenancy` there, or logs of networks and buckets elsewhere stay off, while Audit still looks fine | A sandbox should stay out: name it under compartments to leave out. Audit still covers it |
 | **Who gets the alarms** | A team mailbox | |
 
 ## Step 4. Choose how to run it
 
-| | Guided setup | Form |
-|---|---|---|
-| Where | OCI Cloud Shell | OCI Console, Resource Manager |
-| It looks things up for you | Counts your networks, buckets, vaults and databases, and lists your compartments by path, before you choose | Lists your compartments, regions, groups, identity domains and Vault secrets. Counts resources in the plan |
-| The API key | You type it. It is not shown and not saved | You paste it, and OCI keeps it in the stack and its jobs. Or you pick a secret from OCI Vault |
+Use the **Deploy to Oracle Cloud** button. It opens one form in the OCI Console and OCI keeps the record of what was made.
 
-Take the guided setup if you have no preference.
+Two other ways run the same code. Choose one way and stay with it.
+
+| Way | Choose it when | Continue at |
+|---|---|---|
+| **Deploy button** | You have no preference | [Step 5](#form) |
+| **Terraform** | Your infrastructure lives in Git or a pipeline | [Terraform in the quick start](QUICKSTART.md#c-terraform), then step 7 here |
+| **Setup script**, `setup.py` | You prefer questions in a terminal. It counts your networks, buckets and vaults before you choose | [Setup script](#guided-setup) |
+
+Cloud Shell is a terminal inside the OCI Console. Use it for Terraform or the script when your computer has no Terraform. The button does not need it.
 
 ## Step 5. Answer the questions
 
-### Guided setup
+<a id="form"></a>
 
-Cloud Shell must reach the internet: in its **Network** menu, choose **Public Network**. If it is not offered, an administrator adds the policy
-`Allow group <group> to use cloud-shell-public-network in tenancy`, and you restart Cloud Shell ([Oracle's page](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cloudshellintro_topic-Cloud_Shell_Networking.htm)).
-
-Then, in Cloud Shell or the Code Editor's terminal:
-
-```bash
-git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git   # skip this in the Code Editor
-cd terraform-oci-abstract-security
-python3 setup.py
-```
-
-Press Enter to take the answer in brackets. It asks in this order: Abstract, service logs, more sources, access, alarms. Your answers are saved,
-without the key, after the last question. If you stop with Ctrl+C before that, you answer them again.
-
-Do not just press Enter at two questions: **Compartment for the log groups** (Enter takes the root compartment) and **Mail someone when collection
-stops** (Enter means no).
-
-### Form
+### Deploy button
 
 1. **Choose how to give the API key.** Paste it into the form (`typed_here`): fewest steps. OCI then keeps it in the stack and its jobs, so let it expire in a
    day and delete it in step 9. Or store it first as a [secret in OCI Vault](#store-the-api-key-in-oci-vault) (`vault_secret`): the stack never holds the key.
@@ -102,12 +89,35 @@ generation**, leave the content as plain text, and paste the key. No vault yet?
 [a key](https://docs.oracle.com/en-us/iaas/Content/KeyManagement/Tasks/managingkeys_topic-To_create_a_new_key.htm) in it. Whoever runs the stack needs the right to
 read the secret (`read secret-bundles`); tenancy administrators have it.
 
+<a id="guided-setup"></a>
+
+### Setup script
+
+Only if you chose the script in step 4.
+
+Cloud Shell must reach the internet: in its **Network** menu, choose **Public Network**. If it is not offered, an administrator adds the policy
+`Allow group <group> to use cloud-shell-public-network in tenancy`, and you restart Cloud Shell ([Oracle's page](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cloudshellintro_topic-Cloud_Shell_Networking.htm)).
+
+Then, in Cloud Shell or the Code Editor's terminal:
+
+```bash
+git clone https://github.com/IamABS3C/terraform-oci-abstract-security.git   # skip this in the Code Editor
+cd terraform-oci-abstract-security
+python3 setup.py
+```
+
+Press Enter to take the answer in brackets. It asks in this order: Abstract, service logs, more sources, access, alarms. Your answers are saved,
+without the key, after the last question. If you stop with Ctrl+C before that, you answer them again.
+
+Do not just press Enter at two questions: **Compartment for the log groups** (Enter takes the root compartment) and **Mail someone when collection
+stops** (Enter means no).
+
 ## Step 6. Read the plan, then apply
 
-| | Guided setup | Form |
+| | Deploy button | Setup script |
 |---|---|---|
-| See the plan | After the last question it asks where Terraform should run. Take **Here, now**: the plan is then shown | **Actions**, **Plan**, then open the job's log |
-| Go ahead | Type `yes` | **Actions**, **Apply**, and set **Apply job plan resolution** to that plan |
+| See the plan | **Actions**, **Plan**, then open the job's log | After the last question it asks where Terraform should run. Take **Here, now**: the plan is then shown |
+| Go ahead | **Actions**, **Apply**, and set **Apply job plan resolution** to that plan | Type `yes` |
 
 Read these in the plan:
 
@@ -126,8 +136,8 @@ again, and create the configuration from the handover sheet.
 
 ## Step 7. Send the events somewhere
 
-If you chose `manual`, first create the configuration. Open the handover sheet (guided setup: `abstract-handover.txt`; form: the stack's **Application
-Information** tab, **Copy** beside Handover sheet) and follow its last part, To do, in order. It starts with adding an API key to the OCI user, unless you gave a
+If you chose `manual`, first create the configuration. Open the handover sheet (Deploy button: the stack's **Application
+Information** tab, **Copy** beside Handover sheet; setup script: `abstract-handover.txt`) and follow its last part, To do, in order. It starts with adding an API key to the OCI user, unless you gave a
 public key. Part 1 has each field of the form with its value.
 
 In Abstract, open **Pipelines**, find `OCI - Pull` in the Source column, and drag its arrow to each destination. Without this step nothing arrives.
@@ -149,8 +159,8 @@ Nothing there? [When something stops](QUICKSTART.md#when-something-stops) goes t
 1. Delete the Abstract API key in Abstract, and schedule the Vault secret for deletion if you made one. Collection uses neither. Deleting the key also makes a copy
    that OCI kept worthless.
 2. Click the confirmation link in the alarm mail. Until then no alarm is delivered.
-3. Keep the **handover sheet**. Guided setup: `abstract-handover.txt`. Form: the stack's **Application Information** tab, **Copy** beside Handover
-   sheet. It lists what was made, every permission, every source with its state, what we recommend next, and what is left to do.
+3. Keep the **handover sheet**. Deploy button: the stack's **Application Information** tab, **Copy** beside Handover
+   sheet. Setup script: `abstract-handover.txt`. It lists what was made, every permission, every source with its state, what we recommend next, and what is left to do.
 
 ## Later
 

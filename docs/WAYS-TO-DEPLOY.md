@@ -1,20 +1,47 @@
 # Ways to deploy
 
-The same templates, run wherever your team works. If you have no preference, use the [guided setup](#cloud-shell-and-code-editor).
+The same templates, run wherever your team works. If you have no preference, use the [Deploy to Oracle Cloud button](#deploy-to-oracle-cloud-button).
+The other rows are for teams with a pipeline, a module of their own, or a list of approved templates.
 
 | Way | You do | State kept by | Updates |
 |---|---|---|---|
-| [Cloud Shell and Code Editor](#cloud-shell-and-code-editor) | Answer questions, read the plan, type `yes` | You, or Resource Manager | `git pull`, plan, apply |
 | [Deploy to Oracle Cloud button](#deploy-to-oracle-cloud-button) | Fill in one form, Plan, Apply | Oracle | Upload the new zip to the same stack |
-| [OCI CLI](#oci-cli) | Run it from a script or pipeline | Oracle | `stack update` |
 | [Terraform or OpenTofu module](#terraform-or-opentofu-module) | Add a `module` block | Your backend | Change the version |
+| [Cloud Shell and Code Editor](#cloud-shell-and-code-editor) | Run Terraform, or the setup script, in a terminal inside the Console | You, or Resource Manager | `git pull`, plan, apply |
+| [OCI CLI](#oci-cli) | Run it from a script or pipeline | Oracle | `stack update` |
 | [Resource Manager from your Git repository](#resource-manager-from-your-git-repository) | Fork, connect, plan | Oracle | Merge into your fork |
 | [Private template](#private-template) | Save the zip once; colleagues pick it from a list | Oracle | Upload a new template |
 
 Every way needs the integration **Oracle Cloud Infrastructure Security Logs** in your Abstract account. The connect template, and the
 quick start with `automatic`, also need an Abstract API key: make one that expires in a day and delete it afterwards.
 
+## Deploy to Oracle Cloud button
+
+The button for the setup is in [Create the stack](QUICKSTART.md#2-create-the-stack); every other template has one on its own page. First get your Vendor Account ID and an API key in Abstract, and sign in to Oracle Cloud in
+the right tenancy. A button then opens Resource Manager's Create stack page with that template loaded. OCI ticks **Run apply** on the review page: untick it and create the stack. Then **Actions**,
+**Plan**, read it, and **Actions**, **Apply** with that plan under **Apply job plan resolution**.
+
+The quick start and connect forms take the Abstract API key in two ways. **`vault_secret`**, the default, reads it from OCI Vault, and the stack keeps only the
+secret's OCID. **`typed_here`** lets you paste it and needs no Vault. Resource Manager then keeps it in the stack and in each of its jobs, so use a key that
+expires in a day and delete it in Abstract after the run. Never put a key in `zipUrlVariables`: an address is stored in browser history and logs.
+
+**Fill in values for a colleague.** Add `&zipUrlVariables=` and the values as JSON to the button's address, for example who does the Abstract
+side, the configuration's name and what to log:
+
+```
+https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip&zipUrlVariables={"abstract_setup":"manual","configuration_name":"OCI - Production","log_coverage":"tenancy"}
+```
+
+The Console fills in only fields that start with a value. The account ID and the mailbox start empty and stay empty: your colleague types them. The names
+are in [CONFIGURATION.md](CONFIGURATION.md). Never put a key in an address.
+
+Without the button: download the zip from the
+[latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest), then Resource Manager, Stacks, Create stack,
+My configuration, .Zip file. `SHA256SUMS` in the release lets you check it.
+
 ## Cloud Shell and Code Editor
+
+Cloud Shell is a terminal inside the OCI Console with Terraform installed. Use it when your computer has no Terraform. The button does not need it.
 
 [![Open in Code Editor](https://raw.githubusercontent.com/oracle-devrel/oci-code-editor-samples/main/images/open-in-code-editor.png)](https://cloud.oracle.com/?region=home&cs_repo_url=https://github.com/IamABS3C/terraform-oci-abstract-security.git&cs_branch=main&cs_readme_path=docs/TUTORIAL.md&cs_open_ce=true)
 
@@ -42,30 +69,6 @@ Resource Manager, `y` or Enter makes the stack and its plan, and you apply in th
 | `--handover` | Prints the [handover sheet](QUICKSTART.md#the-handover-sheet) of the last run |
 | `--region <region>` | Looks for resources in that region |
 | `--profile <name>`, `--auth security_token` | On a workstation: the OCI CLI profile and sign-in to use |
-
-## Deploy to Oracle Cloud button
-
-The button for the setup is in [Create the stack](QUICKSTART.md#2-create-the-stack); every other template has one on its own page. First get your Vendor Account ID and an API key in Abstract, and sign in to Oracle Cloud in
-the right tenancy. A button then opens Resource Manager's Create stack page with that template loaded. OCI ticks **Run apply** on the review page: untick it and create the stack. Then **Actions**,
-**Plan**, read it, and **Actions**, **Apply** with that plan under **Apply job plan resolution**.
-
-The quick start and connect forms take the Abstract API key in two ways. **`vault_secret`**, the default, reads it from OCI Vault, and the stack keeps only the
-secret's OCID. **`typed_here`** lets you paste it and needs no Vault. Resource Manager then keeps it in the stack and in each of its jobs, so use a key that
-expires in a day and delete it in Abstract after the run. Never put a key in `zipUrlVariables`: an address is stored in browser history and logs.
-
-**Fill in values for a colleague.** Add `&zipUrlVariables=` and the values as JSON to the button's address, for example who does the Abstract
-side, the configuration's name and what to log:
-
-```
-https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest/download/oci-quickstart-security-logs-tenancy.zip&zipUrlVariables={"abstract_setup":"manual","configuration_name":"OCI - Production","log_coverage":"tenancy"}
-```
-
-The Console fills in only fields that start with a value. The account ID and the mailbox start empty and stay empty: your colleague types them. The names
-are in [CONFIGURATION.md](CONFIGURATION.md). Never put a key in an address.
-
-Without the button: download the zip from the
-[latest release](https://github.com/IamABS3C/terraform-oci-abstract-security/releases/latest), then Resource Manager, Stacks, Create stack,
-My configuration, .Zip file. `SHA256SUMS` in the release lets you check it.
 
 ## OCI CLI
 
