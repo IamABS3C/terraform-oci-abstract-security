@@ -119,7 +119,7 @@ the stack is applied again.**
 
 **Logs that already exist.** OCI allows one log per resource and category
 ([Oracle](https://docs.oracle.com/en-us/iaas/Content/Logging/Task/enabling_logging.htm)). Bulk finds the ones that a landing zone or
-another team already made, leaves them where they are (also a VCN whose subnets all have a flow log), and lists them in the output `service_logs_skipped`. Abstract still reads
+another team already made, leaves them where they are (also a VCN whose subnets, in whatever compartment, all have a flow log), and lists them in the output `service_logs_skipped`. Abstract still reads
 them, unless the configuration names its log groups: then add those groups to the list. One marked `(switched off)` collects
 nothing until somebody enables it.
 
@@ -151,14 +151,25 @@ namespace that exists (2 of 5 CLI calls in a row). The provider reads that answe
 so in 1 of 4 plans Terraform proposed to **destroy** a bucket's write log. The module therefore
 stops instead: before it plans, it lists the `flow-`, `bucket-write-`, `bucket-read-` and `bulk-` logs that
 already exist in its log groups, and if discovery did not return the VCN or bucket behind one of
-them, the plan fails with "Discovery did not return the resources behind these existing logs in
-<log group>". Run the plan again. There is one guard per log group, because on the run that first
-creates `abstract-security-stream` that group's listing is not known until apply. After the guard went in, 10 plans in a row showed no changes, and a deliberate
+them, the plan fails, names each log and says why it would go. Run the plan again. There is one guard per log group, because on the run that first
+creates `abstract-security-stream` that group's listing is not known until apply. The guard also decides while
+planning when the log group itself changes in the same run (a tag, for example), when a log group is about to be removed
+(streaming off, another layout), and when somebody renamed the log group in the Console. After the guard went in, 10 plans in a row showed no changes, and a deliberate
 empty discovery stopped the plan as designed.
 
 The cost: switching a bulk toggle off, or deleting a VCN or bucket, needs its log deleted in the
 Console first. The error message says so. With `log_group_layout = "by_service"`, a kind that is switched off altogether is not
 guarded: its log group goes, and the logs in it.
+
+**Another compartment.** Changing `compartment_ocid` on a stack that was applied stops the plan. It would
+otherwise delete every log found in bulk.
+
+**A log you want to keep longer.** Name it in `service_logs_json` by the name it has already, for example
+`{"bucket-write-finance": {"service": "objectstorage", "resource": "finance", "category": "write", "retention_days": 90}}`. The log
+stays and takes the new retention. Under another name the plan stops.
+
+**Streaming off, or back to one log group.** OCI deletes only an empty log group, so the logs move out first, in the
+same run.
 
 ## When to stream
 
@@ -198,6 +209,17 @@ writes. `connector_filter` applies to the main stream; each extra stream has its
 | [split-policies](examples/split-policies.tfvars.example) | One policy per source, service logs limited to compartments |
 
 The tests in `tests/` run each design against a mocked provider: `terraform test` (Terraform 1.7 or later).
+
+## Defined tags
+
+`defined_tags = { "Finance.CostCenter" = "42" }`, or in the form `Finance.CostCenter=42,Operations.Owner=secops`. The tag
+namespace and the key must exist in the tenancy. Terraform then manages the defined tags of what it made: the two that OCI adds
+by itself (`Oracle-Tags.CreatedBy` and `Oracle-Tags.CreatedOn`) are left alone, and any other one that a tag default or a person
+added is taken off again, so list it here too. With both inputs empty no defined tag is touched. Emptying them later leaves the
+tags where they are.
+
+Everything here that can carry a defined tag gets them. The API key, the user's capabilities, the group membership and the Cloud
+Guard settings cannot.
 
 ## What it costs
 

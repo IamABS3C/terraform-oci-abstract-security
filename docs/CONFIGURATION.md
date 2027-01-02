@@ -18,7 +18,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-connect-abstract-tenancy
 
-[Template page](../modules/connect/README.md). 25 options.
+[Template page](../modules/connect/README.md). 27 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
@@ -35,7 +35,8 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `abstract_api_url` | `"https://api.abstractsecurity.app"` | Step 1 of 4. Abstract: your account, your API key and the configuration name | Abstract API address. |
 | `integration_id` | `"default.oci_security_logs.0_0_1"` | CLI only, or filled in for you | Integration and version to configure. Used only when a configuration is created: an update never changes the version. |
 | `configuration_name` | `"Oracle Cloud Infrastructure"` | Step 1 of 4. Abstract: your account, your API key and the configuration name | Name of the configuration in Abstract. With several tenancies, use the tenancy's name. See when_configuration_exists for a name that is already used. |
-| `when_configuration_exists` | `"keep"` | Step 1 of 4. Abstract: your account, your API key and the configuration name | What to do when a configuration with this name is already in Abstract. keep = leave it exactly as it is and print what differs. update = overwrite its sources, log groups, stream OCIDs and user with the values here; its name, route, tags, parsers and paused or running state stay. An update needs a new signing key, because Abstract never gives a stored key back, so the user needs a free API key slot. A configuration of another tenancy is never touched. |
+| `when_configuration_exists` | `"keep"` | Step 1 of 4. Abstract: your account, your API key and the configuration name | What to do when a configuration with this name is already in Abstract. keep = leave it exactly as it is and print what differs; the run stops when that configuration would miss a stream or log group given here, or when its user no longer exists. update = overwrite its sources, log groups, stream OCIDs and user with the values here; its name, route, tags, parsers and paused or running state stay. An update needs a new signing key, because Abstract never gives a stored key back, so the user needs a free API key slot. A configuration of another tenancy is never touched. |
+| `run_again` | `""` | Step 1 of 4. Abstract: your account, your API key and the configuration name | Runs the Abstract step once more although nothing else changed, for example after the configuration was deleted in Abstract. Type any word or date, and leave it there: each change of this text, clearing it too, runs the step once and needs an Abstract API key. |
 | `enabled` | `true` | CLI only, or filled in for you | Run the script. The quick start sets it false when the Abstract side is done by hand. |
 | `configuration_layout` | `"single"` | Step 1 of 4. Abstract: your account, your API key and the configuration name | How the sources are split over configurations: single (one), service_logs_apart (service logs in a second one) or by_source (one each, named '<name> - <source>'). All of them share one signing key. Each can have its own route, status and pause switch in Abstract. Changing it later adds configurations and removes none. |
 | `collect_audit` | `true` | Step 3 of 4. What to collect (used when a configuration is created, or updated with update) | Audit, with identity sign-ins. Used when the configuration is created, or updated with when_configuration_exists = update. |
@@ -44,8 +45,9 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `collect_vulnerability_scanning` | `false` | Step 3 of 4. What to collect (used when a configuration is created, or updated with update) | Vulnerability Scanning results. Used when the configuration is created, or updated with when_configuration_exists = update. |
 | `collect_data_safe` | `false` | Step 3 of 4. What to collect (used when a configuration is created, or updated with update) | Data Safe audit events and alerts. Used when the configuration is created, or updated with when_configuration_exists = update. |
 | `collect_bastion` | `false` | Step 3 of 4. What to collect (used when a configuration is created, or updated with update) | Bastion sessions. Used when the configuration is created, or updated with when_configuration_exists = update. |
-| `service_log_groups` | `""` | Step 3 of 4. What to collect (used when a configuration is created, or updated with update) | Log group names to pull, comma-separated. Empty reads every log group. Required with stream_ocids, without the group that is streamed. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `service_log_groups` | `""` | Step 3 of 4. What to collect (used when a configuration is created, or updated with update) | Log group names to pull, comma-separated. Empty reads every log group. Required with stream_ocids, without the group that is streamed, unless stream_is_shared is true. Used when the configuration is created, or updated with when_configuration_exists = update. |
 | `stream_ocids` | `""` | Step 4 of 4. Streams (only for logs too busy to pull) | Stream OCIDs, comma-separated (output stream_ocids of the tenancy template). Creates a second configuration that reads only the streams. Used when the configuration is created, or updated with when_configuration_exists = update. |
+| `stream_is_shared` | `false` | Step 4 of 4. Streams (only for logs too busy to pull) | The streams in stream_ocids carry only the logs of other tenancies: the stream of oci-source-shared-stream-hub. This tenancy's own log groups may then be pulled beside them, all of them too. Leave it false for a stream that this tenancy writes to. |
 | `backfill_hours` | `24` | Step 3 of 4. What to collect (used when a configuration is created, or updated with update) | How far back the first run reads, 1 to 48 hours. Later runs continue where the last one stopped. |
 
 | Output | What it is |
@@ -55,7 +57,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-monitor-collection-region
 
-[Template page](../modules/monitoring/README.md). 22 options.
+[Template page](../modules/monitoring/README.md). 25 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
@@ -73,6 +75,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `service_logs_silent_hours` | `6` | Pulled sources | Hours of silence before the service log alarm fires, 1 to 12. |
 | `log_group_name` | `"abstract-security"` | Pulled sources | Name of the pulled log group. abstract-security* matches several. |
 | `watch_streaming` | `false` | Streaming | Add the Connector Hub and Streaming alarms. Tick it only in a region where the tenancy template ran with enable_streaming. |
+| `stream_ocids` | `""` | Streaming | Streams to watch, comma-separated (output stream_ocids of the tenancy template). Empty = every stream in the tenancy, so a stream of another team that nobody reads raises the alarm too. |
 | `connector_name_pattern` | `"abstract-security*"` | Streaming | Connectors to watch, by name; * matches anything. |
 | `connector_lag_minutes` | `30` | Streaming | Age in minutes of the newest delivered record before the connector counts as behind. |
 | `stream_retention_hours` | `24` | Streaming | Retention of the stream, quoted in the alert text. |
@@ -81,6 +84,8 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `watch_cloud_guard_problems` | `false` | Change notices | Mail every Cloud Guard problem that is detected, dismissed or remediated. Needs Cloud Guard, reporting to the home region. Turn on in one region's run only. |
 | `repeat_notification` | `"PT4H"` | CLI only, or filled in for you | How often a firing alarm repeats its message, ISO 8601. |
 | `freeform_tags` | `{}` | CLI only, or filled in for you | Extra freeform tags for every resource. |
+| `defined_tags` | `{}` | CLI only, or filled in for you | Defined tags for everything this stack makes that can carry one, as "namespace.key" = "value". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made. |
+| `defined_tags_text` | `""` | Where | Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags. |
 
 | Output | What it is |
 |---|---|
@@ -93,7 +98,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-quickstart-security-logs-tenancy
 
-[Template page](../README.md). 67 options.
+[Template page](../README.md). 71 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
@@ -111,7 +116,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `integration_id` | `"default.oci_security_logs.0_0_1"` | CLI only, or filled in for you | Integration and version to configure. |
 | `tenancy_ocid` | required | CLI only, or filled in for you | Tenancy OCID. Resource Manager fills it in. |
 | `region` | required | Step 2 of 7. Region and compartment (choose once: hard to change later) | Region for the log groups, service logs, stream and alarms, for example us-ashburn-1. Audit is collected from every region whatever you choose here. |
-| `compartment_ocid` | required | Step 2 of 7. Region and compartment (choose once: hard to change later) | Compartment for the log groups, stream and alarms. |
+| `compartment_ocid` | required | Step 2 of 7. Region and compartment (choose once: hard to change later) | Compartment for the log groups, stream and alarms. Never change it on a stack that was applied: the plan stops. |
 | `log_coverage` | `"compartment_tree"` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | Where to look for resources to log: none, compartment (log_compartment_ocid only), compartment_tree (that one and everything below it) or tenancy (every compartment). |
 | `log_compartment_ocid` | `""` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | With log_coverage = compartment or compartment_tree: the compartment. Empty = compartment_ocid. |
 | `more_log_compartments_csv` | `""` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | More compartment OCIDs, comma-separated, covered the same way. |
@@ -130,9 +135,9 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `log_kubernetes_api` | `true` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | With log_types = choose: the API server log on every OKE cluster. |
 | `log_vpn` | `true` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | With log_types = choose: every Site-to-Site VPN connection. |
 | `flow_capture_filter_ocid` | `""` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | Capture filter applied to every flow log this stack makes, to sample or drop traffic before it is written. Empty = every flow. |
-| `log_retention_days` | `30` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | Days OCI keeps each service log: 30, 60, 90, 120, 150 or 180. |
+| `log_retention_days` | `30` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | Days OCI keeps each service log: 30, 60, 90, 120, 150 or 180. Choose 90 if your auditors use Oracle's compliance script or ask for 90 days. |
 | `more_service_logs_json` | `""` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | Service logs of other kinds, as a JSON object: {"name": {"service": "filestorage", "resource": "<OCID>", "category": "nfslogs"}}. |
-| `cloud_guard` | `"auto"` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out. Once this stack has enabled it, leave it on enable: auto or off then deletes the root target, and Cloud Guard stops detecting. |
+| `cloud_guard` | `"auto"` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled, and not in a free tenancy, where Oracle does not offer it. off = leave it out. Once this stack has enabled it, leave it on enable: auto or off then deletes the root target, and Cloud Guard stops detecting. |
 | `data_safe` | `"auto"` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | auto = collect it when Data Safe is enabled in this region. on = collect it anyway. off = leave it out. |
 | `collect_vulnerability_scanning` | `true` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | Vulnerability Scanning results. Returns nothing until a scan recipe and target exist. |
 | `scan_hosts` | `false` | Step 4 of 7. More sources (Audit and sign-ins are always collected, from every region) | Also create a daily host scan recipe and target, with the policy the scanning service needs. |
@@ -155,15 +160,19 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `identity_domain_ocid` | `""` | Step 7 of 7. The read-only user Abstract signs in with | With identity = existing: the group's identity domain, by OCID. It replaces identity_domain_name. |
 | `identity_domain_name` | `""` | Step 7 of 7. The read-only user Abstract signs in with | With identity = existing: the group's identity domain, when it is not Default. |
 | `group_name` | `"AbstractSecurity"` | Step 7 of 7. The read-only user Abstract signs in with | Name of the group. With identity = create it must not exist yet. |
-| `user_name` | `"abstract-security"` | Step 7 of 7. The read-only user Abstract signs in with | Name of the new user. It must not exist yet. |
+| `user_name` | `"abstract-security"` | Step 7 of 7. The read-only user Abstract signs in with | Name of the new user. It must not exist yet. Never change it on a stack that was applied: OCI then deletes the user with its key, and collection stops. |
 | `create_policies` | `true` | Step 7 of 7. The read-only user Abstract signs in with | Create the read-only policies. Set false only with identity = existing, when the group already has them, for example in the stack of a second region. |
 | `create_compartment_policies` | `true` | Step 7 of 7. The read-only user Abstract signs in with | Create the policies for streaming and for the host scan (AbstractSecurityStreaming and AbstractSecurityScanning) when those are on. Set false in the stack of a second region that uses the same compartments: the first stack made them, and a policy name is unique in its compartment. |
 | `api_public_key_pem` | `""` | Step 7 of 7. The read-only user Abstract signs in with | With identity = create, for abstract_setup = manual: the PUBLIC half of a signing key you made (BEGIN PUBLIC KEY), added to the new user so the handover sheet shows its fingerprint. Empty = add a key in the OCI Console later. Once Abstract uses the key, leave it here: emptying this deletes the key in OCI. Never put the private key here. |
 | `policy_layout` | `"single"` | Step 7 of 7. The read-only user Abstract signs in with | single = one policy, AbstractSecurityPolicy. by_source = one policy per source, with the same access. |
 | `log_group_layout` | `"single"` | Step 3 of 7. Service logs (OCI writes none of these until somebody enables them) | single = one log group, abstract-security. by_service = one per kind of log, so access and retention can be managed separately. |
 | `freeform_tags` | `{}` | CLI only, or filled in for you | Extra freeform tags for every resource. |
+| `defined_tags` | `{}` | CLI only, or filled in for you | Defined tags for everything this stack makes that can carry one, as "namespace.key" = "value". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made. |
+| `defined_tags_text` | `""` | Step 2 of 7. Region and compartment (choose once: hard to change later) | Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags. |
 | `config_file_profile` | `null` | CLI only, or filled in for you | CLI only: profile in ~/.oci/config. Leave null in Resource Manager and Cloud Shell. |
 | `oci_cli_auth` | `""` | CLI only, or filled in for you | CLI only: sign-in method for the OCI CLI when it is not an API key profile. |
+| `run_again` | `""` | Step 1 of 7. Abstract: your account, your API key and the configuration name | Runs the Abstract step once more although nothing else changed, for example after the configuration was deleted in Abstract. Type any word or date, and leave it there: each change of this text, clearing it too, runs the step once and needs an Abstract API key. |
+| `stream_is_shared` | `false` | CLI only, or filled in for you | Only for a hub tenancy: another configuration in Abstract reads the stream of oci-source-shared-stream-hub, which carries only the logs of other tenancies. Without this the run stops, because it takes that stream for this tenancy's own. Ignored with stream_busy_logs. |
 
 | Output | What it is |
 |---|---|
@@ -189,7 +198,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-source-security-logs-tenancy
 
-[Template page](../modules/tenancy/README.md). 59 options.
+[Template page](../modules/tenancy/README.md). 61 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
@@ -199,6 +208,8 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `config_file_profile` | `null` | CLI only, or filled in for you | CLI only: profile in ~/.oci/config. Leave null in Resource Manager. |
 | `compartment_ocid` | `""` | Where | Compartment for the log groups and the connector. Empty = the root compartment. |
 | `freeform_tags` | `{}` | CLI only, or filled in for you | Extra freeform tags for every resource. abstract-security = collector is always added. |
+| `defined_tags` | `{}` | CLI only, or filled in for you | Defined tags for everything this stack makes that can carry one, as "namespace.key" = "value". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made. |
+| `defined_tags_text` | `""` | Where | Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags. |
 | `create_iam` | `true` | Access (group, user, policies) | Create the group, user and the root policy, or policies. Set false on second and later regions. |
 | `create_compartment_policies` | `true` | Access (group, user, policies) | Create the compartment-wide policies (AbstractSecurityStreaming, the Vulnerability Scanning service policy). Set false on a later region that shares the same compartments. |
 | `create_group` | `true` | Access (group, user, policies) | Create the group (Default identity domain). False = use an existing group of that name; the new user still joins it. |
@@ -227,7 +238,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `bulk_bucket_read_logs` | `false` | Service logs | Bulk: an Object Storage read log on every bucket. Busy buckets make this large; leave off unless the buckets hold sensitive data. |
 | `bulk_flow_logs_to_stream` | `false` | OCI Streaming (billed; only for logs too busy to pull) | Bulk: put the VCN flow logs in abstract-security-stream instead of abstract-security (needs enable_streaming). |
 | `bulk_include_child_compartments` | `false` | Service logs | Bulk: also cover every active compartment below the listed ones, at any depth. List the root compartment to cover the whole tenancy. |
-| `bulk_skip_logged_resources` | `true` | Service logs | Bulk: leave out a resource whose log already exists in another log group, because OCI allows one log per resource and category. Abstract still reads that log. Turn off only if listing the tenancy's log groups is refused. |
+| `bulk_skip_logged_resources` | `true` | Service logs | Bulk: leave out a resource whose log already exists in another log group, because OCI allows one log per resource and category. Abstract still reads that log. Turn off only if listing the tenancy's log groups or subnets is refused. |
 | `bulk_vault_logs` | `false` | Service logs | Bulk: cryptographic operations log on every Vault. |
 | `bulk_load_balancer_logs` | `false` | Service logs | Bulk: access and error logs on every load balancer. |
 | `bulk_waf_logs` | `false` | Service logs | Bulk: the WAF log on every web application firewall. |
@@ -243,7 +254,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `stream_retention_hours` | `24` | OCI Streaming (billed; only for logs too busy to pull) | Stream retention, 24 to 168 hours. Cannot change after creation. |
 | `connector_filter` | `""` | OCI Streaming (billed; only for logs too busy to pull) | Optional Connector Hub log filter for the main stream: only records that match are sent, for example data.action = 'REJECT'. Empty = every record. A record that is filtered out never reaches Abstract. |
 | `extra_streams` | `{}` | CLI only, or filled in for you | More streams, each with its own log group, connector and Connector Hub policy, keyed by a short name (lower case, digits, hyphens).<br>Point a service log at one with log_group = "<key>". Each entry:<br>partitions      1 by default; cannot change after creation<br>retention_hours 24 to 168, 24 by default; cannot change after creation<br>filter          optional Connector Hub log filter for this stream only<br>Needs enable_streaming. |
-| `enable_cloud_guard` | `false` | Cloud Guard (tenancy-wide) | Enable Cloud Guard for the tenancy. A tenancy-wide decision; leave false if it is already enabled. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting. |
+| `enable_cloud_guard` | `false` | Cloud Guard (tenancy-wide) | Enable Cloud Guard for the tenancy. A tenancy-wide decision; leave false if it is already enabled, and in a free tenancy, where Oracle does not offer it. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting. |
 | `cloud_guard_reporting_region` | `""` | Cloud Guard (tenancy-wide) | Cloud Guard reporting region. Empty = the home region. Cannot be changed later without disabling Cloud Guard. |
 | `cloud_guard_create_root_target` | `true` | Cloud Guard (tenancy-wide) | With enable_cloud_guard: create the root compartment target with the three Oracle-managed detector recipes. |
 | `enable_vss_scanning` | `false` | Vulnerability Scanning | Create a host scan recipe and a target for one compartment in this region, plus the scanning service policy. |
@@ -280,7 +291,7 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-source-shared-stream-hub
 
-[Template page](../modules/shared-stream-hub/README.md). 12 options.
+[Template page](../modules/shared-stream-hub/README.md). 15 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
@@ -289,12 +300,15 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 | `config_file_profile` | `null` | CLI only, or filled in for you | CLI only: profile in ~/.oci/config. Leave null in Resource Manager. |
 | `compartment_ocid` | `""` | Where | Compartment for the stream. Empty = the root compartment. |
 | `freeform_tags` | `{}` | CLI only, or filled in for you | Extra freeform tags for every resource. |
+| `defined_tags` | `{}` | CLI only, or filled in for you | Defined tags for everything this stack makes that can carry one, as "namespace.key" = "value". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made. |
+| `defined_tags_text` | `""` | Where | Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags. |
 | `source_tenancies` | `{}` | CLI only, or filled in for you | Tenancies allowed to write to the stream, keyed by a short name (letters and digits, starts with a letter).<br>tenancy_ocid               the spoke's tenancy OCID<br>connector_compartment_ocid the spoke compartment that holds its connector; empty = any compartment of that tenancy |
 | `source_tenancies_json` | `""` | Who may write | Same as source_tenancies, as a JSON object (used by the Resource Manager form). Merged with source_tenancies. |
-| `stream_name` | `"abstract-security-shared"` | Stream | Name of the shared stream. |
-| `stream_partitions` | `1` | Stream | Partitions: about 1 MB/s written each. Cannot change after creation. |
-| `stream_retention_hours` | `24` | Stream | Retention, 24 to 168 hours. Cannot change after creation. |
-| `group_name` | `"AbstractSecurity"` | Who may read | The group in this tenancy that holds the Abstract Security user (created by oci-source-security-logs-tenancy). Outside the Default domain write 'Domain'/'Group'. |
+| `stream_name` | `"abstract-security-shared"` | Stream | Name of the shared stream. Changing it replaces the stream: then run every spoke again with the new stream OCID, and change it in Abstract. |
+| `stream_partitions` | `1` | Stream | Partitions: about 1 MB/s written each. Changing it replaces the stream: then run every spoke again with the new stream OCID, and change it in Abstract. |
+| `stream_retention_hours` | `24` | Stream | Retention, 24 to 168 hours. Changing it replaces the stream: then run every spoke again with the new stream OCID, and change it in Abstract. |
+| `group_name` | `"AbstractSecurity"` | Who may read | The group in this tenancy that holds the Abstract Security user (created by oci-source-security-logs-tenancy). For a group outside the Default domain give identity_domain_name too, or write 'Domain'/'Group' here. |
+| `identity_domain_name` | `""` | Who may read | Identity domain of that group when it is not Default. The policy then names '<domain>'/'<group>'. |
 | `create_reader_policy` | `true` | Who may read | Let that group read the stream. Set false if AbstractSecurityStreaming already covers this compartment. |
 
 | Output | What it is |
@@ -305,22 +319,24 @@ Oracle Cloud Infrastructure Security Logs, the released Global integration.
 
 ## oci-source-shared-stream-spoke
 
-[Template page](../modules/shared-stream-spoke/README.md). 12 options.
+[Template page](../modules/shared-stream-spoke/README.md). 14 options.
 
 | Option | Default | Form section | What it does |
 |---|---|---|---|
 | `tenancy_ocid` | required | CLI only, or filled in for you | Tenancy OCID of this tenancy (the spoke, whose logs are sent). |
-| `region` | required | Where | Region of the logs and connector. Must be the hub stream's region. |
+| `region` | required | Where | Region of the logs and connector. Must be the hub stream's region: the plan stops when it is not. |
 | `config_file_profile` | `null` | CLI only, or filled in for you | CLI only: profile in ~/.oci/config. Leave null in Resource Manager. |
 | `compartment_ocid` | `""` | Where | Compartment for the log group and connector. Empty = the root compartment. |
 | `freeform_tags` | `{}` | CLI only, or filled in for you | Extra freeform tags for every resource. |
+| `defined_tags` | `{}` | CLI only, or filled in for you | Defined tags for everything this stack makes that can carry one, as "namespace.key" = "value". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made. |
+| `defined_tags_text` | `""` | Where | Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags. |
 | `hub_tenancy_ocid` | required | Hub | Tenancy that holds the shared stream (hub output hub_tenancy_ocid). |
 | `hub_stream_ocid` | required | Hub | The shared stream (hub output stream_ocid). |
 | `service_logs` | `{}` | CLI only, or filled in for you | Busy service logs to send, keyed by log name: service, resource, category, and optionally compartment_id and parameters. Same ids as oci-source-security-logs-tenancy. |
 | `service_logs_json` | `""` | Logs to send | Same as service_logs, as a JSON object (used by the Resource Manager form). Merged with service_logs. |
 | `log_retention_days` | `30` | Logs to send | Retention of each log in this tenancy's OCI Logging, in days (30-180, a multiple of 30). |
 | `connector_filter` | `""` | Logs to send | Optional Connector Hub log filter, for example data.action = 'REJECT'. Empty = every record. A record that is filtered out never reaches Abstract. |
-| `log_group_name` | `"abstract-security-shared-stream"` | Logs to send | Log group for the logs sent to the hub. Leave it out of the Service log groups field in Abstract, or the logs arrive twice. |
+| `log_group_name` | `"abstract-security-shared-stream"` | Logs to send | Log group for the logs sent to the hub. In this tenancy's configuration in Abstract, fill in Service log groups with the groups to read, without this one. Empty reads every group, this one too, and then every event arrives twice. |
 
 | Output | What it is |
 |---|---|

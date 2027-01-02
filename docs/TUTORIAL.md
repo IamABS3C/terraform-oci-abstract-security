@@ -101,7 +101,7 @@ Cloud Shell must reach the internet: in its **Network** menu, choose **Public Ne
 Then, in Cloud Shell or the Code Editor's terminal:
 
 ```bash
-git clone --branch v1.3.4 https://github.com/IamABS3C/terraform-oci-abstract-security.git   # skip this in the Code Editor
+git clone --branch v1.3.5 https://github.com/IamABS3C/terraform-oci-abstract-security.git   # skip this in the Code Editor
 cd terraform-oci-abstract-security
 python3 setup.py
 ```

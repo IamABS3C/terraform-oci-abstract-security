@@ -60,7 +60,8 @@ locals {
   existing_user_ocid = length(data.oci_identity_users.chosen) == 1 ? try(data.oci_identity_users.chosen[0].users[0].id, "") : var.existing_user_ocid
 
   cloud_guard_found = try(data.oci_cloud_guard_cloud_guard_configuration.this[0].status, "") == "ENABLED"
-  data_safe_found   = try(data.oci_data_safe_data_safe_configuration.this[0].is_enabled, false)
+  # == true: the provider leaves is_enabled null when the look-up answers 404.
+  data_safe_found = try(data.oci_data_safe_data_safe_configuration.this[0].is_enabled == true, false)
 
   collect_cloud_guard = var.cloud_guard == "enable" || local.cloud_guard_found
   collect_data_safe   = var.data_safe == "on" || local.data_safe_found

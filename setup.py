@@ -213,10 +213,11 @@ def from_stack(values):
     out = {}
     for k, x in (values or {}).items():
         try:
-            out[k] = json.loads(x) if kinds.get(k) in ("bool", "number") else x
+            out[k] = json.loads(x) if kinds.get(k) in ("bool", "number") or (kinds.get(k) == "map" and isinstance(x, str)) else x
         except ValueError:
-            pass
-    return {k: x for k, x in out.items() if x != "" and kinds.get(k) in ("bool", "number", "string")}
+            if kinds.get(k) == "map":  # left out, the update would take the tags off everything
+                raise Stop(f"The stack's {k} cannot be read: {x}. Edit this stack in the Console instead.") from None
+    return {k: x for k, x in out.items() if x not in ("", None, {}) and kinds.get(k) in ("bool", "number", "string", "map")}
 
 
 def stacks(oci):
@@ -406,7 +407,7 @@ def abstract_side(a, v, tenancy):
         print(f"  {BOLD}That configuration is in Abstract already{OFF} and reads this tenancy: "
               f"{connect.shown('streams', now.get('streams'))}. Log groups: {now.get('service_log_groups') or 'all'}. Streams: {now.get('stream_ocids') or 'none'}.")
         how = pick("What should happen to it", [
-            ("keep", "Leave it as it is. The run prints what differs from your answers"),
+            ("keep", "Leave it as it is. The run prints what differs, and stops when a log group or stream you give here would be missed, or its user no longer exists"),
             ("update", "Overwrite its sources, log groups and streams with your answers. Name, route, tags, parsers and running state stay"),
             ("other", "Leave it and create another one: choose a new name")], key="when_configuration_exists")
         if how == "other":
@@ -516,7 +517,7 @@ def sources_side(v, seen):
     if seen["guard_on"]:
         v["cloud_guard"] = ("enable" if WAS.get("cloud_guard") == "enable" else "auto") if yes("Cloud Guard is enabled. Collect it", WAS.get("cloud_guard") != "off") else "off"
     elif seen["cloud_guard"]:
-        print("  Cloud Guard is not enabled. Switching it on is a tenancy-wide decision and its reporting region cannot be changed later.")
+        print("  Cloud Guard is not enabled. Switching it on is a tenancy-wide decision and its reporting region cannot be changed later. Oracle does not offer it in a free tenancy.")
         v["cloud_guard"] = "enable" if yes("Switch Cloud Guard on, with Oracle's detector recipes", WAS.get("cloud_guard") == "enable") else "off"
     else:
         print("  Cloud Guard could not be read, so it is left out. Add it in Abstract later.")
@@ -942,6 +943,9 @@ def main():
     except (KeyboardInterrupt, EOFError):
         print("\n  Stopped.")
         return 130
+    except subprocess.TimeoutExpired as e:
+        connect.say(f"\n  Stopped. OCI gave no answer within {e.timeout:.0f} seconds to: {' '.join(map(str, e.cmd[:5]))} ... Run setup.py again.")
+        return 1
     except OSError as e:
         connect.say(f"\n  Stopped. {getattr(e, 'reason', e)}")
         return 1

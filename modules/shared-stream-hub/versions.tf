@@ -13,6 +13,7 @@ terraform {
 provider "oci" {
   region              = var.region
   config_file_profile = var.config_file_profile
+  ignore_defined_tags = local.oracle_tags
 }
 
 # IAM is written in the home region.
@@ -20,4 +21,5 @@ provider "oci" {
   alias               = "home"
   region              = local.home_region
   config_file_profile = var.config_file_profile
+  ignore_defined_tags = local.oracle_tags
 }

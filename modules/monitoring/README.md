@@ -41,12 +41,16 @@ Or upload the zip from the [latest release](https://github.com/IamABS3C/terrafor
 
 - Run it once per region that Abstract collects from. Set `watch_identity_changes` and `watch_cloud_guard_problems` in **one** run only;
   `watch_network_changes` works per region.
-- Set `watch_streaming = true` only where the tenancy template ran with `enable_streaming`.
+- Set `watch_streaming = true` only where the tenancy template ran with `enable_streaming`, and give its output `stream_ocids`. Without it the two
+  stream alarms watch every stream in the tenancy, other teams' too.
+- Never change `region` on a stack that was applied: the old alarms can stay behind. Use a second stack.
 - Each address gets a confirmation mail and receives nothing until the link in it is opened.
 - For Slack, PagerDuty or HTTPS, add a subscription to the topic (`topic_ocid` output).
 
 ## Limits to know
 
+- The three alarms for silence (`audit-not-read`, `service-logs-silent`, `stream-not-read`) return to OK after three days, even when nothing was
+  repaired. Three days is the longest OCI allows. An OK message alone does not mean that collection works again: search in Abstract.
 - `absent()` alarms compare against recent history. A log that never wrote, or a stream that was never read, does
   not raise them. Prove the first collection by searching in Abstract.
 - A person who searches Audit in the Console also counts as a search, so `audit-not-read` can fire late.

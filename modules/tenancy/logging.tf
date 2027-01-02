@@ -63,8 +63,10 @@ locals {
     ]
   ]])
   # Oracle's landing zones log flows per subnet. When every subnet of a VCN has its log, a VCN log would store each
-  # connection twice. With only some of them logged the VCN log is made, so nothing is missed.
+  # connection twice. With only some of them logged the VCN log is made, so nothing is missed. A subnet may be in another
+  # compartment than its VCN, so every compartment is asked, but only when some subnet has a flow log at all.
   vcn_subnets = { for s in flatten([for d in data.oci_core_subnets.bulk : coalesce(d.subnets, [])]) : s.vcn_id => s.id... if s.state == "AVAILABLE" }
+  subnet_logs = anytrue([for l in local.logged_elsewhere : l.service == "flowlogs" && l.category != "vcn" && l.on])
   flow_logged = { for l in local.logged_elsewhere : l.resource => l.where... if l.service == "flowlogs" && l.on }
   skipped_logs = { for k, v in local.bulk_logs : k => distinct(concat(
     [for l in local.logged_elsewhere : l.where if l.service == v.service && l.resource == v.resource && contains([v.category, "all"], l.category)],
@@ -77,6 +79,10 @@ locals {
   all_logs = merge({ for k, v in local.bulk_logs : k => v
   if length(local.skipped_logs[k]) == 0 && !contains(local.named_logs, "${v.service}/${v.resource}/${v.category}") }, local.service_logs)
 
+  named_twice = distinct(flatten([for k, v in local.service_logs : [
+    for l in local.logged_elsewhere : "${k} (${l.where})" if l.service == v.service && l.resource == v.resource && l.category == v.category
+  ]]))
+
   # log_group_layout = "by_service". The groups follow the switches, not what was found, so a short listing can never
   # remove a group that still holds logs.
   group_names = {
@@ -84,7 +90,8 @@ locals {
     waf      = "waf", ocinetworkfirewall = "network-firewall", apigateway = "api-gateway", functions = "functions",
     dns      = "dns", "oke-k8s-cp-prod" = "kubernetes", oci_c3_vpn = "vpn"
   }
-  bulk_on = length(local.bulk_selected) > 0
+  service_group_name = { for s in local.pulled_services : s => "${local.names.log_group_pull}-${lookup(local.group_names, s, replace(s, "/[^a-zA-Z0-9]+/", "-"))}" }
+  bulk_on            = length(local.bulk_selected) > 0
   pulled_services = var.log_group_layout == "single" ? toset([]) : toset(concat(
     local.bulk_on && var.bulk_vcn_flow_logs && !var.bulk_flow_logs_to_stream ? ["flowlogs"] : [],
     local.bulk_on && (var.bulk_bucket_write_logs || var.bulk_bucket_read_logs) ? ["objectstorage"] : [],
@@ -122,7 +129,7 @@ data "oci_core_vcns" "bulk" {
 
 # https://registry.terraform.io/providers/oracle/oci/latest/docs/data-sources/core_subnets
 data "oci_core_subnets" "bulk" {
-  for_each       = toset(var.bulk_vcn_flow_logs && var.bulk_skip_logged_resources ? local.bulk_compartments : [])
+  for_each       = var.bulk_vcn_flow_logs && local.subnet_logs ? local.log_group_compartments : toset([])
   compartment_id = each.value
 }
 
@@ -138,20 +145,31 @@ data "oci_objectstorage_bucket_summaries" "bulk" {
   namespace      = data.oci_objectstorage_namespace.this.namespace
 }
 
+# create_before_destroy on the groups that a later run can take away: OCI refuses to delete a log group that holds logs, so the
+# logs must move out first. Terraform reads this for a removed group from the state, so it works from the
+# first apply that had it.
+# No log group may have a precondition or postcondition: see "Fail closed" below.
+# https://docs.oracle.com/en-us/iaas/Content/Logging/Task/delete-logging-log-group.htm
 # https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/logging_log_group
 resource "oci_logging_log_group" "pull" {
   compartment_id = local.compartment_id
   display_name   = local.names.log_group_pull
   description    = "Service logs collected by Abstract Security (pulled)"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 }
 
 resource "oci_logging_log_group" "by_service" {
   for_each       = local.pulled_services
   compartment_id = local.compartment_id
-  display_name   = "${local.names.log_group_pull}-${lookup(local.group_names, each.value, replace(each.value, "/[^a-zA-Z0-9]+/", "-"))}"
+  display_name   = local.service_group_name[each.value]
   description    = "Service logs collected by Abstract Security (pulled): ${each.value}"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "oci_logging_log_group" "stream" {
@@ -160,6 +178,11 @@ resource "oci_logging_log_group" "stream" {
   display_name   = local.names.log_group_stream
   description    = "Service logs delivered to Abstract Security through OCI Streaming"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 # One service log per entry in service_logs. service/category ids are the Logging API values
@@ -177,6 +200,7 @@ resource "oci_logging_log" "service" {
   is_enabled         = true
   retention_duration = coalesce(each.value.retention_days, var.log_retention_days)
   freeform_tags      = local.tags
+  defined_tags       = local.defined_tags
 
   configuration {
     # The compartment of the resource being logged; defaults to the log group's compartment.
@@ -198,8 +222,20 @@ resource "oci_logging_log" "service" {
 
     precondition {
       condition     = contains(concat(["pull", "stream"], keys(var.extra_streams)), each.value.log_group)
-      error_message = "service_logs[\"${each.key}\"].log_group must be \"pull\", \"stream\" or a key of extra_streams."
+      error_message = "The log ${each.key}: log_group must be \"pull\", \"stream\" or a key of extra_streams."
     }
+    precondition {
+      condition     = each.value.log_group == "pull" || var.enable_streaming
+      error_message = "The log ${each.key} is meant for a stream (log_group = \"${each.value.log_group}\"), and streaming is off. Turn streaming on (enable_streaming, in the quick start stream_busy_logs), or take log_group out to have the log pulled."
+    }
+  }
+}
+
+# A log asked for by name. Bulk leaves these out by itself. A warning, not a stop: a listing is a moment old.
+check "named_logs_exist_elsewhere" {
+  assert {
+    condition     = length(local.named_twice) == 0
+    error_message = "Another log group already holds a log for the same resource and category: ${join(", ", local.named_twice)}. OCI allows one, so the apply will be refused. Take the entry out (Abstract can read the log where it is), or delete the other log first."
   }
 }
 
@@ -214,19 +250,43 @@ check "streamed_logs_need_streaming" {
 # namespace that exists; the provider reads that as "no buckets", and the plan would then destroy the
 # bucket's log. A bulk log that already exists but is missing from this run's discovery stops the
 # plan instead of being deleted.
+#
+# The groups' OCIDs go through locals on purpose. Terraform puts off a data source that names a managed resource directly
+# until the apply when that resource has any change of its own, a tag for example, and by then the logs are gone. Through a
+# local it is read while planning. On the run that makes the group its OCID is not known yet and the reading waits, which is
+# right: a new group holds nothing. https://developer.hashicorp.com/terraform/language/data-sources
+locals {
+  pull_group_id     = oci_logging_log_group.pull.id
+  service_group_ids = { for s, g in oci_logging_log_group.by_service : s => g.id }
+  stream_group_id   = one(oci_logging_log_group.stream[*].id)
+}
+
+# Where the group is now, whatever compartment_ocid says.
+# https://registry.terraform.io/providers/oracle/oci/latest/docs/data-sources/logging_log_group
+data "oci_logging_log_group" "pull" {
+  log_group_id = local.pull_group_id
+}
+
 # https://registry.terraform.io/providers/oracle/oci/latest/docs/data-sources/logging_logs
 data "oci_logging_logs" "pull" {
-  log_group_id = oci_logging_log_group.pull.id
+  log_group_id = local.pull_group_id
 }
 
 data "oci_logging_logs" "by_service" {
   for_each     = local.pulled_services
-  log_group_id = oci_logging_log_group.by_service[each.value].id
+  log_group_id = local.service_group_ids[each.value]
 }
 
 data "oci_logging_logs" "stream" {
   count        = var.enable_streaming ? 1 : 0
-  log_group_id = oci_logging_log_group.stream[0].id
+  log_group_id = local.stream_group_id
+}
+
+# Groups of this stack that this run takes away (streaming off, another layout). They have left the configuration, so they are
+# found by the exact names this template gives, in the listing above.
+data "oci_logging_logs" "retired" {
+  for_each     = local.retired_groups
+  log_group_id = each.key
 }
 
 # One guard per log group. On the run that first creates abstract-security-stream, the stream
@@ -235,29 +295,75 @@ data "oci_logging_logs" "stream" {
 # still decides at plan time.
 locals {
   bulk_name_re = "^(flow|bucket-write|bucket-read|bulk-[a-z]+)-"
-  existing_pull_bulk_logs = [
-    for l in coalesce(data.oci_logging_logs.pull.logs, []) : l.display_name if can(regex(local.bulk_name_re, l.display_name))
+
+  retired_names = setsubtract(
+    [for n in concat([for g in values(local.group_names) : "${local.names.log_group_pull}-${g}"], [local.names.log_group_stream]) : n],
+    concat(values(local.service_group_name), var.enable_streaming ? [local.names.log_group_stream] : []),
+  )
+  retired_groups = {
+    for g in flatten([for d in data.oci_logging_log_groups.all : coalesce(d.log_groups, [])]) : g.id => g.display_name...
+    if g.compartment_id == local.compartment_id && contains(local.retired_names, g.display_name)
+  }
+  # Kinds that are still switched on. What was switched off, or needs the stream that goes away, may leave with its group.
+  bulk_kind_on = {
+    flow       = var.bulk_vcn_flow_logs, bucket-write = var.bulk_bucket_write_logs, bucket-read = var.bulk_bucket_read_logs,
+    bulk-vault = var.bulk_vault_logs, bulk-lb = var.bulk_load_balancer_logs, bulk-waf = var.bulk_waf_logs,
+    bulk-nfw   = var.bulk_network_firewall_logs, bulk-apigw = var.bulk_api_gateway_logs, bulk-fn = var.bulk_functions_logs,
+    bulk-dns   = var.bulk_dns_resolver_logs, bulk-oke = var.bulk_oke_api_logs, bulk-vpn = var.bulk_vpn_logs
+  }
+
+  pull_bulk_logs_missing = [
+    for l in coalesce(data.oci_logging_logs.pull.logs, []) : l.display_name
+    if can(regex(local.bulk_name_re, l.display_name)) && !contains(keys(local.all_logs), l.display_name)
   ]
-  existing_stream_bulk_logs = [
-    for l in try(coalesce(data.oci_logging_logs.stream[0].logs, []), []) : l.display_name if can(regex(local.bulk_name_re, l.display_name))
-  ]
-  pull_bulk_logs_missing = [for n in local.existing_pull_bulk_logs : n if !contains(keys(local.all_logs), n)]
   service_bulk_logs_missing = {
     for s in local.pulled_services : s => [
       for l in coalesce(data.oci_logging_logs.by_service[s].logs, []) : l.display_name
       if can(regex(local.bulk_name_re, l.display_name)) && !contains(keys(local.all_logs), l.display_name)
     ]
   }
-  stream_bulk_logs_missing = [for n in local.existing_stream_bulk_logs : n if !contains(keys(local.all_logs), n)]
-  bulk_guard_message       = "OCI listings sometimes come back short, so the plan was stopped instead of deleting the logs. Run the plan again. If a resource really was deleted, a VCN or bucket was renamed, or a bulk switch was turned off, delete its log in the Console (Logging, Log groups) and run the plan again."
+  stream_bulk_logs_missing = [
+    for l in try(coalesce(data.oci_logging_logs.stream[0].logs, []), []) : l.display_name
+    if can(regex(local.bulk_name_re, l.display_name)) && !contains(keys(local.all_logs), l.display_name)
+  ]
+  retired_bulk_logs_missing = flatten([for d in data.oci_logging_logs.retired : [
+    for l in coalesce(d.logs, []) : l.display_name
+    if try(local.bulk_kind_on[regex(local.bulk_name_re, l.display_name)[0]], false) && !contains(keys(local.all_logs), l.display_name) && !(startswith(l.display_name, "bulk-nfw-traffic-") && !var.enable_streaming)
+  ]])
+
+  # Why a resource that was found gets no log in this run. Anything else in the lists above was not found.
+  bulk_left_out = { for k, v in local.bulk_logs : k => (
+    length(local.skipped_logs[k]) > 0 ?
+    "another log group has it now: ${join(", ", local.skipped_logs[k])}. If that is this stack's own group under a new name, give the group its old name back" :
+    "an entry in the JSON of other service logs is for the same log. Give that entry the name ${k}: the log then stays, with the settings of the entry"
+  ) if !contains(keys(local.all_logs), k) }
+  bulk_not_found = "its resource was not found"
+  bulk_guard_message = join(" ", [
+    "The plan was stopped, because it would delete these logs and the records OCI keeps in them.",
+    "Not found has four usual causes: OCI's listing came back short, so run the plan again; the resource was deleted or renamed; its compartment is left out or no longer covered; its kind of log was switched off.",
+    "To let a log go on purpose, delete it in the Console (Logging, Log groups) and run the plan again.",
+  ])
+
+  pull_group_compartment = data.oci_logging_log_group.pull.compartment_id
+  pull_group_moved       = local.pull_group_compartment != local.compartment_id
+  # With the full path when the tree of compartments was read.
+  compartment_named = [for c in [local.pull_group_compartment, local.compartment_id] : contains(keys(local.compartment_paths), c) ? "${local.compartment_paths[c]}, ${c}" : c]
 }
 
 resource "terraform_data" "bulk_listing_guard" {
   input = length(local.pull_bulk_logs_missing)
   lifecycle {
     precondition {
-      condition     = length(local.pull_bulk_logs_missing) == 0
-      error_message = "Discovery did not return the resources behind these existing logs in abstract-security: ${join(", ", local.pull_bulk_logs_missing)}. ${local.bulk_guard_message}"
+      condition     = !local.pull_group_moved
+      error_message = "The log group ${local.names.log_group_pull} of this stack is in the compartment ${local.compartment_named[0]}, and the stack now asks for ${local.compartment_named[1]}. The plan was stopped, because moving the log groups can delete the service logs and the records OCI keeps in them. Choose the first compartment again (compartment_ocid). Or, if somebody moved the log group in the Console, move it back there."
+    }
+    precondition {
+      condition     = local.pull_group_moved || length(local.pull_bulk_logs_missing) == 0
+      error_message = "${local.names.log_group_pull} holds logs that this plan does not: ${join("; ", [for n in local.pull_bulk_logs_missing : "${n} (${lookup(local.bulk_left_out, n, local.bulk_not_found)})"])}. ${local.bulk_guard_message}"
+    }
+    precondition {
+      condition     = length(local.retired_bulk_logs_missing) == 0
+      error_message = "A log group that this plan removes holds logs that the plan does not move: ${join("; ", [for n in local.retired_bulk_logs_missing : "${n} (${lookup(local.bulk_left_out, n, local.bulk_not_found)})"])}. ${local.bulk_guard_message}"
     }
   }
 }
@@ -267,8 +373,8 @@ resource "terraform_data" "bulk_listing_guard_service" {
   input    = length(local.service_bulk_logs_missing[each.value])
   lifecycle {
     precondition {
-      condition     = length(local.service_bulk_logs_missing[each.value]) == 0
-      error_message = "Discovery did not return the resources behind these existing ${each.value} logs: ${join(", ", local.service_bulk_logs_missing[each.value])}. ${local.bulk_guard_message}"
+      condition     = local.pull_group_moved || length(local.service_bulk_logs_missing[each.value]) == 0
+      error_message = "${local.service_group_name[each.value]} holds logs that this plan does not: ${join("; ", [for n in local.service_bulk_logs_missing[each.value] : "${n} (${lookup(local.bulk_left_out, n, local.bulk_not_found)})"])}. ${local.bulk_guard_message}"
     }
   }
 }
@@ -278,8 +384,8 @@ resource "terraform_data" "bulk_listing_guard_stream" {
   input = length(local.stream_bulk_logs_missing)
   lifecycle {
     precondition {
-      condition     = length(local.stream_bulk_logs_missing) == 0
-      error_message = "Discovery did not return the resources behind these existing logs in abstract-security-stream: ${join(", ", local.stream_bulk_logs_missing)}. ${local.bulk_guard_message}"
+      condition     = local.pull_group_moved || length(local.stream_bulk_logs_missing) == 0
+      error_message = "${local.names.log_group_stream} holds logs that this plan does not: ${join("; ", [for n in local.stream_bulk_logs_missing : "${n} (${lookup(local.bulk_left_out, n, local.bulk_not_found)})"])}. ${local.bulk_guard_message}"
     }
   }
 }

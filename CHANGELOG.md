@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.3.5
+
+Changing a setup later is now safe, and a mistake in a field no longer shows a key.
+
+**Changing a setup**
+
+- **Streaming can be turned off**, and `log_group_layout` can go back from `by_service` to `single`. The logs move first, and only then is the empty log group deleted.
+- **Another compartment stops the plan.** It used to delete every service log with its records. The plan also stops when a log group was moved or renamed in the Console, or when OCI's listing comes back short while a tag changes. The message names each log and the reason.
+- **Abstract hears of every change that matters.** With `keep`, a change of the account, name, layout, user, log groups or streams now runs the Abstract step, which says to choose `update`. It used to report success and change nothing in Abstract.
+- **Going back from `update` to `keep` runs nothing**, so it needs no API key.
+- **`run_again`** runs the Abstract step once more without any other change.
+
+**Keys**
+
+- A key with a space in it, a key in the field for the secret, or a private key in the field for the public key stops the plan without being printed.
+
+**What is collected**
+
+- **Flow logs of every subnet.** A VCN whose covered subnets all had a flow log of their own got none for a subnet in a compartment you do not cover. It now gets a VCN flow log.
+- **Connecting only a stream** collects only the stream. It used to add Audit, Cloud Guard and service logs.
+- **Shared stream hub.** Groups of another identity domain are written correctly in the policy.
+- **Shared stream spoke.** The form no longer leads to storing logs twice, and the run stops if the shared stream's log group would be pulled as well.
+
+**New**
+
+- **Defined tags** on everything that can carry them: `defined_tags`, in the form "Defined tags". Tags that OCI adds by itself are left alone.
+- **Warnings in the plan**: a stream in the root compartment, log groups that Abstract will not read beside a stream, a new user that nobody tells Abstract about, and a log that exists in another group already.
+- The handover sheet says plainly when nothing was sent to Abstract.
+- **Absence alarms stay up for three days** instead of one, and the stream alarms watch only this setup's stream.
+- Hub and spoke check tenancies and regions in the plan, before anything is made.
+
 ## 1.3.4
 
 One fix for streaming, and clearer texts. A stack without streaming needs only the new zip: nothing changes in it.

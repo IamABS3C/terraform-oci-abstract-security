@@ -124,6 +124,7 @@ run "one_configuration_per_source_and_one_for_the_stream" {
   variables {
     configuration_layout = "by_source"
     stream_busy_logs     = true
+    other_log_groups_csv = "landing-zone"
   }
   assert {
     condition     = join("|", output.configurations) == "OCI - Pull - Audit|OCI - Pull - Service logs|OCI - Pull - Vulnerability Scanning|OCI - Pull - Bastion|OCI - Pull - streams"
@@ -174,10 +175,14 @@ run "alarms_need_an_address" {
   expect_failures = [output.configurations]
 }
 
+# With abstract_setup = automatic the connect template stops first, with the same advice (its own tests).
 run "the_api_key_itself_is_refused" {
   command = plan
-  variables { abstract_api_key_secret_ocid = "an-api-key" }
-  expect_failures = [var.abstract_api_key_secret_ocid]
+  variables {
+    abstract_setup               = "manual"
+    abstract_api_key_secret_ocid = "an-api-key"
+  }
+  expect_failures = [output.configurations]
 }
 
 run "by_hand_needs_no_account_and_lists_every_field" {
@@ -212,13 +217,15 @@ run "by_hand_with_a_public_key" {
   }
 }
 
+# With identity = create the tenancy template stops first, on the user it would make (its own tests).
 run "a_private_key_is_refused" {
   command = plan
   variables {
     abstract_setup     = "manual"
+    identity           = "existing"
     api_public_key_pem = "-----BEGIN SOMETHING ELSE-----"
   }
-  expect_failures = [var.api_public_key_pem]
+  expect_failures = [output.configurations]
 }
 
 run "the_sheet_splits_sources_like_the_script" {
@@ -248,7 +255,7 @@ run "a_second_region_adds_nothing_to_abstract" {
     create_policies     = false
   }
   assert {
-    condition     = length(output.configurations) == 0 && length(output.abstract_form) == 0 && strcontains(output.handover, "already connected")
+    condition     = length(output.configurations) == 0 && length(output.abstract_form) == 0 && strcontains(output.handover, "already connected") && strcontains(output.handover, "Nothing was sent to Abstract by this run") && strcontains(output.next_steps, "Nothing was sent to Abstract by this run") && !strcontains(output.handover, "nothing to do")
     error_message = "connected must not name or make a configuration."
   }
 }
@@ -275,6 +282,7 @@ run "a_public_key_in_use_is_not_refused_later" {
     abstract_account_id = ""
     api_public_key_pem  = "-----BEGIN PUBLIC KEY-----"
   }
+  expect_failures = [check.connected_makes_a_user]
   assert {
     condition     = length(output.configurations) == 0
     error_message = "A stack that was manual may go on as connected with its key."
@@ -310,6 +318,7 @@ run "nothing_to_advise_when_all_is_on" {
     log_types              = "choose"
     log_network_flows      = true
     stream_busy_logs       = true
+    other_log_groups_csv   = "landing-zone"
     cloud_guard            = "off"
     data_safe              = "off"
     create_alarms          = true
@@ -420,4 +429,71 @@ run "a_user_name_that_does_not_exist_stops" {
     values = { users = [] }
   }
   expect_failures = [output.configurations]
+}
+
+run "an_api_key_with_a_space_is_refused" {
+  command = plan
+  variables {
+    abstract_setup          = "manual"
+    abstract_api_key_source = "typed_here"
+    abstract_api_key        = "dummy key"
+  }
+  expect_failures = [output.configurations]
+}
+
+run "a_list_of_commas_is_no_address" {
+  command = plan
+  variables {
+    create_alarms    = true
+    alert_emails_csv = " , "
+  }
+  expect_failures = [output.configurations]
+}
+
+run "a_log_group_that_was_not_given_is_named" {
+  command = plan
+  variables { stream_busy_logs = true }
+  expect_failures = [check.log_groups_not_given]
+}
+
+run "connected_that_makes_a_user_is_warned_about" {
+  command = plan
+  variables {
+    abstract_setup      = "connected"
+    abstract_account_id = ""
+  }
+  expect_failures = [check.connected_makes_a_user]
+}
+
+run "json_without_a_resource_is_refused" {
+  command = plan
+  variables { more_service_logs_json = "{\"files\":{\"service\":\"filestorage\",\"category\":\"nfslogs\"}}" }
+  expect_failures = [var.more_service_logs_json]
+}
+
+run "defined_tags_need_a_namespace_and_a_key" {
+  command = plan
+  variables {
+    defined_tags      = { CostCenter = "42" }
+    defined_tags_text = "Finance.CostCenter"
+  }
+  expect_failures = [var.defined_tags, var.defined_tags_text]
+}
+
+run "the_same_defined_tag_twice_is_refused" {
+  command = plan
+  variables { defined_tags_text = "Finance.CostCenter=42,finance.costcenter=43" }
+  expect_failures = [var.defined_tags_text]
+}
+
+run "no_answer_about_data_safe_is_off" {
+  command = plan
+  override_data {
+    target = data.oci_data_safe_data_safe_configuration.this
+    values = { is_enabled = null }
+  }
+  assert {
+    condition     = !local.collect_data_safe
+    error_message = "A look-up without an answer must not stop the plan."
+  }
 }

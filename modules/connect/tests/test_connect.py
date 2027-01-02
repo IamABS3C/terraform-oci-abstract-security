@@ -20,13 +20,16 @@ import unittest
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "abstract_connect.py"
 KEY = "test-key-7f3a"
 FAKE_OCI = """#!{python}
-import json, os, pathlib, sys
+import json, os, pathlib, sys, time
 d = pathlib.Path(os.environ["FAKE_DIR"]); a = sys.argv[1:]
 with open(d / "oci.log", "a") as f: f.write(json.dumps(a) + "\\n")
 if "list" in a: print(json.dumps({{"data": [{{}}] * int(os.environ.get("FAKE_KEYS", "0"))}}))
 elif "upload" in a:
     (d / "files.log").write_text("".join(f.read_text() for f in pathlib.Path(a[a.index("--key-file") + 1]).parent.iterdir()))
-    (d / "public.pem").write_text(pathlib.Path(a[a.index("--key-file") + 1]).read_text()); print('{{"data": {{"fingerprint": "aa:bb"}}}}')
+    (d / "public.pem").write_text(pathlib.Path(a[a.index("--key-file") + 1]).read_text()); time.sleep(float(os.environ.get("FAKE_SLOW", "0"))); print('{{"data": {{"fingerprint": "aa:bb"}}}}')
+elif "get" in a and "user" in a:
+    if os.environ.get("FAKE_GONE"): sys.exit('ServiceError: {{"code": "NotAuthorizedOrNotFound", "status": 404}}')
+    print(json.dumps({{"data": {{"lifecycle-state": "ACTIVE"}}}}))
 elif "secret-bundle" in a: print(json.dumps({{"data": {{"secret-bundle-content": {{"content": "{secret}"}}}}}}))
 """
 
@@ -71,7 +74,8 @@ class Connect(unittest.TestCase):
                 form = dict(re.findall(r'name="(\w+)"\r\n\r\n(.*?)\r\n--', raw, re.S))
                 test.seen.append((self.path, dict(self.headers), form))
                 if self.path.endswith("/validate"):
-                    return self.answer(*(test.validate.pop(0) if len(test.validate) > 1 else test.validate[0]))
+                    status, body = test.validate.pop(0) if len(test.validate) > 1 else test.validate[0]
+                    return self.answer(status, body) if status else self.connection.close()
                 status, body = test.create.pop(0) if isinstance(test.create, list) else test.create
                 if status == 0:
                     return self.connection.close()
@@ -244,6 +248,104 @@ class Connect(unittest.TestCase):
         self.have(service_log_groups="abstract-security")
         self.go("--stream-ocids", "s1", "--service-log-groups", "abstract-security")
         self.assertEqual(len(self.posts("/v2/configurations/")), 1)
+
+    def test_no_source_chosen_means_none(self):
+        """The template passes SOURCES empty when every source is off. That is not the same as not passing it."""
+        for groups in ("", "abstract-security"):
+            with self.subTest(groups=groups):
+                self.seen.clear()
+                self.go("--name", "N", "--stream-ocids", "s1", "--service-log-groups", groups, SOURCES="")
+                self.assertEqual([(f["name"], json.loads(f["parameters"])["streams"]) for f in self.posts("/v2/configurations/")], [("N - streams", [])])
+        self.assertIn("Nothing to collect", self.go(SOURCES="", code=1))
+
+    def test_a_stream_with_logs_of_other_tenancies_is_no_double(self):
+        self.have(name="N")  # pulls every log group of this tenancy
+        args = ("--name", "N", "--stream-ocids", "s1")
+        self.assertIn("the streamed logs", self.go(*args, SOURCES="", code=1))
+        self.go(*args, SOURCES="", STREAM_IS_SHARED="true")
+        self.assertEqual([f["name"] for f in self.posts("/v2/configurations/")], ["N - streams"])
+        self.seen.clear()
+        self.go("--name", "M", "--stream-ocids", "s2", SOURCES="bastion,service_logs", STREAM_IS_SHARED="true", code=1)  # N still collects Service logs
+        self.existing = []
+        self.go("--name", "M", "--stream-ocids", "s2", SOURCES="service_logs", STREAM_IS_SHARED="true")  # pull everything here, and the shared stream
+        self.assertEqual(len(self.posts("/v2/configurations/")), 2)
+        self.existing, self.seen = [], []
+        self.have(name="by hand", streams=[], stream_ocids="s1")
+        self.assertIn("stream_is_shared", self.go("--name", "N", code=1))
+        self.go("--name", "N", STREAM_IS_SHARED="true")
+        self.assertIn("by hand collects already", self.go("--name", "N", "--stream-ocids", "s1", SOURCES="", STREAM_IS_SHARED="true", code=1))
+
+    def test_the_group_a_spoke_sends_to_the_hub_is_never_pulled(self):
+        self.assertIn("abstract-security-shared-stream", self.go("--service-log-groups", "a, Abstract-Security-Shared-Stream", code=1))
+        self.assertEqual(self.seen, [])
+
+    def test_keep_stops_when_the_configuration_would_miss_what_is_here(self):
+        s = {"streams": [], "stream_ocids": "old-stream"}
+        for have, args, env, words in (
+                ({"service_log_groups": "a"}, ("--service-log-groups", "a,b"), {}, "does not read the log groups b"),
+                ({"service_log_groups": "a"}, (), {}, "reads only the log groups a"),
+                ({"name": "N - streams", **s}, ("--name", "N", "--stream-ocids", "new-stream"), {"SOURCES": ""}, "does not read the stream new-stream"),
+                ({"user_ocid": "deleted"}, (), {"FAKE_GONE": "1"}, "no longer exists")):
+            with self.subTest(words=words):
+                self.existing, self.seen = [], []
+                self.have(**have)
+                out = self.go(*args, code=1, **env)
+                self.assertIn(words, out)
+                self.assertIn("when_configuration_exists = update", out)
+                self.assertEqual((self.oci("upload"), [f for *_, f in self.seen if f]), ([], []))
+
+    def test_keep_leaves_more_than_asked_for_and_a_user_that_exists(self):
+        """Streams and groups of other regions are added by hand, and a configuration made by hand can have its own user."""
+        for have, args in (({"service_log_groups": "a,b"}, ("--service-log-groups", "a")), ({"user_ocid": "by-hand"}, ()),
+                           ({"streams": ["audit"], "service_log_groups": ""}, ("--service-log-groups", "a"))):
+            with self.subTest(have=have):
+                self.existing = []
+                self.have(**have)
+                self.assertIn("Left as it is", self.go(*args))
+
+    def test_without_a_key_keep_says_to_choose_update(self):
+        self.assertIn("when_configuration_exists = update", self.go(ABSTRACT_API_KEY="", code=1))
+        self.assertNotIn("when_configuration_exists = update", self.go("--when-exists", "update", ABSTRACT_API_KEY="", code=1))
+
+    def test_a_paused_configuration_is_said_and_collects_nothing(self):
+        self.have(name="N", active=False)
+        out = self.go("--name", "N")
+        self.assertIn("switched off in Abstract", out)
+        self.assertNotIn("up to date", out)
+        out = self.go("--name", "N", "--layout", "service_logs_apart")
+        self.assertIn("Before you switch N on", out)
+        self.assertEqual([f["name"] for f in self.posts("/v2/configurations/")], ["N - Service logs"])
+
+    def test_an_interrupted_upload_names_the_key_and_removes_it(self):
+        env = {**os.environ, "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}", "FAKE_DIR": str(self.dir), "TMPDIR": str(self.dir / "work"), "ABSTRACT_API_KEY": KEY, "FAKE_SLOW": "20"}
+        p = subprocess.Popen([sys.executable, str(SCRIPT), "--api-url", f"http://127.0.0.1:{self.server.server_port}", "--vendor-account-id", "acct", "--tenancy-ocid", "t",
+                              "--user-ocid", "u", "--home-region", "us-ashburn-1"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+        end = time.time() + 20
+        while not (self.dir / "public.pem").exists() and time.time() < end:
+            time.sleep(0.05)
+        time.sleep(0.2)
+        p.send_signal(signal.SIGTERM)
+        out = p.communicate(timeout=20)[0]
+        der = subprocess.run(["openssl", "rsa", "-pubin", "-in", str(self.dir / "public.pem"), "-outform", "DER"], capture_output=True, check=True).stdout
+        want = subprocess.run(["openssl", "md5", "-c"], input=der, capture_output=True, check=True).stdout.decode().split()[-1]
+        self.assertIn(want, out)
+        self.assertEqual(len(self.oci("delete")), 1, out)
+        self.assertIn(want, self.oci("delete")[0])
+        self.assertEqual(p.returncode, 1, out)
+
+    def test_a_dropped_connection_during_validation_is_tried_again(self):
+        self.validate = [(0, None), (200, {"success": True})]
+        self.assertIn("Created in Abstract", self.go())
+        self.assertEqual((len(self.oci("upload")), self.oci("delete")), (1, []))
+
+    def test_a_key_is_hidden_before_a_long_answer_is_cut(self):
+        for pad in (400, 300):
+            with self.subTest(pad=pad):
+                self.auth = (401, {"detail": "x" * (pad - 8) + KEY})
+                self.assertNotIn(KEY[:8], self.go(code=1))
+
+    def test_an_invisible_character_in_the_account_id(self):
+        self.assertIn("account ID", self.go("--vendor-account-id", "acct\u200b", code=1))
 
     def test_the_private_key_is_never_a_file(self):
         self.go()

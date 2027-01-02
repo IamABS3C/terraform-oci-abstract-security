@@ -14,6 +14,7 @@ resource "oci_streaming_stream" "abstract" {
   partitions         = var.stream_partitions
   retention_in_hours = var.stream_retention_hours
   freeform_tags      = local.tags
+  defined_tags       = local.defined_tags
 }
 
 # https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/sch_service_connector
@@ -39,6 +40,7 @@ resource "oci_sch_service_connector" "abstract" {
   display_name   = local.names.connector
   description    = "${local.names.log_group_stream} service logs to the ${local.names.stream} stream (Audit is pulled, not streamed)"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   source {
     kind = "logging"
@@ -88,6 +90,11 @@ resource "oci_logging_log_group" "extra" {
   display_name   = "${local.names.log_group_stream}-${each.key}"
   description    = "Service logs delivered to Abstract Security through the ${local.names.stream}-${each.key} stream"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
+
+  lifecycle {
+    create_before_destroy = true # see logging.tf
+  }
 }
 
 resource "oci_streaming_stream" "extra" {
@@ -97,6 +104,7 @@ resource "oci_streaming_stream" "extra" {
   partitions         = each.value.partitions
   retention_in_hours = each.value.retention_hours
   freeform_tags      = local.tags
+  defined_tags       = local.defined_tags
 }
 
 resource "oci_identity_policy" "connector_hub_extra" {
@@ -110,6 +118,7 @@ resource "oci_identity_policy" "connector_hub_extra" {
     "Allow any-user to use stream-push in ${local.stream_scope} where all {request.principal.type='serviceconnector', target.stream.id='${oci_streaming_stream.extra[each.key].id}', request.principal.compartment.id='${local.compartment_id}'}",
   ]
   freeform_tags = local.tags
+  defined_tags  = local.defined_tags
 }
 
 resource "time_sleep" "extra_logs_searchable" {
@@ -125,6 +134,7 @@ resource "oci_sch_service_connector" "extra" {
   display_name   = "${local.names.connector}-${each.key}"
   description    = "${local.names.log_group_stream}-${each.key} service logs to the ${local.names.stream}-${each.key} stream"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   source {
     kind = "logging"
@@ -154,6 +164,14 @@ resource "oci_sch_service_connector" "extra" {
       condition     = length([for k, v in local.all_logs : k if v.log_group == each.key]) > 0
       error_message = "extra_streams[\"${each.key}\"] has no service log. Set log_group = \"${each.key}\" on at least one; Connector Hub will not accept an empty log group."
     }
+  }
+}
+
+# The policy covers a whole compartment, so that more streams and later regions need no new one.
+check "stream_compartment_is_not_the_root" {
+  assert {
+    condition     = !(var.enable_streaming && var.create_compartment_policies && local.stream_compartment_id == var.tenancy_ocid)
+    error_message = "The stream goes in the root compartment, so Abstract Security's user may read every stream of the tenancy, also those that have nothing to do with security logs. Choose a compartment that holds only these streams (stream_compartment_ocid, in the quick start the compartment for the log groups). On a stack that was applied, read the plan first."
   }
 }
 

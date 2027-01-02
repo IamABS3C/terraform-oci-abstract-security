@@ -28,6 +28,7 @@ terraform {
 provider "oci" {
   region              = var.region
   config_file_profile = var.config_file_profile
+  ignore_defined_tags = local.oracle_tags
 }
 
 # IAM writes (group, user, policies) must be made in the tenancy's home region.
@@ -35,6 +36,7 @@ provider "oci" {
   alias               = "home"
   region              = local.home_region
   config_file_profile = var.config_file_profile
+  ignore_defined_tags = local.oracle_tags
 }
 
 # Cloud Guard makes every write in its reporting region.
@@ -42,4 +44,5 @@ provider "oci" {
   alias               = "cloud_guard"
   region              = local.cloud_guard_region
   config_file_profile = var.config_file_profile
+  ignore_defined_tags = local.oracle_tags
 }

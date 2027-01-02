@@ -39,6 +39,32 @@ variable "freeform_tags" {
   default     = {}
 }
 
+variable "defined_tags" {
+  description = "Defined tags for everything this stack makes that can carry one, as \"namespace.key\" = \"value\". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  validation {
+    condition     = alltrue([for k in keys(var.defined_tags) : can(regex("^[^ .=]+\\.[^ .=]+$", k))])
+    error_message = "Each key of defined_tags is a tag namespace, a dot and a tag key, for example \"Finance.CostCenter\"."
+  }
+}
+
+variable "defined_tags_text" {
+  description = "Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags."
+  type        = string
+  default     = ""
+  nullable    = false
+  validation {
+    condition     = alltrue([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : can(regex("^[^ .=]+\\.[^ .=]+ *= *[^ ]", p))])
+    error_message = "Write each defined tag as namespace.key=value and separate them with commas, for example Finance.CostCenter=42,Operations.Team=security."
+  }
+  validation {
+    condition     = length(distinct([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : lower(trimspace(split("=", p)[0]))])) == length(compact([for x in split(",", var.defined_tags_text) : trimspace(x)]))
+    error_message = "defined_tags_text names the same tag twice."
+  }
+}
+
 # ---------------------------------------------------------------- IAM
 
 variable "create_iam" {
@@ -90,13 +116,10 @@ variable "user_email" {
 }
 
 variable "api_public_key_pem" {
+  # Checked on the user in iam.tf, not here: on Terraform 1.5 a failed validation prints the value, and the usual mistake is the private key.
   description = "Optional PUBLIC key (PEM) to upload as the user's API signing key. Never put the private key here."
   type        = string
   default     = ""
-  validation {
-    condition     = var.api_public_key_pem == "" || (can(regex("BEGIN PUBLIC KEY", var.api_public_key_pem)) && !can(regex("PRIVATE KEY", var.api_public_key_pem)))
-    error_message = "api_public_key_pem must be a PUBLIC key (-----BEGIN PUBLIC KEY-----). Never pass the private key."
-  }
 }
 
 variable "policy_layout" {
@@ -188,6 +211,10 @@ variable "service_logs_json" {
   description = "Same as service_logs, as a JSON object (used by the Resource Manager form). Merged with service_logs."
   type        = string
   default     = ""
+  validation {
+    condition     = var.service_logs_json == "" || can([for v in values(jsondecode(var.service_logs_json)) : "${v.service} ${v.resource} ${v.category}"])
+    error_message = "service_logs_json must be a JSON object of logs, each with service, resource and category: {\"name\": {\"service\": \"filestorage\", \"resource\": \"OCID\", \"category\": \"nfslogs\"}}."
+  }
 }
 
 variable "bulk_log_compartment_ocids" {
@@ -245,7 +272,7 @@ variable "bulk_include_child_compartments" {
 }
 
 variable "bulk_skip_logged_resources" {
-  description = "Bulk: leave out a resource whose log already exists in another log group, because OCI allows one log per resource and category. Abstract still reads that log. Turn off only if listing the tenancy's log groups is refused."
+  description = "Bulk: leave out a resource whose log already exists in another log group, because OCI allows one log per resource and category. Abstract still reads that log. Turn off only if listing the tenancy's log groups or subnets is refused."
   type        = bool
   default     = true
 }
@@ -372,7 +399,7 @@ variable "extra_streams" {
 # ---------------------------------------------------------------- Cloud Guard (tenancy-wide, default off)
 
 variable "enable_cloud_guard" {
-  description = "Enable Cloud Guard for the tenancy. A tenancy-wide decision; leave false if it is already enabled. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting."
+  description = "Enable Cloud Guard for the tenancy. A tenancy-wide decision; leave false if it is already enabled, and in a free tenancy, where Oracle does not offer it. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting."
   type        = bool
   default     = false
 }

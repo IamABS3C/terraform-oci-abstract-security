@@ -11,23 +11,38 @@ locals {
   compartment_id = var.compartment_ocid != "" ? var.compartment_ocid : var.tenancy_ocid
   emails         = distinct(compact(concat(var.alert_emails, [for e in split(",", var.alert_emails_csv) : trimspace(e)])))
   tags           = merge({ "abstract-security" = "monitoring" }, var.freeform_tags)
+  # null, never {}: with nothing asked for, a plan leaves the defined tags that OCI or somebody else put there alone.
+  defined_tags_all = merge(
+    { for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : trimspace(split("=", p)[0]) => trimspace(join("=", slice(split("=", p), 1, length(split("=", p))))) },
+    var.defined_tags,
+  )
+  defined_tags = length(local.defined_tags_all) == 0 ? null : local.defined_tags_all
+  # OCI adds these two by itself in most tenancies. Without this, every plan of a stack with defined tags would offer to take them away.
+  oracle_tags = length(local.defined_tags_all) == 0 ? null : ["Oracle-Tags.CreatedBy", "Oracle-Tags.CreatedOn"]
+
+  # Without this, a stream of another team that nobody reads for half an hour raises the alarm too.
+  streams      = compact([for s in split(",", var.stream_ocids) : trimspace(s)])
+  only_streams = length(local.streams) == 0 ? "" : "{resourceId ${length(local.streams) == 1 ? "=" : "=~"} \"${join("|", local.streams)}\"}"
+
+  # Three days is the longest OCI allows: https://docs.oracle.com/en-us/iaas/Content/Monitoring/Reference/mql.htm
+  goes_quiet = "OCI ends this alarm after three days, even when nothing was repaired: an OK message alone does not mean that it works again."
 
   collection_alarms = {
     audit-not-read = {
       on        = var.alarm_audit_not_read
       namespace = "oci_logging"
-      query     = "SearchSuccess[1h]{namespace = \"audit\"}.grouping().absent(24h)"
+      query     = "SearchSuccess[1h]{namespace = \"audit\"}.grouping().absent(3d)"
       severity  = "CRITICAL"
       pending   = "PT5M" # the one-hour interval above already holds the wait
-      body      = "Nobody has searched the Audit log in this region for more than an hour. Abstract Security reads Audit through Logging Search, so its collection has probably stopped. Check the configuration's status in Abstract, then the user's API key and AbstractSecurityPolicy."
+      body      = "Nobody has searched the Audit log in this region for more than an hour. Abstract Security reads Audit through Logging Search, so its collection has probably stopped. Check the configuration's status in Abstract, then the user's API key and AbstractSecurityPolicy. ${local.goes_quiet}"
     }
     service-logs-silent = {
       on        = var.alarm_service_logs_silent
       namespace = "oci_logging"
-      query     = "BytesIngested[${var.service_logs_silent_hours}h]{logGroupName ${strcontains(var.log_group_name, "*") ? "=~" : "="} \"${var.log_group_name}\"}.grouping().absent(24h)"
+      query     = "BytesIngested[${var.service_logs_silent_hours}h]{logGroupName ${strcontains(var.log_group_name, "*") ? "=~" : "="} \"${var.log_group_name}\"}.grouping().absent(3d)"
       severity  = "WARNING"
       pending   = "PT5M" # the interval above already holds the wait; OCI caps pending at one hour
-      body      = "No service log has written to ${var.log_group_name} for ${var.service_logs_silent_hours} hours. The logs may have been disabled, moved or deleted."
+      body      = "No service log has written to ${var.log_group_name} for ${var.service_logs_silent_hours} hours. The logs may have been disabled, moved or deleted. ${local.goes_quiet}"
     }
   }
 
@@ -59,7 +74,7 @@ locals {
     stream-write-throttled = {
       on        = true
       namespace = "oci_streaming"
-      query     = "PutMessagesThrottling.Count[5m].groupBy(resourceId).sum() > 0"
+      query     = "PutMessagesThrottling.Count[5m]${local.only_streams}.groupBy(resourceId).sum() > 0"
       severity  = "WARNING"
       pending   = "PT10M"
       body      = "The stream is refusing writes because it is full for its partitions. Partitions cannot be added to a stream: create a second stream and move some logs to it."
@@ -67,10 +82,10 @@ locals {
     stream-not-read = {
       on        = true
       namespace = "oci_streaming"
-      query     = "GetMessagesSuccess.Count[10m].groupBy(resourceId).absent(24h)"
+      query     = "GetMessagesSuccess.Count[10m]${local.only_streams}.groupBy(resourceId).absent(3d)"
       severity  = "CRITICAL"
       pending   = "PT30M"
-      body      = "A stream that was being read has had no reader for more than 30 minutes. Records are lost when they pass the stream's retention (${var.stream_retention_hours} hours). Check the Abstract configuration that holds the Stream OCIDs."
+      body      = "A stream that was being read has had no reader for more than 30 minutes. Records are lost when they pass the stream's retention (${var.stream_retention_hours} hours). Check the Abstract configuration that holds the Stream OCIDs. ${local.goes_quiet}"
     }
   }
 
@@ -162,6 +177,7 @@ resource "oci_ons_notification_topic" "collection" {
   name           = "${var.topic_name}-${var.region}"
   description    = "Abstract Security collection alerts"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 }
 
 # Each address gets a confirmation mail and receives nothing until the link in it is clicked.
@@ -172,6 +188,7 @@ resource "oci_ons_subscription" "email" {
   protocol       = "EMAIL"
   endpoint       = each.value
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 }
 
 # https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/monitoring_alarm
@@ -195,6 +212,7 @@ resource "oci_monitoring_alarm" "collection" {
   metric_compartment_id            = var.metric_compartment_ocid != "" ? var.metric_compartment_ocid : var.tenancy_ocid
   metric_compartment_id_in_subtree = var.metric_compartment_ocid == "" || var.metric_compartment_ocid == var.tenancy_ocid
   freeform_tags                    = local.tags
+  defined_tags                     = local.defined_tags
 }
 
 # ---------------------------------------------------------------- identity changes (home region)
@@ -207,6 +225,7 @@ resource "oci_ons_notification_topic" "identity" {
   name           = "${var.topic_name}-identity"
   description    = "Changes to users, API keys, groups, policies and identity providers"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 }
 
 resource "oci_ons_subscription" "identity_email" {
@@ -217,6 +236,7 @@ resource "oci_ons_subscription" "identity_email" {
   protocol       = "EMAIL"
   endpoint       = each.value
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 }
 
 # https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/events_rule
@@ -229,6 +249,7 @@ resource "oci_events_rule" "identity" {
   is_enabled     = true
   condition      = jsonencode({ eventType = local.identity_events })
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   actions {
     actions {
@@ -250,6 +271,7 @@ resource "oci_events_rule" "network" {
   is_enabled     = true
   condition      = jsonencode({ eventType = local.network_events })
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   actions {
     actions {
@@ -283,6 +305,7 @@ resource "oci_ons_notification_topic" "cloud_guard" {
   name           = "${var.topic_name}-cloud-guard"
   description    = "Cloud Guard problems detected, dismissed and remediated"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 }
 
 resource "oci_ons_subscription" "cloud_guard_email" {
@@ -293,6 +316,7 @@ resource "oci_ons_subscription" "cloud_guard_email" {
   protocol       = "EMAIL"
   endpoint       = each.value
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 }
 
 resource "oci_events_rule" "cloud_guard" {
@@ -304,6 +328,7 @@ resource "oci_events_rule" "cloud_guard" {
   is_enabled     = true
   condition      = jsonencode({ eventType = local.cloud_guard_events })
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   actions {
     actions {

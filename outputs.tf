@@ -21,11 +21,35 @@ check "log_groups" {
   }
 }
 
+check "log_groups_not_given" {
+  assert {
+    condition     = !var.stream_busy_logs || local.connected || length(local.groups_not_given) == 0
+    error_message = "With a stream, Abstract pulls only the log groups it is given, so it does not read these of ${var.region}: ${join(", ", local.groups_not_given)}. Name the ones it should keep reading in other_log_groups_csv. Ignore this for groups you do not want collected."
+  }
+}
+
+# Not a stop: a stack that made the user itself may be set to connected later.
+check "connected_makes_a_user" {
+  assert {
+    condition     = !(local.connected && var.identity == "create")
+    error_message = "abstract_setup = connected with identity = create makes a group, a user and policies. In the stack of a second region they exist already, and the apply stops half way: choose identity = existing and create_policies = false there. Ignore this in the stack that made the user."
+  }
+}
+
 check "api_keys" {
   assert {
     condition     = length(data.oci_identity_api_keys.chosen) == 0 || length(try(data.oci_identity_api_keys.chosen[0].api_keys, [])) < 3
     error_message = "The existing user already has three API keys, the most OCI allows, so a new configuration cannot get one. Delete an unused key first."
   }
+}
+
+# Yes or no, so that a failed check shows this and never the value. regexall and not can(regex()): can() drops the sensitive mark when
+# it fails, and nonsensitive() then stops Terraform 1.5 with an error of its own.
+locals {
+  api_key_ok        = nonsensitive(length(regexall("^[!-~]*$", var.abstract_api_key)) == 1 && !startswith(var.abstract_api_key, "ocid1."))
+  api_key_secret_ok = var.abstract_api_key_secret_ocid == "" || startswith(var.abstract_api_key_secret_ocid, "ocid1.vaultsecret.")
+  public_key_ok     = var.api_public_key_pem == "" || (strcontains(var.api_public_key_pem, "BEGIN PUBLIC KEY") && !strcontains(var.api_public_key_pem, "PRIVATE KEY"))
+  public_key_used   = var.api_public_key_pem == "" || var.identity == "create"
 }
 
 output "configurations" {
@@ -34,6 +58,18 @@ output "configurations" {
   precondition {
     condition     = contains(local.regions, var.region)
     error_message = "This tenancy is not subscribed to the region ${var.region}. Subscribed: ${join(", ", local.regions)}."
+  }
+  precondition {
+    condition     = local.api_key_ok
+    error_message = "abstract_api_key must be the API key itself, without spaces or line breaks. For a Vault secret, use abstract_api_key_secret_ocid."
+  }
+  precondition {
+    condition     = local.api_key_secret_ok
+    error_message = "Enter the OCID of the Vault secret (ocid1.vaultsecret...) in abstract_api_key_secret_ocid, not the API key. If you entered the key, delete it in Abstract and make a new one: the stack and its jobs keep what was entered."
+  }
+  precondition {
+    condition     = local.public_key_ok
+    error_message = "api_public_key_pem must be a PUBLIC key (-----BEGIN PUBLIC KEY-----). If you pasted the private key, do not use that key: make a new pair, because the stack and its jobs keep what was entered."
   }
   precondition {
     condition     = var.log_coverage != "none" || var.more_log_compartments_csv == ""
@@ -48,11 +84,11 @@ output "configurations" {
     error_message = "create_policies = false needs identity = existing: a new group has no access without its policies."
   }
   precondition {
-    condition     = var.api_public_key_pem == "" || var.identity == "create"
+    condition     = local.public_key_used
     error_message = "api_public_key_pem is used only with identity = create. For an existing user, add the key in the OCI Console."
   }
   precondition {
-    condition     = !var.create_alarms || var.alert_emails_csv != ""
+    condition     = !var.create_alarms || length(compact([for x in split(",", var.alert_emails_csv) : trimspace(x)])) > 0
     error_message = "Give at least one address in alert_emails_csv, or turn create_alarms off."
   }
 }

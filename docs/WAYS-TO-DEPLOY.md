@@ -52,7 +52,7 @@ Cloud Shell must reach the internet: in its **Network** menu, choose **Public Ne
 `Allow group <group> to use cloud-shell-public-network in tenancy`, and you restart Cloud Shell ([Oracle's page](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cloudshellintro_topic-Cloud_Shell_Networking.htm)).
 
 ```bash
-git clone --branch v1.3.4 https://github.com/IamABS3C/terraform-oci-abstract-security.git
+git clone --branch v1.3.5 https://github.com/IamABS3C/terraform-oci-abstract-security.git
 cd terraform-oci-abstract-security
 python3 setup.py
 ```
@@ -103,7 +103,7 @@ variables stay.
 
 ```hcl
 module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.4"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git?ref=v1.3.5"
 
   abstract_account_id = "<Abstract account ID>"
   tenancy_ocid        = var.tenancy_ocid
@@ -116,7 +116,7 @@ module "abstract" {
 
 Terraform must run where `python3`, `openssl` and a signed-in OCI CLI are available. Set `ABSTRACT_API_KEY` in the environment of the run. To see the handover sheet, add `output "handover" { value = module.abstract.handover }` and run
 `terraform output -raw handover`. One template alone: add its folder, for example
-`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.4`.
+`…terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.5`.
 
 | Module | Folder | For |
 |---|---|---|

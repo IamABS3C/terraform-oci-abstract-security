@@ -30,6 +30,32 @@ variable "freeform_tags" {
   default     = {}
 }
 
+variable "defined_tags" {
+  description = "Defined tags for everything this stack makes that can carry one, as \"namespace.key\" = \"value\". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  validation {
+    condition     = alltrue([for k in keys(var.defined_tags) : can(regex("^[^ .=]+\\.[^ .=]+$", k))])
+    error_message = "Each key of defined_tags is a tag namespace, a dot and a tag key, for example \"Finance.CostCenter\"."
+  }
+}
+
+variable "defined_tags_text" {
+  description = "Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags."
+  type        = string
+  default     = ""
+  nullable    = false
+  validation {
+    condition     = alltrue([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : can(regex("^[^ .=]+\\.[^ .=]+ *= *[^ ]", p))])
+    error_message = "Write each defined tag as namespace.key=value and separate them with commas, for example Finance.CostCenter=42,Operations.Team=security."
+  }
+  validation {
+    condition     = length(distinct([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : lower(trimspace(split("=", p)[0]))])) == length(compact([for x in split(",", var.defined_tags_text) : trimspace(x)]))
+    error_message = "defined_tags_text names the same tag twice."
+  }
+}
+
 variable "source_tenancies" {
   description = <<-EOT
     Tenancies allowed to write to the stream, keyed by a short name (letters and digits, starts with a letter).
@@ -54,19 +80,19 @@ variable "source_tenancies_json" {
 }
 
 variable "stream_name" {
-  description = "Name of the shared stream."
+  description = "Name of the shared stream. Changing it replaces the stream: then run every spoke again with the new stream OCID, and change it in Abstract."
   type        = string
   default     = "abstract-security-shared"
 }
 
 variable "stream_partitions" {
-  description = "Partitions: about 1 MB/s written each. Cannot change after creation."
+  description = "Partitions: about 1 MB/s written each. Changing it replaces the stream: then run every spoke again with the new stream OCID, and change it in Abstract."
   type        = number
   default     = 1
 }
 
 variable "stream_retention_hours" {
-  description = "Retention, 24 to 168 hours. Cannot change after creation."
+  description = "Retention, 24 to 168 hours. Changing it replaces the stream: then run every spoke again with the new stream OCID, and change it in Abstract."
   type        = number
   default     = 24
   validation {
@@ -76,9 +102,15 @@ variable "stream_retention_hours" {
 }
 
 variable "group_name" {
-  description = "The group in this tenancy that holds the Abstract Security user (created by oci-source-security-logs-tenancy). Outside the Default domain write 'Domain'/'Group'."
+  description = "The group in this tenancy that holds the Abstract Security user (created by oci-source-security-logs-tenancy). For a group outside the Default domain give identity_domain_name too, or write 'Domain'/'Group' here."
   type        = string
   default     = "AbstractSecurity"
+}
+
+variable "identity_domain_name" {
+  description = "Identity domain of that group when it is not Default. The policy then names '<domain>'/'<group>'."
+  type        = string
+  default     = ""
 }
 
 variable "create_reader_policy" {

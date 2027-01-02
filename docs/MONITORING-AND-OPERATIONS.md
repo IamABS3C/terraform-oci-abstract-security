@@ -6,17 +6,17 @@ The [monitoring template](../modules/monitoring/) creates these.
 
 | Alarm | Namespace | Query |
 |---|---|---|
-| Audit not read, critical | `oci_logging` | `SearchSuccess[1h]{namespace = "audit"}.grouping().absent(24h)` |
-| Service logs silent, warning | `oci_logging` | `BytesIngested[6h]{logGroupName = "abstract-security"}.grouping().absent(24h)` |
+| Audit not read, critical | `oci_logging` | `SearchSuccess[1h]{namespace = "audit"}.grouping().absent(3d)` |
+| Service logs silent, warning | `oci_logging` | `BytesIngested[6h]{logGroupName = "abstract-security"}.grouping().absent(3d)` |
 | Connector cannot write, critical | `oci_service_connector_hub` | `ErrorsAtTarget[5m]….sum() > 0` |
 | Connector cannot read, critical | `oci_service_connector_hub` | `ErrorsAtSource[5m]….sum() > 0` |
 | Connector behind, warning | `oci_service_connector_hub` | `DataFreshness[5m]….max() > 1800000` |
 | Stream full, warning | `oci_streaming` | `PutMessagesThrottling.Count[5m]….sum() > 0` |
-| Stream not read, critical | `oci_streaming` | `GetMessagesSuccess.Count[10m].groupBy(resourceId).absent(24h)` |
+| Stream not read, critical | `oci_streaming` | `GetMessagesSuccess.Count[10m]{resourceId = "<stream-ocid>"}.groupBy(resourceId).absent(3d)` |
 
 Which of them have been tried in a real tenancy: the [table in the README](https://github.com/IamABS3C/terraform-oci-abstract-security#what-has-been-tested). None has been seen firing.
 
-- `absent()` compares with recent history, so it reports a source that **stopped**, not one that never started. After 24 hours without data the alarm goes back to OK by itself, with nothing repaired: read the mail, not only the alarm's state.
+- `absent()` compares with recent history, so it reports a source that **stopped**, not one that never started. After three days without data the alarm goes back to OK by itself, with nothing repaired: read the mail, not only the alarm's state.
 - Metrics belong to the compartment of the resource. An empty chart usually means the wrong compartment.
 - Pending duration is at most one hour; longer waits go into the query interval.
 
@@ -69,6 +69,6 @@ the pulled groups in configuration 1. A few minutes may arrive twice. With Terra
 | Every flow event twice | Configuration 1 also pulls the streamed group | Fill in Service log groups |
 | Flow log empty after a capture filter | No rule matches | End with an include-all rule |
 | Connector create fails, "No log sources found to be read" | The log is not searchable yet, 4 to 5 minutes (measured) | Wait; the template waits 8 minutes |
-| Plan stops, "Discovery did not return the resources behind" | OCI returned a short list, or the resource is gone, or a VCN or bucket was renamed, or its bulk switch was turned off | Run the plan again. If it repeats, delete that log in the Console |
+| Plan stops, "holds logs that this plan does not" | OCI returned a short list, or the resource is gone, or a VCN or bucket was renamed, or its bulk switch was turned off. The message names the reason for each log | Run the plan again. If it repeats, delete that log in the Console |
 | 429 in the integration's run log | The search budget of the region is used up, perhaps by another tool | Move the busy log to a stream |
 | Stream has messages, none arrive | OCID missing from the configuration, or messages older than the backfill | Check configuration 2 |

@@ -46,7 +46,7 @@ have not been tested with the Abstract integration. Pull both instead.
 | Group, user, `AbstractSecurityPolicy` | Root compartment, home region: the statements read the whole tenancy | `create_iam` |
 | Log group `abstract-security`, connector, stream | The landing zone's security compartment | `compartment_ocid`, `stream_compartment_ocid` |
 | Alarms and topics | The same compartment | `compartment_ocid` in the monitoring template |
-| Tags | Your landing zone's freeform tags on every object. The templates do not set defined tags | `freeform_tags` |
+| Tags | Your landing zone's tags on every object that can carry them. List the tags that a tag default adds as well, or the next run takes them off | `freeform_tags`, `defined_tags` |
 
 Prefer one policy per source when different people approve them: `policy_layout = "by_source"`. If your landing zone manages
 all IAM in one stack, create the group and user there and set `create_group = false` and `create_user = false`.
@@ -55,7 +55,7 @@ all IAM in one stack, create the group and user there and set `create_group = fa
 
 ```hcl
 module "abstract" {
-  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.4"
+  source = "git::https://github.com/IamABS3C/terraform-oci-abstract-security.git//modules/tenancy?ref=v1.3.5"
 
   tenancy_ocid     = var.tenancy_ocid
   region           = var.region

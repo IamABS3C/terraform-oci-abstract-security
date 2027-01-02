@@ -31,6 +31,10 @@ override_data {
   target = data.oci_logging_logs.stream
   values = { logs = [] }
 }
+override_data {
+  target = data.oci_logging_log_group.pull
+  values = { compartment_id = "ocid1.compartment.oc1..aaaa" }
+}
 
 variables {
   tenancy_ocid               = "ocid1.tenancy.oc1..aaaa"

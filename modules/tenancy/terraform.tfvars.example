@@ -5,6 +5,7 @@ region              = "us-ashburn-1"
 config_file_profile = "DEFAULT" # profile in ~/.oci/config of an administrator
 # home_region       = "us-ashburn-1"     # empty = detected
 compartment_ocid = "ocid1.compartment.oc1..aaaa" # where the log groups and connector go
+# defined_tags     = { "Finance.CostCenter" = "42" } # the namespace and the key must exist
 
 # ---- Access
 create_iam  = true # false on second and later regions

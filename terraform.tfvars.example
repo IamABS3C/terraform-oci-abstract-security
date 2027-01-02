@@ -28,6 +28,7 @@ collect_vulnerability_scanning = true
 collect_bastion                = true
 
 # Optional
+# defined_tags           = { "Finance.CostCenter" = "42" } # the namespace and the key must exist
 # stream_busy_logs       = true # OCI bills for the stream
 # stream_filter          = "data.action = 'REJECT'" # only these records
 # create_alarms          = true

@@ -69,6 +69,18 @@ class TypedKey(unittest.TestCase):
         self.assertEqual(code, 1, text)
         self.assertIn("abstract_api_key is empty", " ".join(text.replace("│", "").split()))
 
+    def test_a_key_in_the_wrong_shape_or_field_is_never_printed(self):
+        """Terraform 1.5 prints the value of a variable whose own validation fails, a sensitive one too."""
+        self.tf("init", "-backend=false", "-input=false")
+        for bad, words in (({"abstract_api_key_source": "typed_here", "abstract_api_key": "DUMMY KEY"}, "without spaces"),
+                           ({"abstract_api_key_secret_ocid": "DUMMY-KEY"}, "not the API key")):
+            with self.subTest(bad=bad):
+                (self.dir / "terraform.tfvars.json").write_text(json.dumps({**self.vars, **bad}))
+                code, text = self.tf("plan", "-no-color", "-input=false")
+                self.assertEqual(code, 1, text)
+                self.assertIn(words, " ".join(text.replace("│", "").split()))
+                self.assertNotIn("DUMMY", text)
+
 
 if __name__ == "__main__":
     unittest.main()

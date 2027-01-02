@@ -31,6 +31,10 @@ override_data {
   target = data.oci_logging_logs.stream
   values = { logs = [] }
 }
+override_data {
+  target = data.oci_logging_log_group.pull
+  values = { compartment_id = "ocid1.compartment.oc1..aaaa" }
+}
 
 variables {
   tenancy_ocid               = "ocid1.tenancy.oc1..aaaa"
@@ -264,6 +268,38 @@ run "a_vcn_with_one_subnet_not_logged_gets_its_log" {
   }
 }
 
+run "a_subnet_in_a_compartment_that_is_not_covered_counts" {
+  command = plan
+  override_data {
+    target = data.oci_identity_compartments.tree
+    values = { compartments = [{ id = "ocid1.compartment.oc1..app", name = "app", state = "ACTIVE", compartment_id = "ocid1.tenancy.oc1..aaaa" }] }
+  }
+  override_data {
+    target = data.oci_logging_log_groups.all
+    values = { log_groups = [{ id = "ocid1.loggroup.oc1.iad.lz", display_name = "lz-flow-logs-group", compartment_id = "ocid1.compartment.oc1..net" }] }
+  }
+  override_data {
+    target = data.oci_logging_logs.other
+    values = { logs = [{ display_name = "web-subnet", is_enabled = true, configuration = [{ source = [{ service = "flowlogs", resource = "ocid1.subnet.oc1.iad.s1", category = "subnet" }] }] }] }
+  }
+  override_data {
+    target = data.oci_core_subnets.bulk
+    values = { subnets = [{ id = "ocid1.subnet.oc1.iad.s1", vcn_id = "ocid1.vcn.oc1.iad.aaaaaaexample1", state = "AVAILABLE" }] }
+  }
+  assert {
+    condition     = contains(keys(data.oci_core_subnets.bulk), "ocid1.compartment.oc1..app")
+    error_message = "A subnet can be in another compartment than its VCN, so every compartment is asked."
+  }
+}
+
+run "no_subnet_log_means_no_subnet_listing" {
+  command = plan
+  assert {
+    condition     = length(data.oci_core_subnets.bulk) == 0
+    error_message = "Without a flow log on a subnet the listing changes nothing, so it must not be asked for."
+  }
+}
+
 run "a_branch_can_be_left_out" {
   command = plan
   variables {
@@ -329,5 +365,104 @@ run "a_group_name_with_a_space_is_quoted" {
   assert {
     condition     = alltrue([for s in local.policy_statements : startswith(s, "Allow group 'Security Readers' to ")])
     error_message = "A group name with a space must be quoted in every statement."
+  }
+}
+
+run "anything_but_a_public_key_is_refused_before_the_key_is_planned" {
+  command = plan
+  variables { api_public_key_pem = "-----BEGIN SOMETHING ELSE-----" }
+  expect_failures = [oci_identity_user.abstract]
+}
+
+run "a_log_for_a_stream_that_is_off_is_refused_in_words" {
+  command = plan
+  variables {
+    service_logs = { busy = { service = "objectstorage", resource = "busy", category = "read", log_group = "stream" } }
+  }
+  expect_failures = [oci_logging_log.service, check.streamed_logs_need_streaming]
+}
+
+run "flow_logs_for_a_stream_that_is_off_are_refused_in_words" {
+  command = plan
+  variables { bulk_flow_logs_to_stream = true }
+  expect_failures = [oci_logging_log.service, check.streamed_logs_need_streaming]
+}
+
+run "json_without_a_resource_is_refused" {
+  command = plan
+  variables { service_logs_json = "{\"files\":{\"service\":\"filestorage\",\"category\":\"nfslogs\"}}" }
+  expect_failures = [var.service_logs_json]
+}
+
+run "a_json_list_is_refused" {
+  command = plan
+  variables { service_logs_json = "[1]" }
+  expect_failures = [var.service_logs_json]
+}
+
+run "a_named_log_that_exists_elsewhere_is_warned_about" {
+  command = plan
+  variables { service_logs_json = "{\"mine\":{\"service\":\"objectstorage\",\"resource\":\"finance\",\"category\":\"write\"}}" }
+  override_data {
+    target = data.oci_logging_log_groups.all
+    values = { log_groups = [{ id = "ocid1.loggroup.oc1.iad.lz", display_name = "landing-zone", compartment_id = "ocid1.compartment.oc1..net" }] }
+  }
+  override_data {
+    target = data.oci_logging_logs.other
+    values = { logs = [{ display_name = "finance", is_enabled = true, configuration = [{ source = [{ service = "objectstorage", resource = "finance", category = "write" }] }] }] }
+  }
+  expect_failures = [check.named_logs_exist_elsewhere]
+}
+
+run "a_stream_in_the_root_compartment_is_warned_about" {
+  command = plan
+  variables {
+    compartment_ocid         = "ocid1.tenancy.oc1..aaaa"
+    enable_streaming         = true
+    bulk_flow_logs_to_stream = true
+  }
+  override_data {
+    target = data.oci_logging_log_group.pull
+    values = { compartment_id = "ocid1.tenancy.oc1..aaaa" }
+  }
+  expect_failures = [check.stream_compartment_is_not_the_root]
+}
+
+run "no_defined_tags_means_null" {
+  command = plan
+  assert {
+    condition     = local.defined_tags == null
+    error_message = "An empty map would take away tags that OCI or somebody else added."
+  }
+}
+
+run "defined_tags_from_both_fields_reach_everything" {
+  command = plan
+  variables {
+    defined_tags             = { "Operations.Team" = "security, EU" }
+    defined_tags_text        = "Finance.CostCenter=42, Finance.Note=a=b"
+    enable_streaming         = true
+    bulk_flow_logs_to_stream = true
+    enable_vss_scanning      = true
+    log_group_layout         = "by_service"
+    policy_layout            = "by_source"
+    extra_streams            = { firewall = {} }
+    service_logs             = { "nfw-traffic" = { service = "ocinetworkfirewall", resource = "ocid1.networkfirewall.oc1.iad.aaaa", category = "trafficlog", log_group = "firewall" } }
+  }
+  assert {
+    condition     = jsonencode(local.defined_tags) == jsonencode({ "Operations.Team" = "security, EU", "Finance.CostCenter" = "42", "Finance.Note" = "a=b" })
+    error_message = "Both fields are used together."
+  }
+  assert {
+    condition = alltrue([for x in concat(
+      oci_identity_group.abstract[*].defined_tags, oci_identity_user.abstract[*].defined_tags, [for p in oci_identity_policy.by_source : p.defined_tags],
+      oci_identity_policy.streaming[*].defined_tags, oci_identity_policy.connector_hub[*].defined_tags, [for p in oci_identity_policy.connector_hub_extra : p.defined_tags],
+      oci_identity_policy.vss_service[*].defined_tags, [oci_logging_log_group.pull.defined_tags], [for g in oci_logging_log_group.by_service : g.defined_tags],
+      oci_logging_log_group.stream[*].defined_tags, [for g in oci_logging_log_group.extra : g.defined_tags], [for l in oci_logging_log.service : l.defined_tags],
+      oci_streaming_stream.abstract[*].defined_tags, [for s in oci_streaming_stream.extra : s.defined_tags], oci_sch_service_connector.abstract[*].defined_tags,
+      [for c in oci_sch_service_connector.extra : c.defined_tags], oci_vulnerability_scanning_host_scan_recipe.abstract[*].defined_tags,
+      oci_vulnerability_scanning_host_scan_target.abstract[*].defined_tags,
+    ) : jsonencode(x) == jsonencode(local.defined_tags)])
+    error_message = "Everything that can carry a defined tag gets them."
   }
 }

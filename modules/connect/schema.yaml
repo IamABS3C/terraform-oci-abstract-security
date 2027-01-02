@@ -31,6 +31,7 @@ variableGroups:
       - configuration_name
       - when_configuration_exists
       - configuration_layout
+      - run_again
       - abstract_api_url
 
   - title: "Step 2 of 4. The read-only OCI user"
@@ -52,6 +53,7 @@ variableGroups:
   - title: "Step 4 of 4. Streams (only for logs too busy to pull)"
     variables:
       - stream_ocids
+      - stream_is_shared
 
 variables:
   abstract_account_id:
@@ -98,7 +100,7 @@ variables:
   when_configuration_exists:
     type: enum
     title: "If that name is in Abstract already"
-    description: "Recommended: <strong>keep</strong> for a first run. It leaves the configuration exactly as it is, and the apply log lists what differs from your answers. <strong>update</strong>: overwrites its sources, log groups, streams and user with your answers. Its name, route, tags, parsers and paused or running state stay. An update makes a new signing key, so the user needs a free key slot (OCI allows three). Neither touches a configuration of another tenancy."
+    description: "Recommended: <strong>keep</strong> for a first run. It leaves the configuration exactly as it is, and the apply log lists what differs from your answers. The run stops when that configuration would miss a log group or stream you give here, or signs in as a user that no longer exists: choose update then. <strong>update</strong>: overwrites its sources, log groups, streams and user with your answers. Its name, route, tags, parsers and paused or running state stay. An update makes a new signing key, so the user needs a free key slot (OCI allows three). Neither touches a configuration of another tenancy."
     enum: ["keep", "update"]
     default: "keep"
     required: true
@@ -108,6 +110,12 @@ variables:
     description: "Recommended: <strong>single</strong>, one configuration for every source. <strong>service_logs_apart</strong>: service logs get their own, so they can be routed or paused alone. <strong>by_source</strong>: one per source. All share one signing key. To change it later to <strong>service_logs_apart</strong>, leave the old configuration on and choose <strong>update</strong>. To change to <strong>by_source</strong>, switch the old one off in Abstract first and apply soon after."
     enum: ["single", "service_logs_apart", "by_source"]
     default: "single"
+  run_again:
+    type: string
+    title: "Run the Abstract step again (optional)"
+    description: "Leave it empty. When the configuration was deleted in Abstract, type any word or date here, give an API key and apply: the configuration is created again. Leave the text there afterwards, because each change of it runs the step once more."
+    default: ""
+    required: false
   abstract_api_url:
     type: string
     title: "Abstract API address"
@@ -174,6 +182,11 @@ variables:
     description: "Output stream_ocids of the OCI log collection stack, comma-separated. Creates a second configuration that reads only the streams."
     default: ""
     required: false
+  stream_is_shared:
+    type: boolean
+    title: "These streams carry only the logs of other tenancies"
+    description: "Tick it only for the stream of the shared stream (hub) stack. This tenancy's own log groups may then be pulled as well. Leave it unticked for a stream that this tenancy's logs go to."
+    default: false
 
 outputGroups:
   - title: "Abstract"

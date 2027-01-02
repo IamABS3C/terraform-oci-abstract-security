@@ -17,12 +17,14 @@ variableGroups:
       - tenancy_ocid
       - config_file_profile
       - freeform_tags
+      - defined_tags
       - source_tenancies
 
   - title: "Where"
     variables:
       - region
       - compartment_ocid
+      - defined_tags_text
 
   - title: "Stream"
     variables:
@@ -38,6 +40,7 @@ variableGroups:
     variables:
       - create_reader_policy
       - group_name
+      - identity_domain_name
 
 variables:
   region:
@@ -55,14 +58,14 @@ variables:
   stream_name:
     type: string
     title: "Stream name"
-    description: "Shown in OCI. Changing it later replaces the stream."
+    description: "Shown in OCI. Changing it later makes a new stream and deletes this one, with the records Abstract has not read yet. Then run every spoke stack again with the new stream OCID, and change it in Abstract under Stream OCIDs."
     default: "abstract-security-shared"
     required: true
 
   stream_partitions:
     type: integer
     title: "Partitions (about 1 MB/s written each; fixed after creation)"
-    description: "Add up the busy logs of every spoke. Changing it later replaces the stream."
+    description: "Add up the busy logs of every spoke. Changing it later makes a new stream and deletes this one, with the records Abstract has not read yet. Then run every spoke stack again with the new stream OCID, and change it in Abstract under Stream OCIDs."
     default: 1
     required: false
     minimum: 1
@@ -70,7 +73,7 @@ variables:
   stream_retention_hours:
     type: integer
     title: "Retention in hours (24 to 168; fixed after creation)"
-    description: "How long Abstract can be away without losing records. Changing it later replaces the stream."
+    description: "How long Abstract can be away without losing records. Changing it later makes a new stream and deletes this one, with the records Abstract has not read yet. Then run every spoke stack again with the new stream OCID, and change it in Abstract under Stream OCIDs."
     default: 24
     required: false
     minimum: 24
@@ -79,7 +82,7 @@ variables:
   source_tenancies_json:
     type: text
     title: "Source tenancies (JSON)"
-    description: "Object keyed by a short name. Example: {\"Production\":{\"tenancy_ocid\":\"ocid1.tenancy...\",\"connector_compartment_ocid\":\"ocid1.compartment...\"}}"
+    description: "Object keyed by a short name: letters and digits, and it starts with a letter. Example: {\"Production\":{\"tenancy_ocid\":\"ocid1.tenancy...\",\"connector_compartment_ocid\":\"ocid1.compartment...\"}}. connector_compartment_ocid is optional. Without it, connectors in any compartment of that tenancy may write. Add it after the spoke stack has run: it is that stack's output."
     required: true
     multiline: true
 
@@ -96,6 +99,21 @@ variables:
     default: "AbstractSecurity"
     required: false
     visible: create_reader_policy
+
+  identity_domain_name:
+    type: string
+    title: "Identity domain of that group"
+    description: "Leave it empty when the group is in the Default domain, where the OCI log collection stack makes it. Otherwise enter the domain's name."
+    default: ""
+    required: false
+    visible: create_reader_policy
+
+  defined_tags_text:
+    type: string
+    title: "Defined tags (optional)"
+    description: "For every resource this stack makes. Write namespace.key=value, separated by commas, for example Finance.CostCenter=42,Operations.Owner=secops. The namespace and key must exist in OCI, and you need the right to use that tag namespace. Fill it in when your tenancy requires a tag."
+    default: ""
+    required: false
 
 outputGroups:
   - title: "Results"

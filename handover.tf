@@ -28,6 +28,8 @@ locals {
   }
   pulled_group_list = var.stream_busy_logs ? distinct([for g in concat(split(",", module.tenancy.service_log_groups), split(",", var.other_log_groups_csv)) : trimspace(g) if trimspace(g) != ""]) : []
   pulled_groups     = join(", ", local.pulled_group_list)
+  # Groups that somebody else made and nobody named. Groups of this stack or of its other regions start with abstract-security.
+  groups_not_given = [for g in module.tenancy.log_groups_seen : g if !contains(local.pulled_group_list, g) && !startswith(g, "abstract-security") && !startswith(g, "_Audit")]
 
   key_text = (
     !local.manual ? "Made during the apply and sent only to Abstract. The apply log shows its fingerprint. Nobody has a copy" :
@@ -79,18 +81,20 @@ locals {
     "In the configuration that collects Service logs, Service log groups must not be empty and must not name abstract-security-stream, or every streamed event arrives twice. Groups of this run to list there: ${local.pulled_groups}",
   ] : []
 
+  nothing_sent = "Nothing was sent to Abstract by this run. If you added or removed a source here, change it in the configuration in Abstract too. In the stack that made the configuration you can set abstract_setup back to automatic instead, with when_configuration_exists = update and an API key, and apply again."
+
   # Advice from what the look-ups found. It is in the plan already, so nothing has to be applied to read it.
   flow_logs = length([for k in local.log_kind_of : k if k == local.kind_labels["flow"]])
   advice = compact([
     var.log_coverage == "none" ? "Switch service logs on. OCI writes none by itself, so network flows, bucket writes and key use are not recorded anywhere today. Set log_coverage = compartment_tree and start with one compartment." : "",
     contains(["compartment", "compartment_tree"], var.log_coverage) && !contains(local.log_compartments, var.tenancy_ocid) ? "Cover the whole tenancy once this run looks right. Only the compartments you chose are looked at now. Set log_coverage = tenancy: it adds logs and leaves the ones you have." : "",
-    var.cloud_guard == "auto" && !local.cloud_guard_found ? "Enable Cloud Guard. It is off in this tenancy, and it is Oracle's own detector of risky settings and activity, at no charge. Set cloud_guard = enable. Agree the reporting region first: it cannot be changed later." : "",
+    var.cloud_guard == "auto" && !local.cloud_guard_found ? "Enable Cloud Guard. It is off in this tenancy, and it is Oracle's own detector of risky settings and activity, at no charge. Oracle does not offer it in a free tenancy. Set cloud_guard = enable. Agree the reporting region first: it cannot be changed later." : "",
     var.data_safe == "auto" && !local.data_safe_found ? "If you run Oracle databases, enable Data Safe in this region and register them. Nothing records what happens inside them for Abstract until you do. This stack finds it on the next apply." : "",
     !var.create_alarms ? "Turn on the alarms before you rely on this. Without them nobody is told when collection stops. Set create_alarms = true with a team mailbox." : "",
     var.create_alarms && !var.watch_identity_changes ? "Consider a mail for each user, key, group and policy change: watch_identity_changes = true, in one region only." : "",
     local.flow_logs > 0 && !var.stream_busy_logs ? "Measure your flow logs after a day (${local.flow_logs} switched on here). Below about 25 GB a day keep pulling them. Above that, sample them with a capture filter or set stream_busy_logs = true." : "",
     contains(local.kinds, "bucket_reads") || contains(local.kinds, "dns_queries") ? "Watch the volume of bucket reads and DNS queries in the first week. They can be larger than all the other logs together: take them out with log_types = choose if you do not search them." : "",
-    var.log_coverage != "none" && var.log_retention_days > 30 ? "30 days of log retention is enough for Abstract to read every log. ${var.log_retention_days} days costs more OCI storage: keep it only when your own teams search the logs in OCI." : "",
+    var.log_coverage != "none" && var.log_retention_days > 30 ? "30 days of log retention is enough for Abstract to read every log. ${var.log_retention_days} days costs more OCI storage: keep it only when your own teams search the logs in OCI, or your auditors ask for it (Oracle's compliance script asks for 90)." : "",
     length(module.tenancy.service_logs_enabled) > 400 ? "Ask Oracle to raise the limit of logs per region: this run has ${length(module.tenancy.service_logs_enabled)}, and the default limit is 500." : "",
   ])
   recommendations = length(local.advice) == 0 ? ["Nothing to add: the recommended settings are on."] : local.advice
@@ -115,6 +119,7 @@ locals {
       "Create one configuration for each block in part 1, copying the values field by field. A new key can be refused for some minutes: wait and validate again.",
     ] : [],
     local.add_stream,
+    local.connected ? [local.nothing_sent] : [],
     local.steps_after,
   )
 
@@ -124,8 +129,8 @@ locals {
       "Integration: Oracle Cloud Infrastructure Security Logs, the card marked Global, vendor Oracle",
       "Tenancy: ${data.oci_identity_tenancy.this.name} (${var.tenancy_ocid})",
     "Regions: home ${module.tenancy.home_region}, this run ${var.region}, subscribed ${join(", ", sort(local.regions))}", ""],
-    [local.rule, local.connected ? length(local.add_stream) > 0 ? "1. IN ABSTRACT: already connected, but the stream has to be added by hand" : "1. IN ABSTRACT: nothing to do, the tenancy is already connected" : local.manual ? "1. IN ABSTRACT: copy these values into the form" : "1. IN ABSTRACT: made by this run, for your records", local.rule],
-    local.connected ? concat(local.add_stream, [""]) : flatten([for i, f in local.abstract_form : concat(
+    [local.rule, local.connected ? length(local.add_stream) > 0 ? "1. IN ABSTRACT: already connected, but the stream has to be added by hand" : "1. IN ABSTRACT: already connected. Nothing was sent there by this run" : local.manual ? "1. IN ABSTRACT: copy these values into the form" : "1. IN ABSTRACT: made by this run, for your records", local.rule],
+    local.connected ? concat(local.add_stream, [local.nothing_sent, ""]) : flatten([for i, f in local.abstract_form : concat(
     ["Configuration ${i + 1} of ${length(local.abstract_form)}"], [for k in local.form_order : "  ${k}: ${f[k]}"], [""])]),
     !local.connected && !local.manual && var.when_configuration_exists == "keep" ? ["A configuration that already existed was left as it was: the apply log lists what differs from the values above.", ""] : [],
     [local.rule, "2. ACCESS IN OCI: policies, word for word", local.rule],

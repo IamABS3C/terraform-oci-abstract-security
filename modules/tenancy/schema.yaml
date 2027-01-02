@@ -8,7 +8,7 @@ troubleshooting: "The apply log names the reason. ALREADY EXISTS: something else
 stackDescription: "The OCI half of collecting logs with Abstract Security: a read-only group, user and policies, log groups and service logs, and optionally a stream, Cloud Guard and host scanning. The Abstract half is done by the connect stack, or by hand with the outputs of this one."
 logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261228"
+version: "20270102"
 locale: "en"
 
 variableGroups:
@@ -18,6 +18,7 @@ variableGroups:
       - tenancy_ocid
       - config_file_profile
       - freeform_tags
+      - defined_tags
       - service_logs
       - bulk_log_compartment_ocids
       - service_log_read_compartment_ocids
@@ -28,6 +29,7 @@ variableGroups:
       - region
       - home_region
       - compartment_ocid
+      - defined_tags_text
 
   - title: "Access (group, user, policies)"
     variables:
@@ -111,8 +113,14 @@ variables:
   compartment_ocid:
     type: oci:identity:compartment:id
     title: "Compartment for log groups and connector"
-    description: "A security or logging compartment is a good place. It does not limit what is collected."
+    description: "A security or logging compartment is a good place. It does not limit what is collected. With a stream, do not choose the root compartment: the user may then read every stream of the tenancy. Never change the compartment of a stack that was applied: the plan stops, to protect the logs you have."
     required: true
+
+  defined_tags_text:
+    type: string
+    title: "Defined tags (optional)"
+    description: "Only when your tenancy asks for tags, for example a cost center. Write <strong>namespace.key=value</strong> and separate several with commas: Finance.CostCenter=42,Operations.Team=security. The namespace and the key must exist (Governance & Administration, Tag Namespaces). Everything this stack makes gets them, except where OCI has no tags."
+    required: false
 
   create_iam:
     type: boolean
@@ -150,7 +158,7 @@ variables:
   user_name:
     type: string
     title: "User name"
-    description: "It must not exist yet."
+    description: "It must not exist yet. Never change it on a stack that was applied: OCI then deletes the user with its key, and collection stops."
     default: "abstract-security"
     visible:
       and:
@@ -229,7 +237,7 @@ variables:
   log_retention_days:
     type: integer
     title: "Service log retention (days: 30, 60, 90, 120, 150 or 180)"
-    description: "Only OCI's own copy: Abstract keeps events by its own retention. 30 is enough for Abstract to read them. More costs OCI storage."
+    description: "Only OCI's own copy: Abstract keeps events by its own retention. 30 is enough for Abstract to read them. Choose 90 if your auditors use Oracle's compliance script or ask for 90 days. More costs OCI storage."
     minimum: 30
     maximum: 180
     multipleOf: 30
@@ -281,7 +289,7 @@ variables:
   bulk_skip_logged_resources:
     type: boolean
     title: "Skip resources that are already logged"
-    description: "OCI allows one log per resource and category. A log that already exists in another log group stays there, and Abstract reads it. Turn off only if listing the tenancy's log groups is refused."
+    description: "OCI allows one log per resource and category. A log that already exists in another log group stays there, and Abstract reads it. Turn off only if listing the tenancy's log groups or subnets is refused."
     default: true
 
   bulk_vault_logs:
@@ -393,7 +401,7 @@ variables:
   enable_cloud_guard:
     type: boolean
     title: "Enable Cloud Guard for the tenancy"
-    description: "Tenancy-wide. Leave unticked if Cloud Guard is already enabled. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting."
+    description: "Tenancy-wide. Leave unticked if Cloud Guard is already enabled, and in a free tenancy: Oracle does not offer it there. Once this stack has enabled it, leave it on: switching it off here deletes the root target, and Cloud Guard stops detecting."
     default: false
 
   cloud_guard_reporting_region:

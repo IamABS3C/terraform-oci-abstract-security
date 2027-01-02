@@ -10,6 +10,9 @@ locals {
   # Policy subject. A group outside the Default domain must be domain-qualified. A name with a space needs quotes.
   group_ref = var.identity_domain_name != "" && var.identity_domain_name != "Default" ? "'${var.identity_domain_name}'/'${var.group_name}'" : can(regex("^[\\w.-]+$", var.group_name)) ? var.group_name : "'${var.group_name}'"
 
+  # A yes or no, so that a failed check shows this and not the key.
+  public_key_ok = var.api_public_key_pem == "" || (strcontains(var.api_public_key_pem, "BEGIN PUBLIC KEY") && !strcontains(var.api_public_key_pem, "PRIVATE KEY"))
+
   # Every read line the collector uses, grouped by source. Each line is read-only; a source the
   # tenancy does not use simply returns nothing. The order is the order in AbstractSecurityPolicy.
   log_content_scopes = length(var.service_log_read_compartment_ocids) == 0 ? ["tenancy"] : [
@@ -58,6 +61,7 @@ resource "oci_identity_group" "abstract" {
   name           = var.group_name
   description    = "Read-only access for Abstract Security log collection"
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   lifecycle {
     precondition {
@@ -91,11 +95,16 @@ resource "oci_identity_user" "abstract" {
   description    = "Abstract Security log collector (API key only)"
   email          = var.user_email != "" ? var.user_email : null
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   lifecycle {
     precondition {
       condition     = var.identity_domain_name == "" || var.identity_domain_name == "Default"
       error_message = "This resource creates the user in the Default domain, where it could not join a group in \"${var.identity_domain_name}\". Create the user in that domain too and set create_user = false."
+    }
+    precondition {
+      condition     = local.public_key_ok
+      error_message = "api_public_key_pem must be a PUBLIC key (-----BEGIN PUBLIC KEY-----). Nothing of what was entered is shown here. If it was a private key, do not use that key: make a new pair, because the stack and its jobs keep what was typed."
     }
     precondition {
       condition     = var.create_group || local.group_id != null
@@ -138,7 +147,7 @@ resource "oci_identity_user_group_membership" "abstract" {
 # the Console instead (user, API keys, Add API key).
 # https://registry.terraform.io/providers/oracle/oci/latest/docs/resources/identity_api_key
 resource "oci_identity_api_key" "abstract" {
-  count    = var.create_iam && var.create_user && var.api_public_key_pem != "" ? 1 : 0
+  count    = var.create_iam && var.create_user && var.api_public_key_pem != "" && local.public_key_ok ? 1 : 0
   provider = oci.home
 
   user_id   = oci_identity_user.abstract[0].id
@@ -156,6 +165,7 @@ resource "oci_identity_policy" "required" {
   description    = "Abstract Security: read-only access for the OCI Security Logs integration"
   statements     = local.policy_statements
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   depends_on = [oci_identity_group.abstract]
 }
@@ -170,6 +180,7 @@ resource "oci_identity_policy" "by_source" {
   description    = "Abstract Security: read-only access for the OCI Security Logs integration"
   statements     = each.value
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   depends_on = [oci_identity_group.abstract]
 }
@@ -185,6 +196,7 @@ resource "oci_identity_policy" "streaming" {
   description    = "Abstract Security: read messages from the log streams"
   statements     = ["Allow group ${local.group_ref} to use stream-pull in ${local.stream_scope}"]
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   depends_on = [oci_identity_group.abstract]
 }
@@ -204,6 +216,7 @@ resource "oci_identity_policy" "connector_hub" {
     "Allow any-user to use stream-push in ${local.stream_scope} where all {request.principal.type='serviceconnector', target.stream.id='${oci_streaming_stream.abstract[0].id}', request.principal.compartment.id='${local.compartment_id}'}",
   ]
   freeform_tags = local.tags
+  defined_tags  = local.defined_tags
 }
 
 # Vulnerability Scanning service policy, in the compartment whose hosts are scanned.
@@ -221,4 +234,5 @@ resource "oci_identity_policy" "vss_service" {
     "Allow service vulnerability-scanning-service to ${verb} in ${local.vss_scope}"
   ]
   freeform_tags = local.tags
+  defined_tags  = local.defined_tags
 }

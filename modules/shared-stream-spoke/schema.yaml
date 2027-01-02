@@ -17,12 +17,14 @@ variableGroups:
       - tenancy_ocid
       - config_file_profile
       - freeform_tags
+      - defined_tags
       - service_logs
 
   - title: "Where"
     variables:
       - region
       - compartment_ocid
+      - defined_tags_text
 
   - title: "Hub"
     variables:
@@ -41,12 +43,12 @@ variables:
     type: oci:identity:region:name
     title: "Region"
     required: true
-    description: "Must be the hub stream's region."
+    description: "Must be the hub stream's region: the plan stops when it is not."
 
   compartment_ocid:
     type: oci:identity:compartment:id
     title: "Compartment for the log group and connector"
-    description: "The hub stack must list this compartment for this tenancy, or OCI refuses the connector."
+    description: "The hub stack may list this compartment for this tenancy, and then only connectors in it may write. When the hub lists another one, OCI refuses the connector. When it lists none, any compartment works."
     required: true
 
   hub_tenancy_ocid:
@@ -81,7 +83,7 @@ variables:
   log_group_name:
     type: string
     title: "Log group name"
-    description: "Do not enter this name under Service log groups in Abstract: Abstract reads these logs from the stream, and pulling them too would store them twice."
+    description: "In this tenancy's configuration in Abstract, fill in Service log groups with the groups to read, without this one. Empty reads every group, this one too, and then every event arrives twice."
     default: "abstract-security-shared-stream"
     required: true
 
@@ -89,6 +91,13 @@ variables:
     type: string
     title: "Connector filter (optional)"
     description: "Only matching records are sent, for example data.action = 'REJECT'. Empty sends every record."
+    default: ""
+    required: false
+
+  defined_tags_text:
+    type: string
+    title: "Defined tags (optional)"
+    description: "For every resource this stack makes. Write namespace.key=value, separated by commas, for example Finance.CostCenter=42,Operations.Owner=secops. The namespace and key must exist in OCI, and you need the right to use that tag namespace. Fill it in when your tenancy requires a tag."
     default: ""
     required: false
 

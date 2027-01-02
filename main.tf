@@ -11,6 +11,8 @@ module "tenancy" {
   config_file_profile = var.config_file_profile
   compartment_ocid    = var.compartment_ocid
   freeform_tags       = var.freeform_tags
+  defined_tags        = var.defined_tags
+  defined_tags_text   = var.defined_tags_text
 
   create_compartment_policies = var.create_compartment_policies
 
@@ -76,6 +78,7 @@ module "connect" {
   configuration_name           = var.configuration_name
   configuration_layout         = var.configuration_layout
   when_configuration_exists    = var.when_configuration_exists
+  run_again                    = var.run_again
 
   collect_audit                  = true
   collect_service_logs           = true
@@ -88,6 +91,8 @@ module "connect" {
   # Blank reads every log group. With a stream the pulled groups are named, or streamed events would arrive twice.
   service_log_groups = join(",", local.pulled_group_list)
   stream_ocids       = var.stream_busy_logs ? module.tenancy.stream_ocids : ""
+  # Never for this stack's own stream: its logs must not be pulled as well.
+  stream_is_shared = var.stream_is_shared && !var.stream_busy_logs
 
   # The policies and the group membership must exist before Abstract validates.
   depends_on = [module.tenancy]
@@ -102,10 +107,13 @@ module "alarms" {
   config_file_profile        = var.config_file_profile
   compartment_ocid           = var.compartment_ocid
   freeform_tags              = var.freeform_tags
+  defined_tags               = var.defined_tags
+  defined_tags_text          = var.defined_tags_text
   alert_emails_csv           = var.alert_emails_csv
   alarm_service_logs_silent  = length(local.log_kind_of) > 0
   log_group_name             = var.log_group_layout == "by_service" ? "abstract-security*" : "abstract-security"
   watch_streaming            = var.stream_busy_logs
+  stream_ocids               = var.stream_busy_logs ? module.tenancy.stream_ocids : ""
   stream_retention_hours     = var.stream_retention_hours
   watch_identity_changes     = var.create_alarms && var.watch_identity_changes
   watch_network_changes      = var.create_alarms && var.watch_network_changes

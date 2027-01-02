@@ -1,0 +1,500 @@
+{
+ "made_by": "terraform 1.5.7 apply of this template at commit 985cec1 (release 1.3.4), with a stand-in for abstract_connect.py",
+ "states": {
+  "keep": {
+   "version": 4,
+   "terraform_version": "1.5.7",
+   "serial": 2,
+   "lineage": "abb1195b-1ac0-7c85-49b9-03315c219e67",
+   "outputs": {
+    "configurations": {
+     "value": [
+      "Oracle Cloud Infrastructure"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    },
+    "sources": {
+     "value": [
+      "audit",
+      "cloud_guard",
+      "service_logs"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    }
+   },
+   "resources": [
+    {
+     "mode": "managed",
+     "type": "terraform_data",
+     "name": "connect",
+     "provider": "provider[\"terraform.io/builtin/terraform\"]",
+     "instances": [
+      {
+       "index_key": 0,
+       "schema_version": 0,
+       "attributes": {
+        "id": "b673236c-638f-d770-7a19-c87de814a7c9",
+        "input": null,
+        "output": null,
+        "triggers_replace": {
+         "value": {
+          "account": "acct",
+          "api": "https://api.abstractsecurity.app",
+          "name": "Oracle Cloud Infrastructure",
+          "tenancy": "ocid1.tenancy.oc1..t",
+          "user": "ocid1.user.oc1..u"
+         },
+         "type": [
+          "object",
+          {
+           "account": "string",
+           "api": "string",
+           "name": "string",
+           "tenancy": "string",
+           "user": "string"
+          }
+         ]
+        }
+       },
+       "sensitive_attributes": []
+      }
+     ]
+    }
+   ],
+   "check_results": [
+    {
+     "object_kind": "resource",
+     "config_addr": "terraform_data.connect",
+     "status": "pass",
+     "objects": [
+      {
+       "object_addr": "terraform_data.connect[0]",
+       "status": "pass"
+      }
+     ]
+    }
+   ]
+  },
+  "keep_stream": {
+   "version": 4,
+   "terraform_version": "1.5.7",
+   "serial": 2,
+   "lineage": "bc800727-c3b4-e509-bd0d-0cc8891be452",
+   "outputs": {
+    "configurations": {
+     "value": [
+      "Oracle Cloud Infrastructure",
+      "Oracle Cloud Infrastructure - streams"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    },
+    "sources": {
+     "value": [
+      "audit",
+      "cloud_guard",
+      "service_logs"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    }
+   },
+   "resources": [
+    {
+     "mode": "managed",
+     "type": "terraform_data",
+     "name": "connect",
+     "provider": "provider[\"terraform.io/builtin/terraform\"]",
+     "instances": [
+      {
+       "index_key": 0,
+       "schema_version": 0,
+       "attributes": {
+        "id": "fe01e12a-fa29-fd2b-5d70-7cdb74b1fe1d",
+        "input": null,
+        "output": null,
+        "triggers_replace": {
+         "value": {
+          "account": "acct",
+          "api": "https://api.abstractsecurity.app",
+          "name": "Oracle Cloud Infrastructure",
+          "streams": "ocid1.stream.oc1.iad.s",
+          "tenancy": "ocid1.tenancy.oc1..t",
+          "user": "ocid1.user.oc1..u"
+         },
+         "type": [
+          "object",
+          {
+           "account": "string",
+           "api": "string",
+           "name": "string",
+           "streams": "string",
+           "tenancy": "string",
+           "user": "string"
+          }
+         ]
+        }
+       },
+       "sensitive_attributes": []
+      }
+     ]
+    }
+   ],
+   "check_results": [
+    {
+     "object_kind": "resource",
+     "config_addr": "terraform_data.connect",
+     "status": "pass",
+     "objects": [
+      {
+       "object_addr": "terraform_data.connect[0]",
+       "status": "pass"
+      }
+     ]
+    }
+   ]
+  },
+  "update": {
+   "version": 4,
+   "terraform_version": "1.5.7",
+   "serial": 2,
+   "lineage": "43d9f905-7be8-b273-5389-7cc209e0baf9",
+   "outputs": {
+    "configurations": {
+     "value": [
+      "Oracle Cloud Infrastructure"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    },
+    "sources": {
+     "value": [
+      "audit",
+      "cloud_guard",
+      "service_logs"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    }
+   },
+   "resources": [
+    {
+     "mode": "managed",
+     "type": "terraform_data",
+     "name": "connect",
+     "provider": "provider[\"terraform.io/builtin/terraform\"]",
+     "instances": [
+      {
+       "index_key": 0,
+       "schema_version": 0,
+       "attributes": {
+        "id": "188eb11a-6249-4e3f-ee54-2f46a58966c9",
+        "input": null,
+        "output": null,
+        "triggers_replace": {
+         "value": {
+          "account": "acct",
+          "api": "https://api.abstractsecurity.app",
+          "name": "Oracle Cloud Infrastructure",
+          "tenancy": "ocid1.tenancy.oc1..t",
+          "update": "[[\"audit\",\"cloud_guard\",\"service_logs\"],[\"\"],\"us-ashburn-1\"]",
+          "user": "ocid1.user.oc1..u"
+         },
+         "type": [
+          "object",
+          {
+           "account": "string",
+           "api": "string",
+           "name": "string",
+           "tenancy": "string",
+           "update": "string",
+           "user": "string"
+          }
+         ]
+        }
+       },
+       "sensitive_attributes": []
+      }
+     ]
+    }
+   ],
+   "check_results": [
+    {
+     "object_kind": "resource",
+     "config_addr": "terraform_data.connect",
+     "status": "pass",
+     "objects": [
+      {
+       "object_addr": "terraform_data.connect[0]",
+       "status": "pass"
+      }
+     ]
+    }
+   ]
+  },
+  "update_stream": {
+   "version": 4,
+   "terraform_version": "1.5.7",
+   "serial": 2,
+   "lineage": "c336de92-8ea5-b4ab-da86-1511922d85ae",
+   "outputs": {
+    "configurations": {
+     "value": [
+      "Oracle Cloud Infrastructure",
+      "Oracle Cloud Infrastructure - streams"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    },
+    "sources": {
+     "value": [
+      "audit",
+      "cloud_guard",
+      "service_logs"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    }
+   },
+   "resources": [
+    {
+     "mode": "managed",
+     "type": "terraform_data",
+     "name": "connect",
+     "provider": "provider[\"terraform.io/builtin/terraform\"]",
+     "instances": [
+      {
+       "index_key": 0,
+       "schema_version": 0,
+       "attributes": {
+        "id": "2c5a4758-ba17-bea6-8e30-1611ccb807e7",
+        "input": null,
+        "output": null,
+        "triggers_replace": {
+         "value": {
+          "account": "acct",
+          "api": "https://api.abstractsecurity.app",
+          "name": "Oracle Cloud Infrastructure",
+          "streams": "ocid1.stream.oc1.iad.s",
+          "tenancy": "ocid1.tenancy.oc1..t",
+          "update": "[[\"audit\",\"cloud_guard\",\"service_logs\"],[\"abstract-security\"],\"us-ashburn-1\"]",
+          "user": "ocid1.user.oc1..u"
+         },
+         "type": [
+          "object",
+          {
+           "account": "string",
+           "api": "string",
+           "name": "string",
+           "streams": "string",
+           "tenancy": "string",
+           "update": "string",
+           "user": "string"
+          }
+         ]
+        }
+       },
+       "sensitive_attributes": []
+      }
+     ]
+    }
+   ],
+   "check_results": [
+    {
+     "object_kind": "resource",
+     "config_addr": "terraform_data.connect",
+     "status": "pass",
+     "objects": [
+      {
+       "object_addr": "terraform_data.connect[0]",
+       "status": "pass"
+      }
+     ]
+    }
+   ]
+  },
+  "keep_failed": {
+   "version": 4,
+   "terraform_version": "1.5.7",
+   "serial": 2,
+   "lineage": "add878cc-0809-5a91-081c-25fdf9271831",
+   "outputs": {
+    "configurations": {
+     "value": [
+      "Oracle Cloud Infrastructure"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    },
+    "sources": {
+     "value": [
+      "audit",
+      "cloud_guard",
+      "service_logs"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    }
+   },
+   "resources": [
+    {
+     "mode": "managed",
+     "type": "terraform_data",
+     "name": "connect",
+     "provider": "provider[\"terraform.io/builtin/terraform\"]",
+     "instances": [
+      {
+       "index_key": 0,
+       "status": "tainted",
+       "schema_version": 0,
+       "attributes": {
+        "id": "5b425a80-e468-2ab0-6d10-debfe3e48ef0",
+        "input": null,
+        "output": null,
+        "triggers_replace": {
+         "value": {
+          "account": "acct",
+          "api": "https://api.abstractsecurity.app",
+          "name": "Oracle Cloud Infrastructure",
+          "tenancy": "ocid1.tenancy.oc1..t",
+          "user": "ocid1.user.oc1..u"
+         },
+         "type": [
+          "object",
+          {
+           "account": "string",
+           "api": "string",
+           "name": "string",
+           "tenancy": "string",
+           "user": "string"
+          }
+         ]
+        }
+       },
+       "sensitive_attributes": []
+      }
+     ]
+    }
+   ],
+   "check_results": [
+    {
+     "object_kind": "resource",
+     "config_addr": "terraform_data.connect",
+     "status": "pass",
+     "objects": [
+      {
+       "object_addr": "terraform_data.connect[0]",
+       "status": "pass"
+      }
+     ]
+    }
+   ]
+  },
+  "keep_by_source": {
+   "version": 4,
+   "terraform_version": "1.5.7",
+   "serial": 2,
+   "lineage": "b0c024ce-693b-098a-f0fd-aa230be92e33",
+   "outputs": {
+    "configurations": {
+     "value": [
+      "Oracle Cloud Infrastructure - Audit",
+      "Oracle Cloud Infrastructure - Cloud Guard",
+      "Oracle Cloud Infrastructure - Service logs"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    },
+    "sources": {
+     "value": [
+      "audit",
+      "cloud_guard",
+      "service_logs"
+     ],
+     "type": [
+      "list",
+      "string"
+     ]
+    }
+   },
+   "resources": [
+    {
+     "mode": "managed",
+     "type": "terraform_data",
+     "name": "connect",
+     "provider": "provider[\"terraform.io/builtin/terraform\"]",
+     "instances": [
+      {
+       "index_key": 0,
+       "schema_version": 0,
+       "attributes": {
+        "id": "08e7a524-9451-46c0-d5dd-acac0806bdf1",
+        "input": null,
+        "output": null,
+        "triggers_replace": {
+         "value": {
+          "account": "acct",
+          "api": "https://api.abstractsecurity.app",
+          "layout": "by_source",
+          "name": "Oracle Cloud Infrastructure",
+          "tenancy": "ocid1.tenancy.oc1..t",
+          "user": "ocid1.user.oc1..u"
+         },
+         "type": [
+          "object",
+          {
+           "account": "string",
+           "api": "string",
+           "layout": "string",
+           "name": "string",
+           "tenancy": "string",
+           "user": "string"
+          }
+         ]
+        }
+       },
+       "sensitive_attributes": []
+      }
+     ]
+    }
+   ],
+   "check_results": [
+    {
+     "object_kind": "resource",
+     "config_addr": "terraform_data.connect",
+     "status": "pass",
+     "objects": [
+      {
+       "object_addr": "terraform_data.connect[0]",
+       "status": "pass"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

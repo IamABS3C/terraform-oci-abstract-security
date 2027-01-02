@@ -29,6 +29,15 @@ locals {
   stream_compartment_id = var.stream_compartment_ocid != "" ? var.stream_compartment_ocid : local.compartment_id
   vss_compartment_id    = var.vss_scanned_compartment_ocid != "" ? var.vss_scanned_compartment_ocid : local.compartment_id
 
+  # null, never {}: with nothing asked for, a plan leaves the defined tags that OCI or somebody else put there alone.
+  defined_tags_all = merge(
+    { for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : trimspace(split("=", p)[0]) => trimspace(join("=", slice(split("=", p), 1, length(split("=", p))))) },
+    var.defined_tags,
+  )
+  defined_tags = length(local.defined_tags_all) == 0 ? null : local.defined_tags_all
+  # OCI adds these two by itself in most tenancies. Without this, every plan of a stack with defined tags would offer to take them away.
+  oracle_tags = length(local.defined_tags_all) == 0 ? null : ["Oracle-Tags.CreatedBy", "Oracle-Tags.CreatedOn"]
+
   tags = merge({ "abstract-security" = "collector" }, var.freeform_tags)
 }
 

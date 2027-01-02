@@ -6,4 +6,5 @@ compartment_ocid    = "ocid1.compartment.oc1..aaaa"
 alert_emails        = ["security-logs@example.com"]
 
 watch_streaming        = false # true where the tenancy template ran with enable_streaming
+# stream_ocids         = "<stream-ocid>" # with watch_streaming; empty watches every stream in the tenancy
 watch_identity_changes = true  # in one region only

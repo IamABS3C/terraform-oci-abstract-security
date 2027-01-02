@@ -9,7 +9,7 @@ troubleshooting: "ALREADY EXISTS: another stack or person made something with th
 stackDescription: "Connects this Oracle Cloud tenancy to Abstract Security: a read-only user, the service logs, the configuration in Abstract, and optional streaming and alarms. Edit this stack to change or add something: do not create a second one."
 logoUrl: https://raw.githubusercontent.com/IamABS3C/terraform-oci-abstract-security/main/assets/abstract-logo-130.png
 schemaVersion: 1.1.0
-version: "20261228.7"
+version: "20270102"
 locale: "en"
 
 variableGroups:
@@ -21,6 +21,8 @@ variableGroups:
       - oci_cli_auth
       - integration_id
       - freeform_tags
+      - defined_tags
+      - stream_is_shared
 
   - title: "Step 1 of 7. Abstract: your account, your API key and the configuration name"
     variables:
@@ -33,6 +35,7 @@ variableGroups:
       - configuration_name
       - when_configuration_exists
       - configuration_layout
+      - run_again
       - backfill_hours
       - abstract_api_url
 
@@ -40,6 +43,7 @@ variableGroups:
     variables:
       - region
       - compartment_ocid
+      - defined_tags_text
 
   - title: "Step 3 of 7. Service logs (OCI writes none of these until somebody enables them)"
     variables:
@@ -168,7 +172,7 @@ variables:
   when_configuration_exists:
     type: enum
     title: "If that name is in Abstract already"
-    description: "Recommended: <strong>keep</strong> for a first run. It leaves the configuration exactly as it is, and the apply log lists what differs from your answers. <strong>update</strong>: overwrites its sources, log groups and streams with your answers. Choose it when you come back to add or remove a source. Its name, route, tags, parsers and paused or running state stay. An update makes a new signing key, so the OCI user needs a free key slot (OCI allows three). Neither choice touches a configuration that reads another tenancy."
+    description: "Recommended: <strong>keep</strong> for a first run. It leaves the configuration exactly as it is, and the apply log lists what differs from your answers. The run stops when that configuration would miss a log group or stream you give here, or signs in as a user that no longer exists: choose update then. <strong>update</strong>: overwrites its sources, log groups and streams with your answers. Choose it when you come back to add or remove a source. Its name, route, tags, parsers and paused or running state stay. An update makes a new signing key, so the OCI user needs a free key slot (OCI allows three). Neither choice touches a configuration that reads another tenancy."
     enum: ["keep", "update"]
     default: "keep"
     required: false
@@ -190,6 +194,13 @@ variables:
     maximum: 48
     required: false
     visible: *configures
+  run_again:
+    type: string
+    title: "Run the Abstract step again (optional)"
+    description: "Leave it empty. When the configuration was deleted in Abstract, type any word or date here, give an API key and apply: the configuration is created again. Leave the text there afterwards, because each change of it runs the step once more."
+    default: ""
+    required: false
+    visible: *automatic
   abstract_api_url:
     type: string
     title: "Abstract API address"
@@ -202,13 +213,18 @@ variables:
   region:
     type: oci:identity:region:name
     title: "Region"
-    description: "Recommended: the region where most of your workloads run. The list shows every OCI region: choose one your tenancy is subscribed to, or the plan stops and lists yours. The log groups, service logs, stream and alarms are made here. Audit is collected from every region whatever you choose. OCI writes a service log in the region of its resource, so run one more stack for each other region with resources to log, and choose connected in step 1 there. Never change the region of a stack that was applied: the old logs and alarms can stay behind, running and unmanaged."
+    description: "Recommended: the region where most of your workloads run. The list shows every OCI region: choose one your tenancy is subscribed to. The region menu at the top right of the Console shows yours. With any other region the plan ends in a sign-in error (401 NotAuthenticated), although your sign-in is fine. The log groups, service logs, stream and alarms are made here. Audit is collected from every region whatever you choose. OCI writes a service log in the region of its resource, so run one more stack for each other region with resources to log, and choose connected in step 1 there. Never change the region of a stack that was applied: the old logs and alarms can stay behind, running and unmanaged."
     required: true
   compartment_ocid:
     type: oci:identity:compartment:id
     title: "Compartment for the log groups"
-    description: "Recommended: your security or logging compartment. It holds the log groups, stream and alarms. It does not limit what is collected."
+    description: "Recommended: your security or logging compartment. It holds the log groups, stream and alarms. It does not limit what is collected. If you will use a stream (step 5), do not choose the root compartment: the user may then read every stream of the tenancy. Never change the compartment of a stack that was applied: the plan stops, to protect the logs you have."
     required: true
+  defined_tags_text:
+    type: string
+    title: "Defined tags (optional)"
+    description: "Only when your tenancy asks for tags, for example a cost center. Write <strong>namespace.key=value</strong> and separate several with commas: Finance.CostCenter=42,Operations.Team=security. The namespace and the key must exist (Governance & Administration, Tag Namespaces). Everything this stack makes gets them, except where OCI has no tags."
+    required: false
   # ------------------------------------------------------------ 3
   log_coverage:
     type: enum
@@ -230,7 +246,7 @@ variables:
   more_log_compartments_csv:
     type: string
     title: "More compartments (OCIDs, comma-separated)"
-    description: "Covered the same way as the compartment above. The form can pick only one compartment, so copy these from Identity & Security, Compartments. The plan names any it does not find."
+    description: "Covered the same way as the compartment above. The form can pick only one compartment, so copy these from Identity & Security, Compartments. Check each one: with a mistyped OCID the plan ends in the error NotAuthorizedOrNotFound."
     required: false
     visible: *picks_compartment
   skip_compartments_csv:
@@ -334,7 +350,7 @@ variables:
   log_retention_days:
     type: integer
     title: "Days OCI keeps each log"
-    description: "Recommended: 30. Choose 30, 60, 90, 120, 150 or 180. This is only OCI's own copy. Abstract keeps events by its own retention, and 30 days is enough for it to read them. More days cost OCI storage. Can be changed at any time."
+    description: "Recommended: 30. Choose 30, 60, 90, 120, 150 or 180. This is only OCI's own copy. Abstract keeps events by its own retention, and 30 days is enough for it to read them. Choose 90 if your auditors use Oracle's compliance script or ask for 90 days. More days cost OCI storage. Can be changed at any time."
     default: 30
     minimum: 30
     maximum: 180
@@ -353,14 +369,14 @@ variables:
     type: text
     multiline: true
     title: "Other kinds of service log (JSON)"
-    description: "For a kind that is not listed above. For example {\"files\": {\"service\": \"filestorage\", \"resource\": \"OCID\", \"category\": \"nfslogs\"}}. The names of services and categories come from: oci logging service list"
+    description: "For a kind that is not listed above. For example {\"files\": {\"service\": \"filestorage\", \"resource\": \"OCID\", \"category\": \"nfslogs\"}}. The names of services and categories come from: oci logging service list. To keep a log that this stack made for longer, use the name it has already, and add \"retention_days\": 90."
     required: false
     visible: *logs_on
   # ------------------------------------------------------------ 4
   cloud_guard:
     type: enum
     title: "Cloud Guard"
-    description: "Recommended: <strong>auto</strong>. Oracle's detector of risky settings and activity is collected when it is already enabled. <strong>enable</strong>: switches it on for the whole tenancy with Oracle's three detector recipes, then collects it. Choose this only when it was never enabled: its reporting region cannot be changed later. <strong>off</strong>: left out. Once this stack has enabled it, leave it on enable: auto or off then deletes the root target, and Cloud Guard stops detecting. <a href='https://docs.oracle.com/en-us/iaas/Content/cloud-guard/using/prerequisites.htm'>About enabling Cloud Guard</a>"
+    description: "Recommended: <strong>auto</strong>. Oracle's detector of risky settings and activity is collected when it is already enabled. <strong>enable</strong>: switches it on for the whole tenancy with Oracle's three detector recipes, then collects it. Choose this only when it was never enabled: its reporting region cannot be changed later. Not in a free tenancy: Oracle does not offer Cloud Guard there. <strong>off</strong>: left out. Once this stack has enabled it, leave it on enable: auto or off then deletes the root target, and Cloud Guard stops detecting. <a href='https://docs.oracle.com/en-us/iaas/Content/cloud-guard/using/prerequisites.htm'>About enabling Cloud Guard</a>"
     enum: ["auto", "enable", "off"]
     default: "auto"
     required: true
@@ -391,7 +407,7 @@ variables:
   collect_bastion:
     type: boolean
     title: "Bastion sessions"
-    description: "Who opened an SSH session through OCI Bastion, and to which host. It stays quiet until a bastion exists, so it is safe to leave on. <a href='https://docs.oracle.com/en-us/iaas/Content/Bastion/Concepts/bastionoverview.htm'>About Bastion</a>"
+    description: "SSH sessions through OCI Bastion: when, and to which host. Who opened one is in Audit. It stays quiet until a bastion exists, so it is safe to leave on. <a href='https://docs.oracle.com/en-us/iaas/Content/Bastion/Concepts/bastionoverview.htm'>About Bastion</a>"
     default: true
   # ------------------------------------------------------------ 5
   stream_busy_logs:
@@ -425,7 +441,7 @@ variables:
   other_log_groups_csv:
     type: string
     title: "Your other log groups to keep reading (names, comma-separated)"
-    description: "Fill this in when other teams have log groups that Abstract should read. Type each name exactly as in Logging, Log groups: the plan names any it does not find in this region. Without a stream Abstract reads every group. With a stream it reads only the groups it is given, so that nothing is stored twice. This stack's own groups are added for you."
+    description: "Fill this in when other teams have log groups that Abstract should read. Type each name exactly as in Logging, Log groups: the plan names any it does not find in this region, and any it sees there that you did not give. Without a stream Abstract reads every group. With a stream it reads only the groups it is given, so that nothing is stored twice. This stack's own groups are added for you."
     required: false
     visible: stream_busy_logs
   # ------------------------------------------------------------ 6
@@ -476,7 +492,7 @@ variables:
   user_name:
     type: string
     title: "New user name"
-    description: "It must not exist yet. The user can only hold API keys: it has no Console password."
+    description: "It must not exist yet. The user can only hold API keys: it has no Console password. Never change this name on a stack that was applied: OCI then deletes the user with its key, and collection stops."
     default: "abstract-security"
     required: false
     visible: *creates_user

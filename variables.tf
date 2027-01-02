@@ -26,25 +26,19 @@ variable "abstract_api_key_source" {
   }
 }
 
+# Checked in outputs.tf: on Terraform 1.5 a failed validation here prints the value.
 variable "abstract_api_key" {
   description = "The Abstract API key itself, used only with abstract_api_key_source = typed_here. It is not in Terraform's state or outputs, but it is in the plan file, and Resource Manager keeps it in the stack and in each of its jobs, where whoever may read them can read it. Use a key that expires in a day and delete it in Abstract after the run. On the command line, use the ABSTRACT_API_KEY environment variable instead."
   type        = string
   default     = ""
   sensitive   = true
-  validation {
-    condition     = can(regex("^[!-~]*$", var.abstract_api_key)) && !startswith(var.abstract_api_key, "ocid1.")
-    error_message = "abstract_api_key must be the API key itself, without spaces or line breaks. For a Vault secret, use abstract_api_key_secret_ocid."
-  }
 }
 
+# Checked in outputs.tf: on Terraform 1.5 a failed validation here prints the value.
 variable "abstract_api_key_secret_ocid" {
   description = "OCID of an OCI Vault secret that holds the Abstract API key. Used with abstract_api_key_source = vault_secret. On the command line you can set the ABSTRACT_API_KEY environment variable instead."
   type        = string
   default     = ""
-  validation {
-    condition     = var.abstract_api_key_secret_ocid == "" || startswith(var.abstract_api_key_secret_ocid, "ocid1.vaultsecret.")
-    error_message = "Enter the OCID of the Vault secret (ocid1.vaultsecret...), not the API key."
-  }
 }
 
 variable "secret_compartment_ocid" {
@@ -114,7 +108,7 @@ variable "region" {
 }
 
 variable "compartment_ocid" {
-  description = "Compartment for the log groups, stream and alarms."
+  description = "Compartment for the log groups, stream and alarms. Never change it on a stack that was applied: the plan stops."
   type        = string
 }
 
@@ -249,7 +243,7 @@ variable "flow_capture_filter_ocid" {
 }
 
 variable "log_retention_days" {
-  description = "Days OCI keeps each service log: 30, 60, 90, 120, 150 or 180."
+  description = "Days OCI keeps each service log: 30, 60, 90, 120, 150 or 180. Choose 90 if your auditors use Oracle's compliance script or ask for 90 days."
   type        = number
   default     = 30
 }
@@ -259,15 +253,15 @@ variable "more_service_logs_json" {
   type        = string
   default     = ""
   validation {
-    condition     = var.more_service_logs_json == "" || can(keys(jsondecode(var.more_service_logs_json)))
-    error_message = "more_service_logs_json must be a JSON object."
+    condition     = var.more_service_logs_json == "" || can([for v in values(jsondecode(var.more_service_logs_json)) : "${v.service} ${v.resource} ${v.category}"])
+    error_message = "more_service_logs_json must be a JSON object of logs, each with service, resource and category: {\"name\": {\"service\": \"filestorage\", \"resource\": \"OCID\", \"category\": \"nfslogs\"}}."
   }
 }
 
 # ---------------------------------------------------------------- 4. More sources
 
 variable "cloud_guard" {
-  description = "auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled. off = leave it out. Once this stack has enabled it, leave it on enable: auto or off then deletes the root target, and Cloud Guard stops detecting."
+  description = "auto = collect it when it is already enabled. enable = switch it on for the whole tenancy, then collect it; only when it was never enabled, and not in a free tenancy, where Oracle does not offer it. off = leave it out. Once this stack has enabled it, leave it on enable: auto or off then deletes the root target, and Cloud Guard stops detecting."
   type        = string
   default     = "auto"
   validation {
@@ -441,7 +435,7 @@ variable "group_name" {
 }
 
 variable "user_name" {
-  description = "Name of the new user. It must not exist yet."
+  description = "Name of the new user. It must not exist yet. Never change it on a stack that was applied: OCI then deletes the user with its key, and collection stops."
   type        = string
   default     = "abstract-security"
 }
@@ -458,14 +452,11 @@ variable "create_compartment_policies" {
   default     = true
 }
 
+# Checked in outputs.tf: on Terraform 1.5 a failed validation here prints the value.
 variable "api_public_key_pem" {
   description = "With identity = create, for abstract_setup = manual: the PUBLIC half of a signing key you made (BEGIN PUBLIC KEY), added to the new user so the handover sheet shows its fingerprint. Empty = add a key in the OCI Console later. Once Abstract uses the key, leave it here: emptying this deletes the key in OCI. Never put the private key here."
   type        = string
   default     = ""
-  validation {
-    condition     = var.api_public_key_pem == "" || strcontains(var.api_public_key_pem, "BEGIN PUBLIC KEY")
-    error_message = "api_public_key_pem must be a PUBLIC key (-----BEGIN PUBLIC KEY-----). Never paste the private key."
-  }
 }
 
 variable "policy_layout" {
@@ -486,6 +477,32 @@ variable "freeform_tags" {
   default     = {}
 }
 
+variable "defined_tags" {
+  description = "Defined tags for everything this stack makes that can carry one, as \"namespace.key\" = \"value\". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  validation {
+    condition     = alltrue([for k in keys(var.defined_tags) : can(regex("^[^ .=]+\\.[^ .=]+$", k))])
+    error_message = "Each key of defined_tags is a tag namespace, a dot and a tag key, for example \"Finance.CostCenter\"."
+  }
+}
+
+variable "defined_tags_text" {
+  description = "Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags."
+  type        = string
+  default     = ""
+  nullable    = false
+  validation {
+    condition     = alltrue([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : can(regex("^[^ .=]+\\.[^ .=]+ *= *[^ ]", p))])
+    error_message = "Write each defined tag as namespace.key=value and separate them with commas, for example Finance.CostCenter=42,Operations.Team=security."
+  }
+  validation {
+    condition     = length(distinct([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : lower(trimspace(split("=", p)[0]))])) == length(compact([for x in split(",", var.defined_tags_text) : trimspace(x)]))
+    error_message = "defined_tags_text names the same tag twice."
+  }
+}
+
 # ---------------------------------------------------------------- command line only
 
 variable "config_file_profile" {
@@ -498,4 +515,16 @@ variable "oci_cli_auth" {
   description = "CLI only: sign-in method for the OCI CLI when it is not an API key profile."
   type        = string
   default     = ""
+}
+
+variable "run_again" {
+  description = "Runs the Abstract step once more although nothing else changed, for example after the configuration was deleted in Abstract. Type any word or date, and leave it there: each change of this text, clearing it too, runs the step once and needs an Abstract API key."
+  type        = string
+  default     = ""
+}
+
+variable "stream_is_shared" {
+  description = "Only for a hub tenancy: another configuration in Abstract reads the stream of oci-source-shared-stream-hub, which carries only the logs of other tenancies. Without this the run stops, because it takes that stream for this tenancy's own. Ignored with stream_busy_logs."
+  type        = bool
+  default     = false
 }

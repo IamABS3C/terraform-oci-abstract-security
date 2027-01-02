@@ -45,6 +45,7 @@ if a.startswith("resource-manager stack get-stack-tf-state"):
 if a.startswith("resource-manager stack get "):
     if os.environ.get("NOSTACK"): sys.exit(1)
     out({"variables": {"log_coverage": "tenancy", "group_name": "AbstractSecurity", "create_alarms": "true", "alert_emails_csv": "soc@example.com", "backfill_hours": "12", "region": "us-ashburn-1", "compartment_ocid": "c2",
+         **({"freeform_tags": os.environ["TAGS"], "defined_tags_text": "Finance.CostCenter=42"} if os.environ.get("TAGS") else {}),
          **({"abstract_api_key_source": "typed_here", "abstract_api_key": os.environ["TYPED"]} if os.environ.get("TYPED") else {})}})
 if a.startswith("resource-manager job get-job-tf-plan"): print(os.environ.get("PLAN", "{}")); sys.exit(0)
 if a.startswith("iam group list"): out([{"id": "ocid1.group.oc1..g", "name": "AbstractSecurity", "lifecycle-state": "ACTIVE", "freeform-tags": {}}])
@@ -532,6 +533,27 @@ esac
         sent = json.loads((self.dir / "calls.json").read_text())
         self.assertEqual((sent["abstract_api_key_source"], "abstract_api_key" in sent), ("vault_secret", False))
         self.assertNotIn(KEY, json.dumps(sent))
+
+    def test_the_tags_of_an_earlier_stack_are_carried_over(self):
+        self.modules()
+        again = dict(args=("--stack",), OLDSTACK="1", TAKEN="1", STATE=self.STATE, SETUP_POLL_SECONDS="0")
+        p = self.run_it([""] * 40, TAGS='{"cost": "42"}', **again)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        sent = json.loads((self.dir / "calls.json").read_text())
+        self.assertEqual((json.loads(sent["freeform_tags"]), sent["defined_tags_text"]), ({"cost": "42"}, "Finance.CostCenter=42"))
+        p = self.run_it([""] * 40, TAGS="{cost=42}", **again)  # not readable: stop, or the update would take the tags off
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("freeform_tags cannot be read", p.stdout + p.stderr)
+
+    def test_an_oci_call_that_hangs_ends_in_a_sentence(self):
+        code = ("import subprocess, sys, setup\n"
+                "def hang(cmd, **kw): raise subprocess.TimeoutExpired(cmd, 180)\n"
+                "setup.subprocess.run = hang\nsys.argv = ['setup.py']\nsys.exit(setup.main())")
+        env = {**os.environ, "PATH": f"{self.dir / 'bin'}:{os.environ['PATH']}", "OCI_TENANCY": "ocid1.tenancy.oc1..t", "OCI_REGION": "us-ashburn-1"}
+        p = subprocess.run([sys.executable, "-c", code], cwd=self.vars.parent, capture_output=True, text=True, env=env, timeout=60)
+        self.assertEqual(p.returncode, 1, p.stderr)
+        self.assertIn("gave no answer within 180 seconds", p.stdout)
+        self.assertNotIn("Traceback", p.stderr)
 
     def test_an_earlier_answer_file_is_kept(self):
         self.vars.write_text("mine = [\n  1\n]\n")

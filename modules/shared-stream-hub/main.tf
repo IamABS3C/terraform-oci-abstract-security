@@ -3,7 +3,7 @@
 #
 # Cross-tenancy access needs a pair: Endorse in the tenancy the request comes from (spoke) and Admit
 # here. Policies with Define, Endorse or Admit only work in the root compartment.
-# https://docs.oracle.com/en-us/iaas/Content/Identity/policieshow/iam-cross-domain.htm
+# https://docs.oracle.com/en/learn/cross-tenency-ch-stream
 
 data "oci_identity_region_subscriptions" "this" {
   tenancy_id = var.tenancy_ocid
@@ -14,11 +14,28 @@ locals {
   compartment_id = var.compartment_ocid != "" ? var.compartment_ocid : var.tenancy_ocid
   scope          = local.compartment_id == var.tenancy_ocid ? "tenancy" : "compartment id ${local.compartment_id}"
   tags           = merge({ "abstract-security" = "shared-stream" }, var.freeform_tags)
+  # null, never {}: with nothing asked for, a plan leaves the defined tags that OCI or somebody else put there alone.
+  defined_tags_all = merge(
+    { for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : trimspace(split("=", p)[0]) => trimspace(join("=", slice(split("=", p), 1, length(split("=", p))))) },
+    var.defined_tags,
+  )
+  defined_tags = length(local.defined_tags_all) == 0 ? null : local.defined_tags_all
+  # OCI adds these two by itself in most tenancies. Without this, every plan of a stack with defined tags would offer to take them away.
+  oracle_tags = length(local.defined_tags_all) == 0 ? null : ["Oracle-Tags.CreatedBy", "Oracle-Tags.CreatedOn"]
   sources = merge(var.source_tenancies, {
     for k, v in jsondecode(var.source_tenancies_json != "" ? var.source_tenancies_json : "{}") : k => {
-      tenancy_ocid = v.tenancy_ocid, connector_compartment_ocid = try(v.connector_compartment_ocid, "")
+      tenancy_ocid = try(coalesce(v.tenancy_ocid), ""), connector_compartment_ocid = try(coalesce(v.connector_compartment_ocid), "")
     }
   })
+  bad_sources = [for k, v in local.sources : k if !(can(regex("^[A-Za-z][A-Za-z0-9]*$", k)) && startswith(v.tenancy_ocid, "ocid1.tenancy.") &&
+  (v.connector_compartment_ocid == "" || can(regex("^ocid1\\.(compartment|tenancy)\\.", v.connector_compartment_ocid))))]
+
+  # A group outside the Default domain is written '<domain>'/'<group>':
+  # https://docs.oracle.com/en-us/iaas/Content/Identity/policysyntax/subject.htm
+  typed_group = [for x in split("/", var.group_name) : trim(x, "' ")]
+  domain      = length(local.typed_group) == 2 ? local.typed_group[0] : var.identity_domain_name
+  group       = length(local.typed_group) == 2 ? local.typed_group[1] : var.group_name
+  group_ref   = !contains(["", "Default"], local.domain) ? "'${local.domain}'/'${local.group}'" : can(regex("^[\\w.-]+$", local.group)) ? local.group : "'${local.group}'"
 }
 
 resource "oci_streaming_stream" "shared" {
@@ -27,6 +44,14 @@ resource "oci_streaming_stream" "shared" {
   partitions         = var.stream_partitions
   retention_in_hours = var.stream_retention_hours
   freeform_tags      = local.tags
+  defined_tags       = local.defined_tags
+
+  lifecycle {
+    precondition {
+      condition     = length(local.bad_sources) == 0
+      error_message = "Check these source tenancies: ${join(", ", local.bad_sources)}. Each needs a short name of letters and digits that starts with a letter, a tenancy_ocid that starts with ocid1.tenancy., and, when given, a connector_compartment_ocid that starts with ocid1.compartment."
+    }
+  }
 }
 
 # One policy per spoke, so a tenancy can be let in or shut out on its own.
@@ -41,6 +66,7 @@ resource "oci_identity_policy" "admit" {
     "Admit any-user of tenancy ${each.key} to use stream-push in ${local.scope} where all {request.principal.type='serviceconnector', target.stream.id='${oci_streaming_stream.shared.id}'${each.value.connector_compartment_ocid != "" ? ", request.principal.compartment.id='${each.value.connector_compartment_ocid}'" : ""}}",
   ]
   freeform_tags = local.tags
+  defined_tags  = local.defined_tags
 }
 
 resource "oci_identity_policy" "reader" {
@@ -49,6 +75,7 @@ resource "oci_identity_policy" "reader" {
   compartment_id = local.compartment_id
   name           = "AbstractSecuritySharedStreamRead-${var.region}"
   description    = "Abstract Security: read messages from the shared stream"
-  statements     = ["Allow group ${can(regex("^[\\w.-]+$", var.group_name)) ? var.group_name : "'${var.group_name}'"} to use stream-pull in ${local.scope} where target.stream.id='${oci_streaming_stream.shared.id}'"]
+  statements     = ["Allow group ${local.group_ref} to use stream-pull in ${local.scope} where target.stream.id='${oci_streaming_stream.shared.id}'"]
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 }

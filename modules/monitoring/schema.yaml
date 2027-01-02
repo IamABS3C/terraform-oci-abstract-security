@@ -17,6 +17,7 @@ variableGroups:
       - tenancy_ocid
       - config_file_profile
       - freeform_tags
+      - defined_tags
       - alert_emails
       - repeat_notification
       - enabled
@@ -26,6 +27,7 @@ variableGroups:
       - region
       - compartment_ocid
       - metric_compartment_ocid
+      - defined_tags_text
 
   - title: "Who is told"
     variables:
@@ -42,6 +44,7 @@ variableGroups:
   - title: "Streaming"
     variables:
       - watch_streaming
+      - stream_ocids
       - connector_name_pattern
       - connector_lag_minutes
       - stream_retention_hours
@@ -56,7 +59,7 @@ variables:
   region:
     type: oci:identity:region:name
     title: "Region"
-    description: "The region to watch. Run one stack for each region that Abstract collects service logs from."
+    description: "The region to watch. Run one stack for each region that Abstract collects service logs from. Never change it on a stack that was applied: the old alarms can stay behind. Make a second stack for a second region."
     required: true
 
   compartment_ocid:
@@ -88,7 +91,7 @@ variables:
   alarm_audit_not_read:
     type: boolean
     title: "Alarm when nobody reads Audit for an hour"
-    description: "The best sign that collection has stopped: Abstract keeps reading Audit while it works. Recommended."
+    description: "The best sign that collection has stopped: Abstract keeps reading Audit while it works. Recommended. OCI ends this alarm after three days, even when nothing was repaired."
     default: true
 
   alarm_service_logs_silent:
@@ -120,6 +123,14 @@ variables:
     title: "Add the Connector Hub and Streaming alarms"
     description: "Tick it only in a region where a stream and connector were made. Adds alarms for a failing connector, late delivery and a stream nobody reads."
     default: false
+
+  stream_ocids:
+    type: string
+    title: "Streams to watch (OCIDs, comma-separated)"
+    description: "Recommended: the output stream_ocids of the OCI log collection stack. Empty watches every stream in the tenancy, so you also get a mail when a stream of another team is not read."
+    default: ""
+    required: false
+    visible: watch_streaming
 
   connector_name_pattern:
     type: string
@@ -163,6 +174,13 @@ variables:
     title: "Mail Cloud Guard problems"
     description: "Each problem Cloud Guard detects, dismisses or remediates. Needs Cloud Guard, reporting to the home region. Tick it in one region only."
     default: false
+
+  defined_tags_text:
+    type: string
+    title: "Defined tags (optional)"
+    description: "For every resource this stack makes. Write namespace.key=value, separated by commas, for example Finance.CostCenter=42,Operations.Owner=secops. The namespace and key must exist in OCI, and you need the right to use that tag namespace. Fill it in when your tenancy requires a tag."
+    default: ""
+    required: false
 
 outputGroups:
   - title: "Results"

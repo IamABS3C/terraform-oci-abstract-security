@@ -9,6 +9,7 @@ resource "oci_vulnerability_scanning_host_scan_recipe" "abstract" {
   compartment_id = local.vss_compartment_id
   display_name   = local.names.vss_recipe_target
   freeform_tags  = local.tags
+  defined_tags   = local.defined_tags
 
   port_settings {
     scan_level = var.vss_port_scan_level
@@ -37,6 +38,7 @@ resource "oci_vulnerability_scanning_host_scan_target" "abstract" {
   target_compartment_id = local.vss_compartment_id
   host_scan_recipe_id   = oci_vulnerability_scanning_host_scan_recipe.abstract[0].id
   freeform_tags         = local.tags
+  defined_tags          = local.defined_tags
 
   depends_on = [oci_identity_policy.vss_service]
 }

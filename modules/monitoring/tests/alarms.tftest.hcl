@@ -98,3 +98,127 @@ run "cloud_guard_in_another_region_is_said" {
   }
   expect_failures = [check.cloud_guard_reports_to_the_home_region]
 }
+
+run "without_a_stream_named_every_stream_is_watched" {
+  command = plan
+  variables { watch_streaming = true }
+  assert {
+    condition = (oci_monitoring_alarm.collection["stream-write-throttled"].query == "PutMessagesThrottling.Count[5m].groupBy(resourceId).sum() > 0" &&
+    startswith(oci_monitoring_alarm.collection["stream-not-read"].query, "GetMessagesSuccess.Count[10m].groupBy(resourceId).absent("))
+    error_message = "A stack made before stream_ocids existed keeps its query."
+  }
+}
+
+run "only_the_named_streams_are_watched" {
+  command = plan
+  variables {
+    watch_streaming = true
+    stream_ocids    = "ocid1.stream.oc1.iad.a, ocid1.stream.oc1.iad.b"
+  }
+  assert {
+    condition = (startswith(oci_monitoring_alarm.collection["stream-write-throttled"].query, "PutMessagesThrottling.Count[5m]{resourceId =~ \"ocid1.stream.oc1.iad.a|ocid1.stream.oc1.iad.b\"}.groupBy") &&
+    startswith(oci_monitoring_alarm.collection["stream-not-read"].query, "GetMessagesSuccess.Count[10m]{resourceId =~ \"ocid1.stream.oc1.iad.a|ocid1.stream.oc1.iad.b\"}.groupBy"))
+    error_message = "Another team's stream must not raise an alarm that says to check Abstract."
+  }
+}
+
+run "one_named_stream_is_matched_exactly" {
+  command = plan
+  variables {
+    watch_streaming = true
+    stream_ocids    = "ocid1.stream.oc1.iad.a"
+  }
+  assert {
+    condition     = strcontains(oci_monitoring_alarm.collection["stream-not-read"].query, "{resourceId = \"ocid1.stream.oc1.iad.a\"}")
+    error_message = "One stream needs no fuzzy match."
+  }
+}
+
+run "something_else_than_a_stream_is_refused" {
+  command = plan
+  variables { stream_ocids = "my-stream" }
+  expect_failures = [var.stream_ocids]
+}
+
+run "defined_tags_from_both_fields" {
+  command = plan
+  variables {
+    watch_identity_changes     = true
+    watch_network_changes      = true
+    watch_cloud_guard_problems = true
+    defined_tags               = { "Finance.CostCenter" = "42" }
+    defined_tags_text          = " Operations.Owner = secops , Finance.Env=a=b"
+  }
+  override_data {
+    target = data.oci_cloud_guard_cloud_guard_configuration.this
+    values = { status = "ENABLED", reporting_region = "us-ashburn-1" }
+  }
+  assert {
+    condition = alltrue([for t in [oci_ons_notification_topic.collection[0].defined_tags, oci_ons_notification_topic.identity[0].defined_tags, oci_ons_notification_topic.cloud_guard[0].defined_tags,
+      oci_ons_subscription.email["security-logs@example.com"].defined_tags, oci_ons_subscription.identity_email["security-logs@example.com"].defined_tags,
+      oci_ons_subscription.cloud_guard_email["security-logs@example.com"].defined_tags, oci_monitoring_alarm.collection["audit-not-read"].defined_tags,
+    oci_events_rule.identity[0].defined_tags, oci_events_rule.network[0].defined_tags, oci_events_rule.cloud_guard[0].defined_tags] : t == tomap({ "Finance.CostCenter" = "42", "Operations.Owner" = "secops", "Finance.Env" = "a=b" })])
+    error_message = "Every resource that takes defined tags gets those of both fields."
+  }
+}
+
+run "no_defined_tags_means_null" {
+  command = plan
+  assert {
+    condition     = local.defined_tags == null
+    error_message = "An empty map would take away tags that OCI or somebody else added."
+  }
+}
+
+run "a_defined_tag_without_a_namespace_is_refused" {
+  command = plan
+  variables { defined_tags_text = "CostCenter=42" }
+  expect_failures = [var.defined_tags_text]
+}
+
+run "a_defined_tag_key_without_a_namespace_is_refused" {
+  command = plan
+  variables { defined_tags = { CostCenter = "42" } }
+  expect_failures = [var.defined_tags]
+}
+
+run "an_absence_alarm_lasts_a_weekend_and_says_when_it_stops" {
+  command = plan
+  variables { watch_streaming = true }
+  assert {
+    condition = alltrue([for k in ["audit-not-read", "service-logs-silent", "stream-not-read"] :
+    endswith(oci_monitoring_alarm.collection[k].query, ".absent(3d)") && strcontains(oci_monitoring_alarm.collection[k].body, "three days")])
+    error_message = "OCI ends an absence alarm after its detection period, repaired or not. Three days is the longest it allows."
+  }
+}
+
+run "a_defined_tag_without_a_value_is_refused" {
+  command = plan
+  variables {
+    defined_tags_text = "Finance.CostCenter="
+  }
+  expect_failures = [var.defined_tags_text]
+}
+
+run "a_defined_tag_given_twice_is_refused" {
+  command = plan
+  variables {
+    defined_tags_text = "Finance.CostCenter=1, finance.costcenter=2"
+  }
+  expect_failures = [var.defined_tags_text]
+}
+
+run "the_tags_oracle_adds_by_itself_are_left_alone" {
+  command = plan
+  variables {
+    defined_tags_text = "Finance.CostCenter=42"
+  }
+  assert {
+    condition     = jsonencode(local.oracle_tags) == jsonencode(["Oracle-Tags.CreatedBy", "Oracle-Tags.CreatedOn"])
+    error_message = "Every later plan would offer to take away the two tags that OCI adds to new objects."
+  }
+  assert {
+    condition     = local.oracle_tags != null && length(regexall("(?m)^provider \"oci\"", file("versions.tf"))) == length(regexall("(?m)^  ignore_defined_tags = local.oracle_tags$", file("versions.tf")))
+    error_message = "Every provider block needs ignore_defined_tags."
+  }
+}

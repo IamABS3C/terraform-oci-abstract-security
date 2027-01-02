@@ -48,6 +48,7 @@ resource "oci_cloud_guard_target" "root" {
   target_resource_id   = var.tenancy_ocid
   target_resource_type = "COMPARTMENT"
   freeform_tags        = local.tags
+  defined_tags         = local.defined_tags
 
   dynamic "target_detector_recipes" {
     for_each = data.oci_cloud_guard_detector_recipes.oracle

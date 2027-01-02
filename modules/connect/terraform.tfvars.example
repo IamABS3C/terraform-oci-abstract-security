@@ -9,3 +9,4 @@ configuration_name  = "Oracle Cloud Infrastructure"
 # Only when a log is streamed. List every group to pull, never abstract-security-stream.
 # stream_ocids       = "<stream-ocid>"
 # service_log_groups = "abstract-security"
+# stream_is_shared   = true # only for the shared-stream hub, whose stream carries other tenancies' logs

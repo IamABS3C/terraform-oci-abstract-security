@@ -8,7 +8,7 @@ variable "tenancy_ocid" {
 }
 
 variable "region" {
-  description = "Region of the logs and connector. Must be the hub stream's region."
+  description = "Region of the logs and connector. Must be the hub stream's region: the plan stops when it is not."
   type        = string
 }
 
@@ -28,6 +28,32 @@ variable "freeform_tags" {
   description = "Extra freeform tags for every resource."
   type        = map(string)
   default     = {}
+}
+
+variable "defined_tags" {
+  description = "Defined tags for everything this stack makes that can carry one, as \"namespace.key\" = \"value\". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  validation {
+    condition     = alltrue([for k in keys(var.defined_tags) : can(regex("^[^ .=]+\\.[^ .=]+$", k))])
+    error_message = "Each key of defined_tags is a tag namespace, a dot and a tag key, for example \"Finance.CostCenter\"."
+  }
+}
+
+variable "defined_tags_text" {
+  description = "Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags."
+  type        = string
+  default     = ""
+  nullable    = false
+  validation {
+    condition     = alltrue([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : can(regex("^[^ .=]+\\.[^ .=]+ *= *[^ ]", p))])
+    error_message = "Write each defined tag as namespace.key=value and separate them with commas, for example Finance.CostCenter=42,Operations.Team=security."
+  }
+  validation {
+    condition     = length(distinct([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : lower(trimspace(split("=", p)[0]))])) == length(compact([for x in split(",", var.defined_tags_text) : trimspace(x)]))
+    error_message = "defined_tags_text names the same tag twice."
+  }
 }
 
 variable "hub_tenancy_ocid" {
@@ -83,7 +109,7 @@ variable "connector_filter" {
 }
 
 variable "log_group_name" {
-  description = "Log group for the logs sent to the hub. Leave it out of the Service log groups field in Abstract, or the logs arrive twice."
+  description = "Log group for the logs sent to the hub. In this tenancy's configuration in Abstract, fill in Service log groups with the groups to read, without this one. Empty reads every group, this one too, and then every event arrives twice."
   type        = string
   default     = "abstract-security-shared-stream"
 }

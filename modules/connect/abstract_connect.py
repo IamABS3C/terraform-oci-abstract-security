@@ -9,9 +9,11 @@ The Abstract API key is read from ABSTRACT_API_KEY, or from an OCI Vault secret 
 
 Running it again is safe. A configuration with the same name is left alone, and what differs is printed. With
 --when-exists update its settings are overwritten instead, with a new signing key: Abstract never gives a stored key back.
+It stops when that configuration would miss something given here: a stream, a log group, or a user that still exists.
 """
 import argparse
 import base64
+import hashlib
 import http.client
 import json
 import os
@@ -36,6 +38,8 @@ FIELDS = {"streams": "Sources", "service_log_groups": "Service log groups", "str
           "home_region": "Home region"}  # what an update may change, by form label
 LAYOUTS = ("single", "service_logs_apart", "by_source")
 STREAM_LOG_GROUP = "abstract-security-stream"
+SHARED_LOG_GROUP = "abstract-security-shared-stream"  # made by the shared-stream spoke: its logs go to the hub's stream
+UPDATE = "choose update for a configuration that exists (when_configuration_exists = update)"
 SECRETS = []  # values that must never reach the output
 
 
@@ -100,7 +104,7 @@ class Abstract:
         try:
             return status, json.loads(raw or b"{}")
         except ValueError:
-            return status, {"detail": raw.decode(errors="replace")[:300]}
+            return status, {"detail": clean(raw.decode(errors="replace"))[:300]}
 
     def read(self, nanoid):
         status, body = self.call("GET", f"/v2/configurations/{nanoid}", timeout=60)
@@ -154,18 +158,56 @@ def pulls_streamed(now):
     return "service_logs" in (now.get("streams") or []) and (not groups or STREAM_LOG_GROUP in groups)
 
 
-def twice(kept, todo):
-    """[(kept name, what it would collect a second time)] once the configurations in todo exist."""
+def twice(kept, todo, shared=False):
+    """[(kept name, what it would collect a second time)] once the configurations in todo exist. With shared, the streams
+    carry logs of other tenancies, so pulling this tenancy's log groups beside them is no double."""
     out = []
     for name, now in kept:
         for _, new, _ in todo:
             both = [LABELS[s] for s in SOURCES if s in (now.get("streams") or []) and s in new["streams"]]
-            if new["stream_ocids"] and (pulls_streamed(now) or split(now.get("stream_ocids")) & split(new["stream_ocids"])):
+            if new["stream_ocids"] and (pulls_streamed(now) and not shared or split(now.get("stream_ocids")) & split(new["stream_ocids"])):
                 both.append("the streamed logs")
-            elif split(now.get("stream_ocids")) and pulls_streamed(new):  # the other way round: a new pull beside a stream
-                both.append("the streamed logs (leave the log group abstract-security-stream out of the service log groups)")
+            elif split(now.get("stream_ocids")) and pulls_streamed(new) and not shared:  # the other way round: a new pull beside a stream
+                both.append("the streamed logs (leave the log group abstract-security-stream out of the service log groups, or set "
+                            "stream_is_shared = true when that stream carries only the logs of other tenancies)")
             out += [(name, x) for x in both]
     return out
+
+
+def missed(now, want):
+    """What is asked for here and a configuration that is left alone does not read. More than asked for is fine: streams
+    and log groups of other regions are added by hand."""
+    out = []
+    streams = split(want.get("stream_ocids")) - split(now.get("stream_ocids"))
+    if streams:
+        out.append(f"does not read the stream {', '.join(sorted(streams))}")
+    if "service_logs" in (now.get("streams") or []) and "service_logs" in want["streams"]:
+        has, asked = split(now.get("service_log_groups")), split(want.get("service_log_groups"))
+        if has and not asked:
+            out.append(f"reads only the log groups {', '.join(sorted(has))}, and here it is every log group")
+        elif has and asked - has:
+            out.append(f"does not read the log groups {', '.join(sorted(asked - has))}")
+    return out
+
+
+def user_gone(a, user):
+    """True when OCI says the user does not exist. An unclear answer is not a yes."""
+    try:
+        state = (oci(["iam", "user", "get", "--user-id", user], a, "Looking up the user").get("data") or {}).get("lifecycle-state", "")
+    except Stop as e:
+        return "NotAuthorizedOrNotFound" in str(e)
+    return state in ("DELETED", "DELETING")
+
+
+def fingerprint_of(public_pem):
+    """The name OCI gives a key: the MD5 of its public half. Known before the upload, so a key can always be named."""
+    der = base64.b64decode("".join(x for x in public_pem.splitlines() if not x.startswith("-----")))
+    try:
+        digest = hashlib.md5(der, usedforsecurity=False)
+    except TypeError:  # Python before 3.9
+        digest = hashlib.md5(der)
+    h = digest.hexdigest()
+    return ":".join(h[i:i + 2] for i in range(0, len(h), 2))
 
 
 def interrupted(*_):
@@ -176,13 +218,13 @@ def interrupted(*_):
 
 def reason(body):
     if not isinstance(body, dict):
-        return str(body)[:300]
+        return clean(str(body))[:300]
     d = body.get("message") or body.get("detail") or body
     if body.get("missing_permissions"):
         d = f"{d}; missing permissions: {body['missing_permissions']}"
     if isinstance(d, list):  # a 422 echoes the form, key included: keep only the field and the message
         d = "; ".join(f"{'.'.join(str(x) for x in i.get('loc', []))}: {i.get('msg')}" for i in d if isinstance(i, dict))
-    return str(d)[:400]
+    return clean(str(d))[:400]  # hidden first: a cut through a key would leave half of it readable
 
 
 def oci(args, a, what, region=None):
@@ -203,7 +245,9 @@ def api_key(a):
         b = oci(["secrets", "secret-bundle", "get", "--secret-id", secret], a, "Reading the Vault secret", region)
         key = base64.b64decode(b["data"]["secret-bundle-content"]["content"]).decode().strip()
     if not key:
-        raise Stop("No Abstract API key. In the form, choose typed_here or vault_secret in step 1 and give the key. On the command line, set ABSTRACT_API_KEY or ABSTRACT_API_KEY_SECRET_OCID.")
+        raise Stop("No Abstract API key. In the form, choose typed_here or vault_secret in step 1 and give the key. On the command line, set ABSTRACT_API_KEY or ABSTRACT_API_KEY_SECRET_OCID."
+                   + (f" Is this tenancy in Abstract already, and did you change its user, log groups or a stream here? Then also {UPDATE}: keep "
+                      "leaves the configuration with its old values." if a.when_exists == "keep" else ""))
     if not re.fullmatch(r"[\x21-\x7e]+", key):
         raise Stop("The Abstract API key holds a space or a line break. Copy it again.")
     SECRETS.append(key)
@@ -213,8 +257,10 @@ def api_key(a):
 def wanted(a):
     base = {"tenancy_ocid": a.tenancy_ocid, "user_ocid": a.user_ocid, "home_region": a.home_region,
             "backfill_hours": a.backfill_hours}
-    groups = {g.strip().lower() for g in a.service_log_groups.split(",") if g.strip()}
-    if a.stream_ocids and "service_logs" in a.sources and (not groups or STREAM_LOG_GROUP in groups):
+    groups = split(a.service_log_groups)
+    if "service_logs" in a.sources and SHARED_LOG_GROUP in groups:
+        raise Stop(f"Leave {SHARED_LOG_GROUP} out of --service-log-groups: its logs go to the stream in the hub tenancy, so every event would arrive twice.")
+    if a.stream_ocids and not a.stream_is_shared and "service_logs" in a.sources and (not groups or STREAM_LOG_GROUP in groups):
         raise Stop("Every streamed event would arrive twice. List the log groups to pull in --service-log-groups (for "
                    f"example abstract-security) and leave out the ones that go through the stream ({STREAM_LOG_GROUP}).")
     out = []
@@ -242,7 +288,7 @@ def connect(a):
         todo = ("Check that it was copied whole, has not expired and belongs to this account ID, or make a new one. In the form: Edit the stack, "
                 "give the key in step 1, and apply again.") if status in (401, 403) else "Try again later."
         raise Stop(f"Abstract did not accept the API key ({status}): {reason(who)}. Nothing was changed in Abstract and no signing key was made. {todo}")
-    todo, kept, replaced = [], [], set()
+    todo, kept, paused, replaced, short = [], [], [], set(), []
     for name, params in plan:
         have = api.find(name)
         if not have:
@@ -255,9 +301,11 @@ def connect(a):
         if now.get("tenancy_ocid") != params["tenancy_ocid"]:
             raise Stop(f"The configuration {name} reads another tenancy. It was not touched. Choose another name for this one.")
         changes = differences(now, params)
+        off = have.get("active") is False
         if not changes:
-            say(f"Already there and up to date: {name} ({have['nanoid']})")
-            kept.append((name, now))
+            say(f"Already there with these settings, but switched off in Abstract, so nothing is collected: {name} ({have['nanoid']}). Switch it on there." if off else
+                f"Already there and up to date: {name} ({have['nanoid']})")
+            (paused if off else kept).append((name, now))
             continue
         say(f"Already there: {name} ({have['nanoid']}). What differs:")
         for label, old, new in changes:
@@ -266,14 +314,24 @@ def connect(a):
             todo.append((name, params, have))
             replaced.add(now.get("fingerprint"))
         else:
-            kept.append((name, now))
+            (paused if off else kept).append((name, now))
             say("    Left as it is. To overwrite it with the values here, choose update for a configuration that exists.")
+            short += [f"{name} {x}" for x in missed(now, params)]
+            if split(now.get("user_ocid")) != split(a.user_ocid) and now.get("user_ocid") and user_gone(a, now["user_ocid"]):
+                short.append(f"{name} signs in as a user that no longer exists in OCI, so it collects nothing")
+        if off:
+            say(f"    {name} is switched off in Abstract, so nothing is collected until you switch it on there.")
+    if short:
+        raise Stop(f"Nothing was changed in Abstract, and logs would be missed: {'; '.join(short)}. Give an Abstract API key, {UPDATE}, and run this "
+                   "again. Or make the change in Abstract by hand, and then run this again.")
     if not todo:
         return
-    double = twice(kept, todo)
+    for name, what in twice(paused, todo, a.stream_is_shared):
+        say(f"Before you switch {name} on in Abstract: it would collect {what} a second time.")
+    double = twice(kept, todo, a.stream_is_shared)
     if double:
         raise Stop("Nothing was changed in Abstract, because these would arrive twice: " + "; ".join(f"{what}, which {name} collects already" for name, what in double)
-                   + ". Choose update for a configuration that exists (when_configuration_exists = update), and run this again.")
+                   + f". {UPDATE[0].upper() + UPDATE[1:]}, and run this again.")
     # Any other name that collects this tenancy: made with another layout, another template, by hand, or renamed since.
     old = []
     for c in api.every():
@@ -283,7 +341,7 @@ def connect(a):
         now = have.get("parameters") or {}
         if have.get("active") and now.get("tenancy_ocid") == a.tenancy_ocid and ".oci_security_logs." in f".{have.get('integration_id')}.":
             old.append((c["name"], now))
-    double = twice(old, todo)
+    double = twice(old, todo, a.stream_is_shared)
     if double:
         raise Stop("Nothing was changed in Abstract, because these would arrive twice: " + "; ".join(f"{what}, which {name} collects already" for name, what in double)
                    + ". It reads the same tenancy under another name. Use that name and layout here (configuration_name, configuration_layout), or switch it off in Abstract, and run this again.")
@@ -293,13 +351,17 @@ def connect(a):
 
     work = pathlib.Path(tempfile.mkdtemp(prefix="abstract-"))  # mode 0700
     fingerprint, created = None, []
-    maybe_created = False
+    maybe_created, uploaded = False, False
     try:
         pem = run(["openssl", "genrsa", "2048"], "Making the signing key")  # in memory: only the public half becomes a file
         SECRETS.extend([pem, pem.strip(), json.dumps(pem)[1:-1]])
-        (work / "public.pem").write_text(run(["openssl", "rsa", "-pubout"], "Reading the public key", pem))
+        public = run(["openssl", "rsa", "-pubout"], "Reading the public key", pem)
+        (work / "public.pem").write_text(public)
+        fingerprint = fingerprint_of(public)
+        say(f"Adding the public key {fingerprint} to the OCI user")
         fingerprint = oci(["iam", "user", "api-key", "upload", "--user-id", a.user_ocid, "--key-file",
                            str(work / "public.pem")], a, "Adding the public key to the OCI user")["data"]["fingerprint"]
+        uploaded = True
         say(f"Public key added to the OCI user: {fingerprint}")
         for name, params, have in todo:
             params = {**params, "fingerprint": fingerprint, "private_key_file": {"content": pem, "name": "oci-api-key.pem"}}
@@ -309,7 +371,10 @@ def connect(a):
             # validate and can meet a server that does not know the key yet, so its 400 is tried again too.
             end, noted = time.monotonic() + a.wait_seconds, set()
             while True:
-                status, body = api.call("POST", "/v2/configurations/validate", form)
+                try:
+                    status, body = api.call("POST", "/v2/configurations/validate", form)
+                except (OSError, http.client.HTTPException) as e:  # nothing was made yet, so asking again is safe
+                    status, body = 0, {"detail": f"no answer from Abstract: {getattr(e, 'reason', e)}"}
                 problem, final = f"Validation of {name} failed", status in (401, 403, 404, 422)
                 if status == 200 and body.get("success"):
                     for w in body.get("warnings") or []:
@@ -347,14 +412,16 @@ def connect(a):
         for old in sorted(x for x in replaced if x and x != fingerprint):
             say(f"The key {old} was replaced in the configurations above and is still on the OCI user. Delete it there once events "
                 "arrive and nothing else uses it: OCI allows three keys.")
-    except BaseException:
-        if fingerprint and not created and not maybe_created:
+    except BaseException as why:
+        if fingerprint and not uploaded and re.search(r'"status": 4\d\d', str(why)):
+            pass  # OCI refused the key, so there is none to remove
+        elif fingerprint and not created and not maybe_created:
             try:
                 oci(["iam", "user", "api-key", "delete", "--user-id", a.user_ocid, "--fingerprint", fingerprint, "--force"],
                     a, "Removing the unused public key")
                 say("The unused public key was removed from the OCI user.")
             except Stop as e:
-                say(f"Delete the unused API key {fingerprint} by hand. {e}")
+                say(f"Delete the unused API key {fingerprint} by hand{'' if uploaded else ', if the OCI user shows it'}. {e}")
         elif maybe_created:
             say(f"Abstract may have created or updated the configuration before it stopped answering, so API key {fingerprint} was "
                 "kept. Look in Abstract before you run this again.")
@@ -375,13 +442,15 @@ def main():
     p.add_argument("--tenancy-ocid", default=env("TENANCY_OCID", ""))
     p.add_argument("--user-ocid", default=env("USER_OCID", ""), help="the read-only OCI user abstract-security")
     p.add_argument("--home-region", default=env("HOME_REGION", ""))
-    p.add_argument("--sources", default=env("SOURCES") or DEFAULT_SOURCES, help="comma-separated: " + ", ".join(SOURCES))
+    p.add_argument("--sources", default=env("SOURCES", DEFAULT_SOURCES), help="comma-separated: " + ", ".join(SOURCES))
     p.add_argument("--layout", default=env("CONFIGURATION_LAYOUT") or "single", choices=LAYOUTS,
                    help="one configuration, service logs in their own, or one per source; all share one signing key")
     p.add_argument("--when-exists", default=env("WHEN_EXISTS") or "keep", choices=("keep", "update"),
                    help="a configuration that already has the name: leave it, or overwrite its settings with a new signing key")
     p.add_argument("--service-log-groups", default=env("SERVICE_LOG_GROUPS", ""))
     p.add_argument("--stream-ocids", default=env("STREAM_OCIDS", ""), help="creates a second configuration for the streams")
+    p.add_argument("--stream-is-shared", action="store_true", default=env("STREAM_IS_SHARED", "") == "true",
+                   help="the streams carry only the logs of other tenancies (the shared-stream hub), so this tenancy's log groups may be pulled beside them")
     p.add_argument("--backfill-hours", type=int, default=int(env("BACKFILL_HOURS", "24")), choices=range(1, 49), metavar="1-48")
     p.add_argument("--oci-profile", default=env("OCI_PROFILE_NAME", ""))
     p.add_argument("--oci-auth", default=env("OCI_AUTH_TYPE", ""))
@@ -390,11 +459,14 @@ def main():
     a = p.parse_args()
     for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(s, interrupted)  # so that a key nobody uses is taken off the user again
+    a.vendor_account_id = a.vendor_account_id.strip()
     a.sources = [s.strip() for s in a.sources.split(",") if s.strip()]
     try:
         for k in ("vendor_account_id", "tenancy_ocid", "user_ocid", "home_region"):
             if not getattr(a, k):
                 raise Stop(f"Missing --{k.replace('_', '-')}")
+        if not re.fullmatch(r"[\x21-\x7e]+", a.vendor_account_id):
+            raise Stop("The Abstract account ID holds a space or an invisible character. Copy it again.")
         bad = set(a.sources) - set(SOURCES)
         if bad:
             raise Stop(f"Unknown source: {', '.join(sorted(bad))}")

@@ -25,7 +25,7 @@ each is simpler. Audit is never sent here: each tenancy is pulled by its own Abs
 
 Cross-tenancy access needs a pair: **Endorse** where the request starts (the spoke) and **Admit** where it lands
 (here). Both only work in the root compartment
-([Oracle](https://docs.oracle.com/en-us/iaas/Content/Identity/policieshow/iam-cross-domain.htm)).
+([Oracle's tutorial](https://docs.oracle.com/en/learn/cross-tenency-ch-stream)).
 
 ## Order
 
@@ -35,11 +35,17 @@ Cross-tenancy access needs a pair: **Endorse** where the request starts (the spo
 4. Put each spoke's `connector_compartment_ocid` output into `source_tenancies.<name>.connector_compartment_ocid`
    and apply again. The Admit policy then accepts connectors from that compartment only.
 5. In Abstract, enter `stream_ocid` under Stream OCIDs in a configuration of its own, signed in as the hub's user with a second API key.
+   Or let the [connect template](../../modules/connect/) make it: every source off, `stream_ocids`, and `stream_is_shared = true`.
 
 ```bash
 cp terraform.tfvars.example terraform.tfvars
 terraform init && terraform plan -out tfplan && terraform apply tfplan
 ```
+
+**Changing the name, partitions or retention makes a new stream** and deletes the old one, with the records Abstract has not read yet. The policies
+here follow. Then run every spoke again with the new `stream_ocid`, and change Stream OCIDs in Abstract.
+
+A group outside the Default identity domain: set `identity_domain_name`. The read policy then names `'<domain>'/'<group>'`.
 
 Partitions and retention are fixed when the stream is created: one partition takes 1 MB/s from all tenancies
 together. Size it for the sum of their peaks ([VOLUME-AND-COST.md](../../docs/VOLUME-AND-COST.md)).

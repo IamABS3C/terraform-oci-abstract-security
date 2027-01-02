@@ -37,7 +37,7 @@ fills in the form or carries a private key. Run the [tenancy template](../../mod
    everywhere in OCI. Each try prints Abstract's reason.
 5. Creates the configuration, switched on. With stream OCIDs, a second one that reads only the streams.
 6. Deletes that file. If nothing was created, it removes the public key from the user. Terraform ends the script at once when you interrupt an
-   apply, so an unused public key can then stay on the user: the log names its fingerprint. Delete it in the OCI Console.
+   apply, so an unused public key can then stay on the user: the log names its fingerprint before it is added. Delete it in the OCI Console.
 
 ## Where the keys are
 
@@ -58,7 +58,7 @@ in a day, and delete it when the configuration is running.
 Nothing to install, and Cloud Shell is signed in as you.
 
 ```bash
-git clone --branch v1.3.4 https://github.com/IamABS3C/terraform-oci-abstract-security.git
+git clone --branch v1.3.5 https://github.com/IamABS3C/terraform-oci-abstract-security.git
 cd terraform-oci-abstract-security/modules/connect
 read -rs ABSTRACT_API_KEY && export ABSTRACT_API_KEY      # paste the key, then Enter; nothing is shown
 python3 abstract_connect.py --vendor-account-id <Abstract account ID> --name "<tenancy name>" \
@@ -84,7 +84,18 @@ terraform init && terraform apply
 3. Plan, read it, and apply that plan.
 4. Delete the API key in Abstract, and the secret if you made one.
 
-To change only something in OCI later, choose `none`: no key is needed when the script has nothing to do.
+To change only something in OCI later, choose `none`. The script runs, and needs a key, only in these cases:
+
+| `when_configuration_exists` | It runs |
+|---|---|
+| `keep` | The first time, and when the account, API address, configuration name, layout, tenancy, user, log groups or streams change |
+| `update` | When you choose `update`, and when any of those, a source or the home region changes |
+
+Going back from `update` to `keep` runs nothing. A run that failed is tried
+again by the next apply, so that one needs a key too, even when you put the old answers back.
+
+With `keep`, switching a source on or off changes nothing in Abstract, and the run does not say so. To change the sources in Abstract, choose `update` and
+stay on it until the apply has passed.
 
 ## Choose what to collect
 
@@ -93,6 +104,7 @@ To change only something in OCI later, choose `none`: no key is needed when the 
 | Audit, Cloud Guard, service logs | on | The Abstract form's own defaults. Turn Cloud Guard off while it is not enabled in OCI: validation fails |
 | Vulnerability Scanning, Data Safe, Bastion | off | The service is in use and its policy line is in place |
 | `stream_ocids` | empty | A log is too busy to pull. `service_log_groups` is then required, without `abstract-security-stream`, or every streamed event arrives twice |
+| `stream_is_shared` | `false` | The stream is the one of the [shared stream hub](../../modules/shared-stream-hub/) and carries only other tenancies' logs. This tenancy's log groups can then be pulled beside it |
 
 For all six pulled sources, turn on the three that are off, or pass
 `--sources audit,cloud_guard,service_logs,vss,data_safe,bastion` to the script. Validation tests each one you select.
@@ -104,7 +116,11 @@ For all six pulled sources, turn on the three that are off, or pass
 
 - **Change** sources, log groups or streams in Abstract, or here with `when_configuration_exists = "update"` (`--when-exists update` on
   the script). An update keeps the name, route, tags, parsers and paused or running state, makes a new signing key, and names the old one
-  for you to delete. With `keep`, the default, a second run leaves the configuration alone and prints what differs.
+  for you to delete. With `keep`, the default, a second run leaves the configuration alone and prints what differs. It stops when the
+  configuration would miss a log group or stream you gave here, or signs in as a user that no longer exists in OCI: choose `update` then.
+- **Switched off in Abstract?** The run says so and leaves it off: nothing is collected until you switch it on there.
+- **Deleted in Abstract?** Terraform cannot see that. Type any word in `run_again`, give an API key and apply: the configuration is made
+  again. Leave the word there, because each change of it runs the script once more.
 - A configuration that reads another tenancy, or belongs to another integration, is refused either way.
 - **Replace the key** in Abstract and OCI by hand ([keys](../../docs/SECURITY-AND-ACCESS.md#keys)).
 - **Remove it** in this order: delete the configuration in Abstract, delete the API key on the OCI user, then destroy the

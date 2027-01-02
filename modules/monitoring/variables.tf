@@ -90,6 +90,16 @@ variable "watch_streaming" {
   default     = false
 }
 
+variable "stream_ocids" {
+  description = "Streams to watch, comma-separated (output stream_ocids of the tenancy template). Empty = every stream in the tenancy, so a stream of another team that nobody reads raises the alarm too."
+  type        = string
+  default     = ""
+  validation {
+    condition     = alltrue([for s in split(",", var.stream_ocids) : trimspace(s) == "" || startswith(trimspace(s), "ocid1.stream.")])
+    error_message = "stream_ocids holds stream OCIDs (ocid1.stream...), separated by commas."
+  }
+}
+
 variable "connector_name_pattern" {
   description = "Connectors to watch, by name; * matches anything."
   type        = string
@@ -136,4 +146,30 @@ variable "freeform_tags" {
   description = "Extra freeform tags for every resource."
   type        = map(string)
   default     = {}
+}
+
+variable "defined_tags" {
+  description = "Defined tags for everything this stack makes that can carry one, as \"namespace.key\" = \"value\". The tag namespace and key must exist. Needed when your tenancy demands a tag. Taking a tag out here later leaves it on what was made."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+  validation {
+    condition     = alltrue([for k in keys(var.defined_tags) : can(regex("^[^ .=]+\\.[^ .=]+$", k))])
+    error_message = "Each key of defined_tags is a tag namespace, a dot and a tag key, for example \"Finance.CostCenter\"."
+  }
+}
+
+variable "defined_tags_text" {
+  description = "Same as defined_tags, as text for the Resource Manager form: namespace.key=value, separated by commas. Both are used together. A value that holds a comma goes in defined_tags."
+  type        = string
+  default     = ""
+  nullable    = false
+  validation {
+    condition     = alltrue([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : can(regex("^[^ .=]+\\.[^ .=]+ *= *[^ ]", p))])
+    error_message = "Write each defined tag as namespace.key=value and separate them with commas, for example Finance.CostCenter=42,Operations.Team=security."
+  }
+  validation {
+    condition     = length(distinct([for p in compact([for x in split(",", var.defined_tags_text) : trimspace(x)]) : lower(trimspace(split("=", p)[0]))])) == length(compact([for x in split(",", var.defined_tags_text) : trimspace(x)]))
+    error_message = "defined_tags_text names the same tag twice."
+  }
 }
