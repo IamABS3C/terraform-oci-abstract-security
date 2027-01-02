@@ -237,15 +237,20 @@ Work on the **same** stack or folder. A second stack with the same names does no
 **Streaming beside a configuration that exists.** Choose `update` as well. Left as it is, that configuration would pull the streamed logs a
 second time, so the run stops and says so. With `manual` nothing stops: set **Service log groups** in Abstract yourself. After the run, connect the new source `OCI - Pull - streams` to your destinations in Pipelines.
 
-**Stopping a stream.** Deactivate the connector `abstract-security` in OCI first. Wait until the Execution History of `OCI - Pull - streams` shows runs that process no events, then switch
+**Stopping a stream: not with release 1.3.4 or older.** OCI refuses to delete a log group that still holds logs, so the run stops half way and flow logs
+can stop arriving. Leave the stream on until a newer release is out. The same happens when `log_group_layout` goes from `by_service` back to `single`.
+With a newer release: deactivate the connector `abstract-security` in OCI first. Wait until the Execution History of `OCI - Pull - streams` shows runs that process no events, then switch
 that configuration off. Straight away, turn streaming off here with `update` and an API key. In any other order, records still in the stream are lost.
 
 **What an update does.** It needs an Abstract API key again. It overwrites the sources, log groups, streams and user of that configuration. Its name, route, tags, parsers
 and paused or running state stay. Abstract never gives a stored key back, so an update makes a new signing key: the user needs a free
 slot, and the log names the old key. Other configurations may still use it: delete it only when none shows its fingerprint and events arrive. A configuration that reads another tenancy is never touched.
 
+**Before you delete the API key,** set the field back to `keep`, then plan and apply once more. Left on `update`, the next change runs the Abstract step again
+and stops without a key. Answered `connected`? Set it back to `automatic` before you change a source or a stream, or Abstract never hears of it.
+
 **One line always reads as destroyed after such a change:** `module.connect.terraform_data.connect` "must be replaced". It is the stack's own
-note that the Abstract step ran. Nothing in OCI is deleted by it. Treat every other "destroyed" or "must be replaced" as real.
+note that the Abstract step ran. Nothing in OCI is deleted by it, but that step needs an API key. Treat every other "destroyed" or "must be replaced" as real.
 
 **When the objects exist but the state is gone.** The setup script compares the plan with the tenancy. For a group, user, policy, log
 group, log, topic or alarm that exists already it offers to take it over: it writes Terraform `import` blocks to `adopt.tf` and plans
@@ -253,7 +258,7 @@ again. The file lasts for that run only. For your own Terraform folder run it wi
 
 **What a plan may remove.** With one log group, logging fewer compartments or kinds stops the plan with "Discovery did not return the resources
 behind": delete those logs in the Console (Logging, Log groups), then plan again. With one log group per kind, a kind you drop is deleted with
-its group. Switching `log_group_layout` moves logs. Changing the group name or stream size replaces what they name. The plan lists each one. **Never change the region of an applied stack:** the plan may
+its group. Switching `log_group_layout` from `single` to `by_service` moves logs. Changing the compartment of the log group deletes every log with its records: set the old one back. Changing the group name or stream size replaces what they name. The plan lists each one. **Never change the region of an applied stack:** the plan may
 show only new objects, while the old ones stay behind, still running and no longer managed. Use one stack or folder per region.
 
 **Release 1.1.0 and earlier: upload 1.1.1 before you apply again.** When a logged resource was in another compartment than the log group, a

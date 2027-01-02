@@ -69,6 +69,7 @@
 ## Change and update
 
 - [Cover more compartments](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-ch-comp)
+- [Log a new network or bucket](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-ch-new)
 - [Leave a compartment out](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-ch-skip)
 - [Add a region](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-ch-region)
 - [Add a tenancy](https://iamabs3c.github.io/terraform-oci-abstract-security/#o-ch-tenancy)
